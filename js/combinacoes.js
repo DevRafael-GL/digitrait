@@ -1,0 +1,69 @@
+// Combinações prontas: um toque escolhe cor, caracteres e animações de uma vez.
+// Para criar uma nova, basta acrescentar uma linha.
+
+// Todo tema parte destes ajustes, para dar o mesmo resultado não importa o que foi mexido antes.
+// Se um tema precisar de outro valor, é só escrever na linha dele.
+const AJUSTES_PADRAO = { detalhe: 300, brilho: 1.2, contraste: 0, nitidez: 0, fundo: false };
+
+const COMBINACOES = [
+  { nome: 'Clássico', estilo: 'foto',     caracteres: 'Números', entrada: 'Redemoinho', movimento: 'Nenhum' },
+  { nome: 'Terminal', estilo: 'terminal', caracteres: '0 e 1',   entrada: 'Digitação',  movimento: 'Nenhum' },
+  { nome: 'Cinema',   estilo: 'cinza',    caracteres: 'Números', entrada: 'Das luzes',  movimento: 'Relevo 3D' },
+  { nome: 'Oceano',   estilo: 'gelo',     caracteres: 'Números', entrada: 'Onda',       movimento: 'Água' },
+  { nome: 'Retrô',    estilo: 'ambar',    caracteres: 'ASCII',   entrada: 'Blocos',     movimento: 'Reflexo' },
+  { nome: 'Rosé',     estilo: 'rosado',   caracteres: 'Letras',  entrada: 'Espiral',    movimento: 'Respirar' },
+];
+
+// Muda os próprios controles, para o painel mostrar o que foi escolhido
+function usarCombinacao(combinacao) {
+  const { estilo, caracteres, entrada, movimento, detalhe, brilho, contraste, nitidez, fundo } = { ...AJUSTES_PADRAO, ...combinacao };
+  const escolher = (id, valor, evento) => {
+    $(id).value = valor;
+    $(id).dispatchEvent(new Event(evento));
+  };
+  const cor = document.querySelector(`input[name="estilo"][value="${estilo}"]`);
+  cor.checked = true;
+  cor.dispatchEvent(new Event('change'));
+  $('fundo').checked = fundo;
+  $('sem-numeros').checked = false;
+  $('fundo').dispatchEvent(new Event('input'));
+  escolher('brilho', brilho, 'input');
+  if (Number($('contraste').value) !== contraste) escolher('contraste', contraste, 'input');
+  if (Number($('nitidez').value) !== nitidez) escolher('nitidez', nitidez, 'input');
+  // mudar o detalhe recria todos os números: só quando for preciso
+  if (Number($('colunas').value) !== detalhe) escolher('colunas', detalhe, 'input');
+  escolher('caracteres', caracteres, 'change');
+  escolher('movimento', movimento, 'input');
+  escolher('animacao', entrada, 'change'); // por último: recomeça a animação
+  marcarTema();
+}
+
+// Um tema fica marcado só enquanto todos os controles estiverem como ele define
+function temaEmUso(combinacao) {
+  const t = { ...AJUSTES_PADRAO, ...combinacao };
+  return document.querySelector('input[name="estilo"]:checked')?.value === t.estilo
+    && $('caracteres').value === t.caracteres
+    && $('animacao').value === t.entrada
+    && $('movimento').value === t.movimento
+    && Number($('colunas').value) === t.detalhe
+    && Number($('brilho').value) === t.brilho
+    && Number($('contraste').value) === t.contraste
+    && Number($('nitidez').value) === t.nitidez
+    && $('fundo').checked === t.fundo;
+}
+
+function marcarTema() {
+  [...$('combinacoes').children].forEach((botao, i) => botao.setAttribute('aria-pressed', temaEmUso(COMBINACOES[i])));
+}
+
+for (const combinacao of COMBINACOES) {
+  const botao = document.createElement('button');
+  botao.className = 'botao';
+  botao.textContent = combinacao.nome;
+  botao.addEventListener('click', () => usarCombinacao(combinacao));
+  $('combinacoes').append(botao);
+}
+
+// qualquer ajuste feito à mão no painel atualiza a marca
+for (const evento of ['input', 'change']) document.querySelector('.painel').addEventListener(evento, marcarTema);
+marcarTema();

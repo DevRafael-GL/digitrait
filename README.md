@@ -1,0 +1,72 @@
+# Digitrait
+
+Transforma uma foto em um retrato animado feito de milhares de dígitos, direto no navegador.
+Feito com HTML, CSS, JavaScript e WebGL 2, **sem bibliotecas**.
+
+## Como usar
+
+1. Baixe ou clone este repositório.
+2. Abra o `index.html` no navegador.
+3. Escolha uma foto, ou arraste uma para a página.
+
+A foto é processada no seu computador e não é enviada a lugar nenhum.
+
+| Ação | O que faz |
+|---|---|
+| Detalhe | Quantidade de números por linha |
+| Brilho | Clareia o retrato, principalmente as sombras |
+| Contraste | Separa mais (ou menos) as luzes das sombras |
+| Nitidez | Realça contornos da foto, como olhos e boca |
+| Caracteres | Números, 0 e 1, letras, símbolos, ASCII (o caractere segue o brilho) ou o seu próprio texto |
+| Mensagem escondida | Frase escrita dentro do retrato; **Revelar** aproxima e a destaca. O botão **⌖** escolhe o local com um clique |
+| Temas | Um toque define todo o visual (cor, caracteres, animações, detalhe, brilho, contraste, nitidez e fundo): Clássico, Terminal, Cinema, Oceano, Retrô ou Rosé |
+| Entrada | Redemoinho, chuva, explosão, espiral, onda, das luzes, digitação ou blocos |
+| Cor | Cores da foto (padrão), rosado, sépia, verde terminal, âmbar, azul gelo ou preto e branco |
+| Fundo colorido | Preenche o preto entre os números com a cor da foto |
+| Esconder os números | Com o fundo colorido, deixa só os quadradinhos de cor |
+| Movimento | Nenhum, bandeira, água, respirar, reflexo, relevo 3D ou onda |
+| Reagir ao mouse | Os números se afastam do cursor e voltam; ligado, mostra os ajustes |
+| Alcance e força do mouse | Tamanho e intensidade do efeito |
+| Rolar sobre o retrato | Aproxima e afasta na direção do cursor |
+| Arrastar | Move o retrato ampliado |
+| Clicar no retrato | Aproxima a câmera; outro clique volta |
+| Qualidade da imagem | Tamanho do PNG: padrão, médio ou alto |
+| Copiar texto | Retrato em ASCII para colar num chat (celular, Discord ou grande) |
+| Salvar PNG | Imagem parada, na qualidade escolhida |
+| Baixar GIF | Gera um GIF da animação desde o início (400 px de largura; imagens deitadas saem mais largas, até 960 px) |
+| Baixar vídeo | Grava a animação em MP4 ou WebM, conforme o navegador |
+
+## Como funciona
+
+```
+foto → amostragem → partículas → placa de vídeo
+```
+
+1. A foto é reduzida até que cada pixel corresponda a um número.
+2. Cada pixel vira uma partícula com posição, cor e um dígito sorteado.
+3. A placa de vídeo desenha todas de uma vez e calcula o movimento de cada uma.
+
+## Organização
+
+```
+├── index.html          estrutura da página
+├── css/estilo.css      aparência
+└── js/
+    ├── foto.js         abre e amostra a imagem
+    ├── particulas.js   gera os dados de cada número
+    ├── shaders.js      programas GLSL (movimento e cor)
+    ├── renderizador.js conversa com o WebGL
+    ├── animacoes.js    listas de entradas e movimentos
+    ├── caracteres.js   conjuntos de caracteres
+    ├── texto.js        copiar o retrato como texto
+    ├── mensagem.js     a mensagem escondida no retrato
+    ├── abas.js         as abas do painel
+    ├── combinacoes.js  os temas prontos
+    ├── estilos.js      lista dos estilos de cor
+    ├── app.js          controles, câmera e animação
+    ├── gif.js          codificador de GIF
+    └── exportar.js     salva o PNG, gera o GIF e grava o vídeo
+```
+
+Os scripts são clássicos, não módulos ES, para que a página funcione abrindo o arquivo direto,
+sem servidor. Por isso a ordem deles no `index.html` importa.

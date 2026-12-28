@@ -1,0 +1,453 @@
+// Liga a interface às outras partes: controles, câmera e animação.
+
+const DURACAO = 5000; // tempo da formação, em milissegundos
+const $ = id => document.getElementById(id);
+const tela = $('tela');
+const palco = $('palco');
+const renderizador = criarRenderizador(tela);
+
+let foto = null;
+let retrato = null;
+let inicio = 0;
+let estilo = ESTILOS[0];
+let blocoDaMensagem = null;               // onde a mensagem está, em células
+let revelada = false;
+let lugarDaMensagem = null;               // ponto escolhido no retrato; null = automático
+let escolhendoLugar = false;              // o próximo clique no retrato marca o local
+let revelacao = 0;                        // vai suavemente de 0 a 1
+let exportando = false; // gerando GIF: a animação normal fica parada
+let gravando = false;   // gravando vídeo: o tamanho do canvas não pode mudar
+let mudou = true;                // só redesenha quando algo mudou
+const camera = { x: 0, y: 0, zoom: 1 };
+const alvo = { x: 0, y: 0, zoom: 1 };
+let ponteiro = null;                       // posição do cursor na janela, ou null fora do retrato
+const mouse = { x: 0, y: 0, forca: 0 };    // o mesmo, no retrato e suavizado
+
+const aviso = texto => { $('aviso').textContent = texto; };
+const visaoGeral = () => ({ x: retrato.largura / 2, y: retrato.altura / 2, zoom: 1 });
+
+const avisarUso = () => aviso($('reagir').checked
+  ? 'Passe o mouse para afastar os números. Role para aproximar e arraste para mover.'
+  : 'Role ou clique para aproximar. Arraste para mover e clique para voltar.');
+
+// os ajustes do mouse só aparecem com o efeito ligado
+function alternarMouse() {
+  $('opcoes-mouse').hidden = !$('reagir').checked;
+  if (retrato) avisarUso();
+  mudou = true;
+}
+
+async function carregarFoto(arquivo) {
+  if (!arquivo || !renderizador || exportando || gravando) return;
+  let nova;
+  try {
+    nova = await abrirFoto(arquivo);
+  } catch {
+    aviso('Não consegui abrir esse arquivo. Tente um JPG ou PNG.');
+    return;
+  }
+  // uma exportação pode ter começado enquanto a foto abria: espera ela terminar
+  while (exportando || gravando) await pausa(200);
+  foto = nova;
+  palco.classList.add('com-foto');
+  lugarDaMensagem = null; // o local escolhido valia para a foto anterior
+  pararDeEscolher();
+  for (const id of ['repetir', 'salvar', 'gif', 'video', 'copiar']) $(id).disabled = false;
+  avisarUso();
+  montar();
+  repetir();
+}
+
+const amostraAtual = () => amostrar(foto, Number($('colunas').value), Number($('nitidez').value) / 100, Number($('contraste').value) / 100);
+
+// Contraste e nitidez só mudam as cores: o zoom e os caracteres sorteados continuam
+function atualizarCores() {
+  pintarParticulas(retrato.atributos.corFoto[0], amostraAtual().pixels);
+  // no ASCII o caractere depende do brilho, então precisa ser escolhido de novo
+  if (!CONJUNTOS[$('caracteres').selectedIndex].porBrilho) {
+    renderizador.carregar(retrato);
+    mudou = true;
+    return;
+  }
+  const antes = blocoDaMensagem;
+  aplicarCaracteres();
+  // no local automático a mensagem pode ter mudado de lugar: se está revelada, a câmera vai junto
+  const depois = blocoDaMensagem;
+  if (revelada && depois && (depois.x !== antes.x || depois.y !== antes.y)) revelar();
+}
+
+function montar() {
+  retrato = criarParticulas(amostraAtual());
+  esconder();
+  aplicarCaracteres();
+  Object.assign(alvo, visaoGeral());
+  Object.assign(camera, alvo);
+  ajustarTela();
+  mostrarTamanho();
+}
+
+// Redesenha a tira e diz a cada partícula qual caractere usar
+function aplicarCaracteres() {
+  const conjunto = CONJUNTOS[$('caracteres').selectedIndex];
+  $('texto').hidden = !conjunto.proprio;
+  const caracteres = lerCaracteres(conjunto, $('texto').value);
+  const { letras } = caracteres;
+  mudou = true;
+  if (!retrato) {
+    renderizador?.definirCaracteres(letras, caracteres.porBrilho);
+    return;
+  }
+  distribuirCaracteres(retrato, letras.length, caracteres);
+  const { tira, bloco } = esconderMensagem(retrato, letras, $('mensagem').value, lugarDaMensagem);
+  blocoDaMensagem = bloco;
+  $('revelar').disabled = !bloco;
+  $('local').disabled = !bloco;
+  renderizador.definirCaracteres(tira, caracteres.porBrilho, 3, letras.length);
+  renderizador.carregar(retrato);
+  const soNumeros = letras.every(letra => /\d/.test(letra));
+  $('total').textContent = `${retrato.total.toLocaleString('pt-BR')} ${soNumeros ? 'números' : 'caracteres'}`;
+}
+
+// Faz o retrato caber no palco, sem perder nitidez
+function ajustarTela() {
+  if (!retrato || exportando || gravando) return;
+  const escala = Math.min(
+    (palco.clientWidth - 32) / retrato.largura,
+    (palco.clientHeight - 32) / retrato.altura,
+  );
+  // o canvas tem exatamente os pixels que aparecem, para o navegador não redimensionar
+  tela.width = Math.round(retrato.largura * escala * devicePixelRatio);
+  tela.height = Math.round(retrato.altura * escala * devicePixelRatio);
+  tela.style.width = tela.width / devicePixelRatio + 'px';
+  tela.style.height = tela.height / devicePixelRatio + 'px';
+  mudou = true;
+}
+
+function desenhar(progresso, vista, direto = false, tempo, png) {
+  renderizador.desenhar({
+    direto,
+    png,
+    tempo,
+    progresso,
+    camera: vista,
+    brilho: Number($('brilho').value),
+    usarCor: !!estilo.coresDaFoto,
+    tom: estilo.tom,
+    animacao: $('animacao').selectedIndex,
+    fundoColorido: $('fundo').checked,
+    semNumeros: $('fundo').checked && $('sem-numeros').checked,
+    movimento: $('movimento').selectedIndex,
+    revelar: exportando ? 0 : revelacao,
+    mouse: exportando ? null : mouse, // o GIF não registra o cursor
+    alcanceMouse: Number($('alcance').value) / 100, // fração da largura
+    forcaMouse: $('reagir').checked ? Number($('forca').value) : 0,
+  });
+}
+
+// Converte um ponto da janela em um ponto do retrato, considerando a câmera
+function noRetrato({ clientX, clientY }, vista) {
+  const r = tela.getBoundingClientRect();
+  const zoom = vista.zoom * (MOVIMENTOS[$('movimento').selectedIndex].encolhe ? MARGEM_DA_ONDA : 1);
+  return {
+    x: vista.x + ((clientX - r.left) / r.width - 0.5) * retrato.largura / zoom,
+    y: vista.y + ((clientY - r.top) / r.height - 0.5) * retrato.altura / zoom,
+  };
+}
+
+// Aproxima o cursor suave do cursor real; devolve true enquanto houver mudança
+function moverMouse() {
+  const forcaAlvo = ponteiro ? 1 : 0;
+  const antes = { ...mouse };
+  if (ponteiro) {
+    const destino = noRetrato(ponteiro, camera);
+    const passo = mouse.forca < 0.01 ? 1 : 0.2; // ao entrar, começa já no lugar
+    mouse.x += (destino.x - mouse.x) * passo;
+    mouse.y += (destino.y - mouse.y) * passo;
+  }
+  mouse.forca += (forcaAlvo - mouse.forca) * 0.08;
+  if (Math.abs(forcaAlvo - mouse.forca) < 0.001) mouse.forca = forcaAlvo;
+  return Math.abs(mouse.x - antes.x) + Math.abs(mouse.y - antes.y) > 0.01 || mouse.forca !== antes.forca;
+}
+
+function quadro(agora) {
+  if (retrato && !exportando) {
+    let movendo = false;
+    for (const k of ['x', 'y', 'zoom']) {
+      const falta = alvo[k] - camera[k];
+      if (!falta) continue;
+      // no fim, encaixa no valor exato: uma sobra de 0,001 no zoom já deixa a imagem xadrez
+      camera[k] = Math.abs(falta) > 0.001 ? camera[k] + falta * 0.06 : alvo[k];
+      movendo = true;
+    }
+    if (moverMouse()) movendo = true;
+    const falta = Number(revelada) - revelacao;
+    if (falta) {
+      revelacao = Math.abs(falta) > 0.01 ? revelacao + falta * 0.05 : Number(revelada);
+      movendo = true;
+    }
+    // sem movimento e já formado, não há por que redesenhar centenas de milhares de números
+    // gravando, desenha sempre: sem quadros novos o vídeo perde o tempo parado do fim
+    if (gravando || $('movimento').selectedIndex > 0 || mudou || movendo || agora - inicio < DURACAO + 100) {
+      desenhar(Math.min((agora - inicio) / DURACAO, 1), camera);
+      mudou = false;
+    }
+  }
+  requestAnimationFrame(quadro);
+}
+
+function repetir() {
+  esconder();
+  Object.assign(alvo, visaoGeral());
+  tela.style.cursor = 'zoom-in';
+  inicio = performance.now();
+}
+
+// Leva a câmera até a mensagem e a destaca
+function revelar() {
+  if (!blocoDaMensagem) return;
+  const { x, y, largura, altura } = blocoDaMensagem;
+  const zoom = Math.min(retrato.largura / CELULA / (largura * 1.3), retrato.altura / CELULA / (altura * 1.5));
+  Object.assign(alvo, {
+    x: (x + largura / 2) * CELULA,
+    y: (y + altura / 2) * CELULA,
+    zoom: Math.min(Math.max(zoom, 1), ZOOM_MAXIMO),
+  });
+  limitar(alvo);
+  revelada = true;
+  $('revelar').textContent = 'Esconder';
+  ajustarCursor();
+}
+
+// Liga ou desliga o modo em que o clique no retrato marca o local
+function escolherLugar() {
+  if (escolhendoLugar) { // segundo toque no botão: volta ao automático
+    pararDeEscolher();
+    lugarDaMensagem = null;
+    aplicarCaracteres();
+    revelar();
+    return;
+  }
+  escolhendoLugar = true;
+  $('local').classList.add('ligado');
+  $('local').textContent = 'Usar local automático';
+  esconder();
+  Object.assign(alvo, visaoGeral());
+  tela.style.cursor = 'crosshair';
+  aviso('Clique no retrato onde a mensagem deve ficar. Ou toque em Usar local automático.');
+}
+
+function pararDeEscolher() {
+  if (!escolhendoLugar) return;
+  escolhendoLugar = false;
+  $('local').classList.remove('ligado');
+  $('local').textContent = '⌖ Escolher local';
+  ajustarCursor();
+  avisarUso();
+}
+
+function marcarLugar(evento) {
+  const ponto = noRetrato(evento, camera);
+  lugarDaMensagem = { x: ponto.x / retrato.largura, y: ponto.y / retrato.altura };
+  pararDeEscolher();
+  aplicarCaracteres();
+  revelar(); // mostra como ficou
+}
+
+function esconder() {
+  revelada = false;
+  $('revelar').textContent = 'Revelar';
+}
+
+const qualidadeEscolhida = () => Number(document.querySelector('input[name="qualidade"]:checked').value);
+
+// maior imagem que o Chrome e o Edge conseguem gerar, em pixels (16384 × 16384)
+const LIMITE_DO_PNG = 268435456;
+
+// Diz o tamanho que o PNG vai ter na qualidade escolhida
+function mostrarTamanho() {
+  if (!retrato) return;
+  // desliga as qualidades que não cabem; se a escolhida for uma delas, passa para a maior que cabe
+  const botoes = [...document.querySelectorAll('input[name="qualidade"]')];
+  for (const botao of botoes) {
+    const ampliar = Number(botao.value);
+    botao.disabled = ampliar > 1 && retrato.largura * retrato.altura * ampliar ** 2 > LIMITE_DO_PNG;
+  }
+  if (botoes.some(botao => botao.checked && botao.disabled)) botoes.filter(botao => !botao.disabled).at(-1).checked = true;
+  const largura = retrato.largura * qualidadeEscolhida();
+  const altura = retrato.altura * qualidadeEscolhida();
+  const cm = px => Math.round(px / 300 * 2.54); // impressão nítida usa 300 pontos por polegada
+  $('dica-qualidade').textContent = `Imprime até ${cm(largura)} × ${cm(altura)} cm (${largura} × ${altura} px)`
+    + (botoes.some(botao => botao.disabled) ? '. Para qualidade maior, reduza o Detalhe.' : '');
+}
+
+function mostrarValores() {
+  $('valor-colunas').textContent = $('colunas').value;
+  $('valor-contraste').textContent = `${$('contraste').value}%`;
+  $('valor-nitidez').textContent = `${$('nitidez').value}%`;
+  $('valor-brilho').textContent = Number($('brilho').value).toFixed(1);
+  $('valor-alcance').textContent = `${$('alcance').value}%`;
+  $('valor-forca').textContent = Number($('forca').value).toFixed(1);
+  $('valor-mensagem').textContent = `${$('mensagem').value.length}/200`;
+}
+
+// Cria um botão redondo para cada estilo da lista
+function criarEstilos() {
+  for (const opcao of ESTILOS) {
+    const botao = document.createElement('input');
+    botao.type = 'radio';
+    botao.name = 'estilo';
+    botao.value = opcao.id;
+    botao.title = opcao.nome;
+    botao.setAttribute('aria-label', opcao.nome);
+    botao.style.setProperty('--amostra', opcao.coresDaFoto
+      ? 'conic-gradient(#e66, #ec5, #6c6, #5ad, #a7e, #e66)'
+      : `rgb(${opcao.tom.map(v => Math.round(v * 225)).join(',')})`);
+    botao.addEventListener('change', () => escolherEstilo(opcao));
+    $('estilos').append(botao);
+  }
+  // o navegador pode lembrar a marcação ao recarregar
+  const marcado = document.querySelector('input[name="estilo"]:checked');
+  const inicial = ESTILOS.find(o => o.id === marcado?.value) ?? ESTILOS[0];
+  document.querySelector(`input[value="${inicial.id}"]`).checked = true;
+  escolherEstilo(inicial);
+}
+
+function escolherEstilo(opcao) {
+  estilo = opcao;
+  $('valor-estilo').textContent = opcao.nome;
+  mudou = true;
+}
+
+// ---------- Eventos ----------
+for (const nome of ANIMACOES) $('animacao').add(new Option(nome));
+for (const { nome } of MOVIMENTOS) $('movimento').add(new Option(nome));
+$('animacao').addEventListener('change', () => { if (retrato) repetir(); });
+for (const { nome } of CONJUNTOS) $('caracteres').add(new Option(nome));
+$('caracteres').addEventListener('change', aplicarCaracteres);
+$('texto').addEventListener('input', aplicarCaracteres);
+$('mensagem').addEventListener('input', () => {
+  mostrarValores();
+  pararDeEscolher();
+  esconder();
+  if (retrato) Object.assign(alvo, visaoGeral());
+  aplicarCaracteres();
+});
+$('local').addEventListener('click', escolherLugar);
+$('revelar').addEventListener('click', () => {
+  pararDeEscolher();
+  if (!revelada) return revelar();
+  esconder();
+  Object.assign(alvo, visaoGeral());
+  ajustarCursor();
+});
+$('arquivo').addEventListener('change', e => carregarFoto(e.target.files[0]));
+$('colunas').addEventListener('input', () => { mostrarValores(); if (foto) montar(); });
+for (const id of ['contraste', 'nitidez']) $(id).addEventListener('input', () => { mostrarValores(); if (foto) atualizarCores(); });
+for (const id of ['brilho', 'alcance', 'forca']) $(id).addEventListener('input', mostrarValores);
+$('repetir').addEventListener('click', repetir);
+$('reagir').addEventListener('change', alternarMouse);
+// esconder os números só faz sentido com o fundo colorido
+const mostrarOpcaoDosNumeros = () => { $('opcao-numeros').hidden = !$('fundo').checked; };
+$('fundo').addEventListener('input', mostrarOpcaoDosNumeros);
+mostrarOpcaoDosNumeros();
+for (const id of ['brilho', 'alcance', 'forca', 'fundo', 'sem-numeros', 'movimento']) $(id).addEventListener('input', () => { mudou = true; });
+addEventListener('resize', ajustarTela);
+for (const botao of document.querySelectorAll('input[name="qualidade"]')) botao.addEventListener('change', mostrarTamanho);
+
+// Arrastar e soltar uma foto em qualquer lugar da página
+addEventListener('dragover', e => { e.preventDefault(); palco.classList.add('arrastando'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) palco.classList.remove('arrastando'); });
+addEventListener('drop', e => {
+  e.preventDefault();
+  palco.classList.remove('arrastando');
+  carregarFoto(e.dataTransfer.files[0]);
+});
+
+// ---------- Zoom e arraste ----------
+const ZOOM_MAXIMO = 12;
+let arraste = null;   // onde o botão foi apertado e se o cursor já se moveu
+let arrastou = false; // para o fim de um arraste não contar como clique
+
+// Mantém a vista dentro do retrato; sem zoom, ela fica centralizada
+function limitar(vista) {
+  const prender = (valor, total) => {
+    const meio = total / vista.zoom / 2;
+    return Math.min(Math.max(valor, meio), total - meio);
+  };
+  vista.x = prender(vista.x, retrato.largura);
+  vista.y = prender(vista.y, retrato.altura);
+  return vista;
+}
+
+function ajustarCursor() {
+  tela.style.cursor = escolhendoLugar ? 'crosshair' : arraste?.moveu ? 'grabbing' : alvo.zoom > 1 ? 'grab' : 'zoom-in';
+}
+
+// A rolagem aproxima ou afasta, mantendo parado o ponto que está sob o cursor
+tela.addEventListener('wheel', e => {
+  if (!retrato || exportando || gravando) return;
+  e.preventDefault();
+  const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; // alguns navegadores contam em linhas
+  const zoom = Math.min(Math.max(alvo.zoom * Math.exp(-delta * 0.0015), 1), ZOOM_MAXIMO);
+  const ponto = noRetrato(e, alvo);
+  alvo.x = ponto.x - (ponto.x - alvo.x) * alvo.zoom / zoom;
+  alvo.y = ponto.y - (ponto.y - alvo.y) * alvo.zoom / zoom;
+  alvo.zoom = zoom;
+  limitar(alvo);
+  ajustarCursor();
+}, { passive: false });
+
+tela.addEventListener('pointerdown', e => {
+  arrastou = false;
+  if (e.button !== 0 || alvo.zoom <= 1 || exportando || gravando) return;
+  arraste = { clientX: e.clientX, clientY: e.clientY, moveu: false };
+  tela.setPointerCapture(e.pointerId);
+});
+
+tela.addEventListener('pointermove', e => {
+  if (!arraste) return;
+  // um tremor de poucos pixels ainda é um clique
+  if (!arraste.moveu && Math.hypot(e.clientX - arraste.clientX, e.clientY - arraste.clientY) < 5) return;
+  const antes = noRetrato(arraste, alvo), agora = noRetrato(e, alvo);
+  alvo.x += antes.x - agora.x;
+  alvo.y += antes.y - agora.y;
+  Object.assign(camera, limitar(alvo)); // ao arrastar, a câmera acompanha sem atraso
+  arraste = { clientX: e.clientX, clientY: e.clientY, moveu: true };
+  mudou = true;
+  ajustarCursor();
+});
+
+for (const fim of ['pointerup', 'pointercancel']) {
+  tela.addEventListener(fim, () => {
+    arrastou = !!arraste?.moveu;
+    arraste = null;
+    ajustarCursor();
+  });
+}
+
+tela.addEventListener('click', e => {
+  if (arrastou || exportando || gravando) return;
+  if (escolhendoLugar) return marcarLugar(e);
+  if (revelada) esconder(); // o clique volta à visão completa
+  if (alvo.zoom > 1) {
+    Object.assign(alvo, visaoGeral());
+  } else {
+    Object.assign(alvo, noRetrato(e, visaoGeral()), { zoom: 6 });
+    limitar(alvo);
+  }
+  ajustarCursor();
+});
+
+tela.addEventListener('pointermove', e => { ponteiro = { clientX: e.clientX, clientY: e.clientY }; });
+for (const fim of ['pointerleave', 'pointercancel']) tela.addEventListener(fim, () => { ponteiro = null; });
+
+mostrarValores();
+criarEstilos();
+aplicarCaracteres();
+alternarMouse(); // o navegador pode lembrar a marcação ao recarregar
+if (renderizador) {
+  requestAnimationFrame(quadro);
+} else {
+  aviso('Este navegador não tem WebGL 2, necessário para a animação.');
+  $('arquivo').disabled = true;
+}

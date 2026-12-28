@@ -1,0 +1,55 @@
+// Copiar o retrato como texto, para colar num chat.
+// Usa o que o app.js define: foto, $, aviso. Texto não tem cor.
+
+const RAMPA = ' .:-=+*#%@'; // do mais vazio (sombra) ao mais cheio (luz)
+
+// Monta o retrato em linhas de texto, com a largura pedida
+function montarTexto(colunas) {
+  const amostra = amostrar(foto, colunas, Number($('nitidez').value) / 100, Number($('contraste').value) / 100);
+  const brilho = Number($('brilho').value);
+  const linhas = [];
+  // uma letra é mais ou menos duas vezes mais alta que larga: cada uma vale 2 linhas
+  for (let y = 0; y < amostra.linhas; y += 2) {
+    let linha = '';
+    for (let x = 0; x < amostra.colunas; x++) {
+      let luz = 0;
+      const embaixo = Math.min(y + 1, amostra.linhas - 1);
+      for (const l of [y, embaixo]) {
+        const i = (l * amostra.colunas + x) * 4;
+        const [r, g, b] = amostra.pixels.slice(i, i + 3);
+        luz += (0.299 * r + 0.587 * g + 0.114 * b) / 255 / 2;
+      }
+      const contraste = Math.min(Math.max((luz - 0.05) / 0.82, 0), 1);
+      linha += RAMPA[Math.round(Math.pow(contraste, 1 / brilho) * (RAMPA.length - 1))];
+    }
+    linhas.push(linha.trimEnd());
+  }
+  return linhas.join('\n').replace(/^\n+|\n+$/g, ''); // sem linhas vazias nas pontas
+}
+
+async function copiar(texto) {
+  try {
+    await navigator.clipboard.writeText(texto);
+  } catch {
+    // caminho antigo, para navegadores que negam o de cima
+    const caixa = document.createElement('textarea');
+    caixa.value = texto;
+    document.body.append(caixa);
+    caixa.select();
+    const copiou = document.execCommand('copy');
+    caixa.remove();
+    if (!copiou) throw new Error('o navegador não deixou copiar');
+  }
+}
+
+$('copiar').addEventListener('click', async () => {
+  // as três crases fazem WhatsApp, Discord e outros usarem letras de mesma largura
+  const texto = '```\n' + montarTexto(Number($('largura-texto').value)) + '\n```';
+  try {
+    await copiar(texto);
+    aviso(`Texto copiado (${texto.length.toLocaleString('pt-BR')} caracteres). Cole no chat.`);
+  } catch (erro) {
+    console.error(erro);
+    aviso('Não consegui copiar o texto neste navegador.');
+  }
+});

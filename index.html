@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Transforme uma foto em um retrato animado feito de números, direto no navegador.">
+  <title>Digitrait</title>
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <aside class="painel">
+    <header>
+      <h1>Digi<span>trait</span></h1>
+      <p>Sua foto, dígito por dígito.</p>
+    </header>
+
+    <label class="botao principal">
+      Escolher foto
+      <input type="file" id="arquivo" accept="image/*" class="oculto">
+    </label>
+
+    <div class="abas" role="tablist">
+      <button role="tab" id="aba-aparencia" aria-controls="painel-aparencia" aria-selected="true">Aparência</button>
+      <button role="tab" id="aba-animacao" aria-controls="painel-animacao" aria-selected="false">Animação</button>
+      <button role="tab" id="aba-mensagem" aria-controls="painel-mensagem" aria-selected="false">Mensagem</button>
+    </div>
+
+    <section class="aba" id="painel-aparencia" role="tabpanel" aria-labelledby="aba-aparencia">
+      <div class="controle">
+        <span>Comece por um tema</span>
+        <div class="combinacoes" id="combinacoes" role="group" aria-label="Temas prontos"></div>
+      </div>
+      <p class="divisoria">Ajuste do seu jeito</p>
+      <fieldset class="estilos" id="estilos">
+        <legend>Cor <output id="valor-estilo"></output></legend>
+      </fieldset>
+      <div class="controle">
+        <label for="caracteres">Caracteres</label>
+        <div class="linha">
+          <select id="caracteres"></select>
+          <input type="text" id="texto" maxlength="40" placeholder="Seu texto" aria-label="Meu texto" hidden>
+        </div>
+      </div>
+      <div class="controle">
+        <label for="colunas">Detalhe <output id="valor-colunas"></output></label>
+        <input type="range" id="colunas" min="60" max="480" step="10" value="300">
+      </div>
+      <details class="ajustes">
+        <summary>Ajustes da foto</summary>
+        <div class="controle">
+          <label for="brilho">Brilho <output id="valor-brilho"></output></label>
+          <input type="range" id="brilho" min="0.6" max="2.4" step="0.1" value="1.2">
+        </div>
+        <div class="controle">
+          <label for="contraste">Contraste <output id="valor-contraste"></output></label>
+          <input type="range" id="contraste" min="-50" max="50" step="10" value="0">
+        </div>
+        <div class="controle">
+          <label for="nitidez">Nitidez <output id="valor-nitidez"></output></label>
+          <input type="range" id="nitidez" min="0" max="100" step="10" value="0">
+        </div>
+      </details>
+      <label class="opcao"><input type="checkbox" id="fundo"> Fundo colorido</label>
+      <label class="opcao" id="opcao-numeros" hidden><input type="checkbox" id="sem-numeros"> Esconder os números</label>
+    </section>
+
+    <section class="aba" id="painel-animacao" role="tabpanel" aria-labelledby="aba-animacao" hidden>
+      <div class="controle">
+        <label for="animacao">Entrada</label>
+        <select id="animacao"></select>
+      </div>
+      <div class="controle">
+        <label for="movimento">Movimento</label>
+        <select id="movimento"></select>
+      </div>
+      <button class="botao" id="repetir" disabled>Repetir animação</button>
+      <label class="opcao"><input type="checkbox" id="reagir"> Reagir ao mouse</label>
+      <div class="grupo" id="opcoes-mouse" hidden>
+        <div class="controle">
+          <label for="alcance">Alcance <output id="valor-alcance"></output></label>
+          <input type="range" id="alcance" min="3" max="30" step="1" value="10">
+        </div>
+        <div class="controle">
+          <label for="forca">Força <output id="valor-forca"></output></label>
+          <input type="range" id="forca" min="0.1" max="2" step="0.1" value="0.2">
+        </div>
+      </div>
+    </section>
+
+    <section class="aba" id="painel-mensagem" role="tabpanel" aria-labelledby="aba-mensagem" hidden>
+      <div class="controle">
+        <label for="mensagem">Mensagem escondida <output id="valor-mensagem"></output></label>
+        <textarea id="mensagem" rows="4" maxlength="200" placeholder="Escreva algo para aparecer de perto"></textarea>
+      </div>
+      <button class="botao" id="local" disabled>⌖ Escolher local</button>
+      <button class="botao" id="revelar" disabled>Revelar</button>
+    </section>
+
+    <div class="salvar">
+      <details name="salvar">
+        <summary class="botao principal">Salvar imagem</summary>
+        <fieldset class="qualidade">
+          <legend>Qualidade</legend>
+          <label><input type="radio" name="qualidade" value="1" checked><span>Padrão</span></label>
+          <label><input type="radio" name="qualidade" value="2"><span>Médio</span></label>
+          <label><input type="radio" name="qualidade" value="3"><span>Alto</span></label>
+          <p id="dica-qualidade">Escolha uma foto primeiro.</p>
+        </fieldset>
+        <button class="botao" id="salvar" disabled>Salvar PNG</button>
+      </details>
+      <div class="dupla">
+        <button class="botao" id="video" disabled>Baixar vídeo</button>
+        <button class="botao" id="gif" disabled>Baixar GIF</button>
+      </div>
+      <details name="salvar">
+        <summary class="botao">Copiar texto</summary>
+        <label class="tamanho">Tamanho
+          <select id="largura-texto">
+            <option value="32">Celular</option>
+            <option value="48" selected>Discord</option>
+            <option value="100">Grande</option>
+          </select>
+        </label>
+        <button class="botao" id="copiar" disabled>Copiar</button>
+      </details>
+    </div>
+
+    <footer>
+      <p id="total"></p>
+      <p>A foto não sai do seu computador.</p>
+    </footer>
+  </aside>
+
+  <main id="palco">
+    <div class="vazio">
+      <div class="simbolo" aria-hidden="true">4 1 7<br>0 9 2<br>8 3 5</div>
+      <p>Arraste uma foto para cá</p>
+      <small>Rosto de perto, fundo escuro e luz lateral funcionam melhor.</small>
+    </div>
+    <canvas id="tela" aria-label="Retrato formado por números"></canvas>
+    <p id="aviso" role="status"></p>
+  </main>
+
+  <script src="js/foto.js"></script>
+  <script src="js/particulas.js"></script>
+  <script src="js/shaders.js"></script>
+  <script src="js/renderizador.js"></script>
+  <script src="js/gif.js"></script>
+  <script src="js/estilos.js"></script>
+  <script src="js/animacoes.js"></script>
+  <script src="js/caracteres.js"></script>
+  <script src="js/mensagem.js"></script>
+  <script src="js/abas.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/combinacoes.js"></script>
+  <script src="js/exportar.js"></script>
+  <script src="js/texto.js"></script>
+</body>
+</html>

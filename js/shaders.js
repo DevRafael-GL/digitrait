@@ -1,0 +1,236 @@
+// Shaders: programas em GLSL que rodam na placa de vídeo.
+
+// Calcula onde cada número está em cada instante
+const SHADER_VERTICE = `#version 300 es
+in vec2 destino;     // posição final no retrato
+in vec3 corFoto;     // cor do pixel naquela posição
+in vec4 acaso;       // 4 sorteios, para cada número se mover de um jeito
+in float digito;
+in float destaque;   // 1 = letra da mensagem escondida
+uniform float revelar; // 0 = mensagem escondida, 1 = revelada
+uniform int animacao;  // qual entrada usar (ordem da lista em animacoes.js)
+uniform float progresso, usarCor, tamanhoPonto, brilho;
+uniform vec3 tom;  // cor do estilo escolhido
+uniform float porBrilho; // 1 = o desenho do caractere já mostra a sombra (ASCII)
+uniform float semNumeros; // 1 = só os quadradinhos de cor
+flat out float vSolido;  // 1 = pintar o quadrado inteiro
+uniform float tempo;    // segundos
+uniform int movimento;  // movimento contínuo (ordem da lista em animacoes.js)
+uniform vec2 tamanho, centro, escala;
+uniform vec3 mouse;       // x, y no retrato; z = força, de 0 a 1
+uniform float raioMouse;  // alcance do cursor
+out vec3 vCor;
+flat out float vDigito;
+out float vChegada;  // 0 voando, 1 no lugar
+
+void main() {
+  // cada animação define de onde o número sai, quando parte e que caminho faz
+  vec2 meio = tamanho * 0.5;
+  vec2 rel = destino / tamanho;  // posição de 0 a 1
+  float atraso;                  // momento da partida (no máximo 0.55)
+  if (animacao == 1)      atraso = 0.4 * (1.0 - rel.y) + 0.15 * acaso.w;                 // chuva: enche de baixo para cima
+  else if (animacao == 2) atraso = 0.2 * acaso.w;                                        // explosão: quase todos juntos
+  else if (animacao == 3) atraso = 0.4 * length(destino - meio) / length(meio) + 0.1 * acaso.w; // espiral: do centro para fora
+  else if (animacao == 4) atraso = 0.52 * rel.x + 0.03 * acaso.w;                        // onda: varre da esquerda para a direita
+  else                    atraso = 0.35 * rel.x + 0.2 * acaso.w;                         // redemoinho: da esquerda
+  float t = clamp((progresso - atraso) / 0.45, 0.0, 1.0);
+  float suave = 1.0 - pow(1.0 - t, 3.0);
+  vec2 pos;
+  float calor = 0.0;             // usado pela explosão e pela onda
+  float surge = 1.0;             // 0 = ainda invisível (onda)
+
+  if (animacao == 1) {
+    // caem de cima, cada um na sua coluna
+    suave = t * t * (3.0 - 2.0 * t);
+    vec2 origem = vec2(destino.x, destino.y - tamanho.y * (1.1 + acaso.y));
+    pos = mix(origem, destino, suave);
+  } else if (animacao == 2) {
+    // explosão em três tempos: uma bola no centro, o estouro e a volta ao retrato
+    float maior = max(tamanho.x, tamanho.y);
+    float giroBola = acaso.x * 6.2831;
+    vec2 direcao = vec2(cos(giroBola), sin(giroBola));  // sorteada: não repete o desenho da foto
+    float carga = smoothstep(0.0, 0.12, progresso);     // a bola se contrai antes de estourar
+    vec2 bola = meio + direcao * sqrt(acaso.z) * maior * mix(0.07, 0.025, carga);
+    vec2 longe = meio + direcao * 0.75 * acaso.y * maior;
+
+    float estouro = clamp((progresso - 0.12 - 0.03 * acaso.w) / 0.3, 0.0, 1.0);
+    pos = mix(bola, longe, 1.0 - pow(1.0 - estouro, 4.0)); // sai rápido e vai freando
+
+    // voltam do centro para fora, fazendo uma curva
+    float partida = 0.25 + 0.25 * length(destino - meio) / length(meio) + 0.1 * acaso.w;
+    float volta = clamp((progresso - partida) / 0.4, 0.0, 1.0);
+    suave = volta * volta * (3.0 - 2.0 * volta);
+    vec2 curva = vec2(-direcao.y, direcao.x) * sin(suave * 3.1416) * maior * 0.08;
+    pos = mix(pos, destino, suave) + curva;
+
+    calor = (1.0 - suave) * (1.0 - 0.5 * estouro);      // brilho das faíscas
+  } else if (animacao == 3) {
+    // giram em volta do centro enquanto se aproximam
+    float giro = (1.0 - suave) * 5.0;
+    mat2 rotacao = mat2(cos(giro), sin(giro), -sin(giro), cos(giro));
+    pos = meio + rotacao * (destino - meio) * (1.0 + (1.0 - suave) * (1.5 + acaso.y));
+  } else if (animacao == 4) {
+    // uma crista atravessa o retrato; cada número sobe e desce até assentar
+    float balanco = sin(t * 9.4248) * (1.0 - t);
+    pos = destino - vec2((1.0 - suave) * 0.14 * tamanho.x, balanco * 0.11 * tamanho.y);
+    if (t <= 0.0) pos = vec2(-1e6);                     // a onda ainda não passou aqui
+    surge = smoothstep(0.0, 0.2, t);
+    calor = surge * (1.0 - smoothstep(0.1, 0.6, t));    // espuma clara na frente
+  } else if (animacao == 5) {
+    // das luzes para as sombras: o retrato surge do escuro
+    float claridade = dot(corFoto, vec3(0.299, 0.587, 0.114));
+    float partida = 0.58 * (1.0 - claridade) + 0.04 * acaso.w;
+    t = clamp((progresso - partida) / 0.35, 0.0, 1.0);
+    suave = t * t * (3.0 - 2.0 * t);
+    pos = meio + (destino - meio) * (1.0 + 0.05 * (1.0 - suave));
+    if (t <= 0.0) pos = vec2(-1e6);
+    surge = suave;
+  } else if (animacao == 6) {
+    // digitação: 30 faixas escritas da esquerda para a direita, com um cursor claro
+    float idade = progresso - 0.95 * (floor(rel.y * 30.0) + rel.x) / 30.0;
+    suave = smoothstep(0.0, 0.02, idade);
+    pos = idade > 0.0 ? destino : vec2(-1e6);
+    calor = 1.0 - smoothstep(0.0, 0.006, idade);
+  } else if (animacao == 7) {
+    // blocos: pedaços quadrados voam até o lugar, em ordem sorteada
+    vec2 bloco = floor(destino / (tamanho.x / 8.0));
+    float sorte = fract(sin(dot(bloco, vec2(12.9898, 78.233))) * 43758.5453);
+    t = clamp((progresso - 0.72 * sorte) / 0.27, 0.0, 1.0);
+    suave = 1.0 - pow(1.0 - t, 3.0);
+    float rumo = fract(sorte * 17.0) * 6.2831;
+    pos = destino + vec2(cos(rumo), sin(rumo)) * (1.0 - suave) * tamanho.x * 0.3;
+    if (t <= 0.0) pos = vec2(-1e6);
+    surge = smoothstep(0.0, 0.3, t);
+  } else {
+    // vêm espalhados, com um redemoinho que some na chegada
+    float angulo = acaso.x * 6.2831;
+    float raio = (0.3 + acaso.y) * max(tamanho.x, tamanho.y);
+    vec2 origem = meio + vec2(cos(angulo), sin(angulo)) * raio;
+    vec2 giro = vec2(sin(t * 6.0 + acaso.z * 6.28), cos(t * 5.0 + acaso.x * 6.28));
+    pos = mix(origem, destino, suave) + giro * (1.0 - suave) * 60.0;
+  }
+
+  // movimento contínuo, depois que o número chega
+  float luzExtra = 0.0;          // clareia ou escurece o número
+  if (movimento == 1) {
+    // bandeira: uma onda atravessa o retrato, mais forte longe da borda esquerda
+    float fase = rel.x * 7.0 + rel.y * 2.0 - tempo * 1.0;
+    float forca = suave * (0.35 + 0.65 * rel.x);
+    pos += vec2(0.35 * cos(fase), sin(fase)) * forca * 0.007 * tamanho.x;
+    luzExtra = 0.07 * forca * cos(fase);
+  } else if (movimento == 2) {
+    // água: anéis que se abrem a partir do centro e perdem força
+    vec2 doCentro = destino - meio;
+    float raio = length(doCentro) / tamanho.x;
+    float fase = raio * 28.0 - tempo * 2.5;
+    float forca = suave * exp(-raio * 2.0);
+    // no centro a força nasce do zero, senão os números se afastam todos e abrem um buraco
+    float nascente = smoothstep(0.0, 0.15, raio);
+    pos += doCentro / max(length(doCentro), 0.001) * sin(fase) * forca * nascente * 0.008 * tamanho.x;
+    luzExtra = 0.12 * forca * cos(fase);
+  } else if (movimento == 3) {
+    // respirar: o retrato cresce e encolhe bem devagar
+    pos += (destino - meio) * sin(tempo * 1.2) * 0.012 * suave;
+  } else if (movimento == 4) {
+    // reflexo: uma faixa de luz cruza o retrato de tempos em tempos
+    float faixa = rel.x + rel.y * 0.5 - (fract(tempo * 0.2) * 2.6 - 0.5);
+    luzExtra = 0.6 * suave * exp(-faixa * faixa * 60.0);
+  } else if (movimento == 5) {
+    // relevo 3D: o retrato gira de leve; o meio e as partes claras ficam à frente
+    vec2 doMeio = (rel - 0.5) * 2.0;
+    float claridade = dot(corFoto, vec3(0.299, 0.587, 0.114));
+    float fundura = 0.75 * max(1.0 - dot(doMeio, doMeio), 0.0) + 0.12 * claridade - 0.25;
+    float angulo = 0.25 * sin(tempo * 0.9) * suave;
+    float x = pos.x - meio.x;
+    float z = fundura * 0.18 * tamanho.x;
+    pos.x = meio.x + x * cos(angulo) + z * sin(angulo);
+    pos.y = meio.y + (pos.y - meio.y) * (1.0 + (z * cos(angulo) - x * sin(angulo)) * 0.12 / tamanho.x * suave);
+    luzExtra = -0.5 * sin(angulo) * (rel.x - 0.5);
+  } else if (movimento == 6) {
+    // onda: uma crista atravessa o retrato de tempos em tempos
+    float longe = rel.x - (fract(tempo * 0.28) * 1.9 - 0.45);
+    float crista = suave * exp(-longe * longe * 70.0);
+    pos.y -= crista * 0.035 * tamanho.y;
+    luzExtra = 0.35 * crista;
+  }
+
+  // o cursor empurra os números próximos para longe; quando sai, eles voltam
+  vec2 afastamento = pos - mouse.xy;
+  float distancia = length(afastamento);
+  float empurrao = mouse.z * suave * smoothstep(raioMouse, 0.0, distancia);
+  pos += afastamento / max(distancia, 0.001) * empurrao * raioMouse * (0.4 + 0.6 * acaso.y);
+
+  gl_Position = vec4((pos - centro) * escala, 0.0, 1.0);
+  gl_PointSize = tamanhoPonto * (1.0 + 0.3 * calor);
+
+  float luz = dot(corFoto, vec3(0.299, 0.587, 0.114));
+  vec3 tingido = luz * tom;
+  // o brilho clareia mais as sombras que as luzes, então nada estoura no branco
+  // contraste: o que é quase preto vira preto e as luzes ganham força
+  vec3 cor = clamp((mix(tingido, corFoto, usarCor) - 0.05) / 0.82, 0.0, 1.0);
+  vCor = pow(cor, vec3(1.0 / brilho));
+  // no ASCII quem escurece é o caractere menor; a cor clareia para não escurecer duas vezes
+  float maior = max(vCor.r, max(vCor.g, vCor.b));
+  vCor *= mix(1.0, 1.0 / max(maior, 0.25), 0.8 * porBrilho * (1.0 - semNumeros));
+  vCor *= 1.0 + luzExtra;
+  // faíscas na cor do estilo (douradas nas cores da foto), que esfriam na volta
+  vec3 faisca = mix(mix(tom, vec3(1.0), 0.35), vec3(1.0, 0.86, 0.62), usarCor);
+  vCor = mix(vCor, faisca, 0.85 * calor);
+  vCor *= surge;
+  vChegada = suave;
+  // a mensagem revelada continua em letras, senão viraria um bloco branco
+  vSolido = semNumeros * (1.0 - destaque * step(0.001, revelar));
+  vDigito = digito;
+  // ao revelar, a mensagem fica branca e o resto do retrato escurece
+  vCor = mix(vCor, mix(vCor * 0.18, vec3(1.0), destaque), revelar * suave);
+}`;
+
+// Pinta cada número, recortando o desenho dele numa tira de caracteres
+const SHADER_PIXEL = `#version 300 es
+precision mediump float;
+uniform sampler2D tira;
+uniform float fundo;  // 0 = preto entre os números
+uniform float quantos; // quantos caracteres há na tira
+in vec3 vCor;
+flat in float vDigito;
+in float vChegada;
+flat in float vSolido;
+out vec4 saida;
+
+void main() {
+  vec2 uv = vec2((vDigito + gl_PointCoord.x) / quantos, gl_PointCoord.y);
+  float traco = min(texture(tira, uv).a * 2.0, 1.0);
+  saida = vec4(vCor, vSolido > 0.5 ? 1.0 : max(traco, fundo * vChegada));
+}`;
+
+// ---------- Redução para a tela ----------
+// Os números são desenhados numa imagem grande e depois reduzidos aqui. Deixar a
+// redução por conta do navegador criava manchas (efeito moiré).
+
+// Um único triângulo que cobre a tela inteira
+const SHADER_TELA_VERTICE = `#version 300 es
+out vec2 uv;
+void main() {
+  uv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+  gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+// Cada pixel da tela é a média de uma área da imagem grande
+const SHADER_TELA_PIXEL = `#version 300 es
+precision highp float;
+uniform sampler2D imagem;
+uniform vec2 area;   // tamanho da área, em fração da imagem
+uniform float ganho; // compensa o preto entre números pequenos demais para ler
+in vec2 uv;
+out vec4 saida;
+
+void main() {
+  vec3 soma = vec3(0.0);
+  for (int y = 0; y < 8; y++) {
+    for (int x = 0; x < 8; x++) {
+      vec2 passo = (vec2(x, y) + 0.5) / 8.0 - 0.5;
+      soma += texture(imagem, uv + passo * area).rgb;
+    }
+  }
+  saida = vec4(min(soma / 64.0 * ganho, 1.0), 1.0);
+}`;

@@ -1,0 +1,142 @@
+// Salvar o retrato como PNG, ou a animação como GIF ou vídeo.
+// Usa o que o app.js define: tela, retrato, desenhar, visaoGeral etc.
+
+const TEMPO_FINAL = 1500;  // quanto o retrato formado aparece no fim, em ms
+// Tamanho do GIF: imagens deitadas ganham largura, para não saírem baixinhas
+const GIF_PONTOS = 200000;  // total aproximado de pixels (400 × 500)
+const GIF_LARGURA_MINIMA = 400, GIF_LARGURA_MAXIMA = 960;
+const GIF_ATRASO = 8;      // centésimos de segundo por quadro (12,5 por segundo)
+const TEMPO_DA_REVELACAO = 4000; // fim do vídeo, quando há mensagem escondida
+const LADO_DO_BLOCO = 2048; // o PNG é montado em pedaços deste tamanho
+
+const pausa = ms => new Promise(ok => setTimeout(ok, ms));
+
+function baixar(blob, nome) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = nome;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+// Trava os controles para nada mudar no meio da exportação
+async function exportar(tarefa, repetirDepois = true) {
+  if (!retrato || exportando) return;
+  exportando = true;
+  // só os que estão ligados: os outros continuam desligados depois
+  const controles = [...document.querySelectorAll('.painel :is(input, button, select, textarea):not(:disabled)')];
+  controles.forEach(c => { c.disabled = true; });
+  try {
+    await tarefa();
+    aviso('Arquivo gerado. Veja os downloads do navegador.');
+  } catch (erro) {
+    console.error(erro);
+    aviso('Não foi possível gerar o arquivo. Tente uma qualidade ou um Detalhe menor.');
+  } finally {
+    controles.forEach(c => { c.disabled = false; });
+    exportando = false;
+    ajustarTela();
+    if (repetirDepois) repetir();
+  }
+}
+
+// Desenha o retrato já formado, bloco por bloco, numa imagem do tamanho escolhido.
+// (O canvas do WebGL sozinho não chega aos tamanhos maiores.)
+async function salvarPng() {
+  const ampliar = qualidadeEscolhida();
+  const imagem = document.createElement('canvas');
+  imagem.width = retrato.largura * ampliar;
+  imagem.height = retrato.altura * ampliar;
+  const ctx = imagem.getContext('2d');
+  aviso('Gerando PNG...');
+  await pausa(30); // deixa o aviso aparecer antes do trabalho pesado
+
+  // ampliado, o número tem proporcionalmente menos tinta e a imagem escurece:
+  // um traço um pouco mais grosso mantém a mesma luz do tamanho 1×
+  if (ampliar > 1) renderizador.engrossar(4.5);
+  try {
+    for (let y = 0; y < imagem.height; y += LADO_DO_BLOCO) {
+      for (let x = 0; x < imagem.width; x += LADO_DO_BLOCO) {
+        tela.width = Math.min(LADO_DO_BLOCO, imagem.width - x);
+        tela.height = Math.min(LADO_DO_BLOCO, imagem.height - y);
+        desenhar(1, visaoGeral(), true, undefined, { ampliar, x, y });
+        ctx.drawImage(tela, x, y);
+      }
+    }
+  } finally {
+    renderizador.engrossar(3);
+  }
+  const blob = await new Promise(ok => imagem.toBlob(ok));
+  if (!blob) throw new Error('imagem grande demais para este navegador');
+  baixar(blob, 'digitrait.png');
+}
+
+// Desenha cada instante da animação, um por um, sem depender do relógio
+async function salvarGif() {
+  const proporcao = retrato.largura / retrato.altura;
+  const largura = Math.min(GIF_LARGURA_MAXIMA,
+    Math.max(GIF_LARGURA_MINIMA, Math.round(Math.sqrt(GIF_PONTOS * proporcao))));
+  const altura = Math.round(largura * retrato.altura / retrato.largura);
+  const copia = document.createElement('canvas');
+  copia.width = largura;
+  copia.height = altura;
+  const ctx = copia.getContext('2d', { willReadFrequently: true });
+  tela.width = largura;
+  tela.height = altura;
+
+  const quadroEm = ms => {
+    desenhar(Math.min(ms / DURACAO, 1), visaoGeral(), false, ms / 1000);
+    ctx.drawImage(tela, 0, 0);
+    return ctx.getImageData(0, 0, largura, altura).data;
+  };
+
+  const paleta = criarPaleta([0.4, 0.7, 1].map(f => quadroEm(DURACAO * f)));
+  const gif = criarGif(largura, altura, paleta, GIF_ATRASO);
+  const total = Math.ceil((DURACAO + TEMPO_FINAL) / (GIF_ATRASO * 10));
+  for (let i = 0; i < total; i++) {
+    gif.adicionar(quadroEm(i * GIF_ATRASO * 10));
+    aviso(`Gerando GIF: ${Math.round((i + 1) / total * 100)}%`);
+    await pausa(0); // deixa a página atualizar o aviso
+  }
+  baixar(gif.terminar(), 'digitrait.gif');
+}
+
+// Grava o canvas em tempo real com o MediaRecorder do navegador
+async function salvarVideo() {
+  const tipo = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm']
+    .find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  if (!tipo) throw new Error('sem suporte a gravação de vídeo');
+
+  // alguns formatos de vídeo exigem largura e altura pares
+  tela.width -= tela.width % 2;
+  tela.height -= tela.height % 2;
+
+  repetir();
+  Object.assign(camera, alvo); // o vídeo começa da visão completa, sem a mensagem
+  revelacao = 0;
+  exportando = false; // a animação normal precisa desenhar enquanto gravamos
+  const gravador = new MediaRecorder(tela.captureStream(30), { mimeType: tipo, videoBitsPerSecond: 12e6 });
+  const pedacos = [];
+  gravador.ondataavailable = e => pedacos.push(e.data);
+  const parou = new Promise(ok => { gravador.onstop = ok; });
+  gravando = true;
+  try {
+    gravador.start();
+    aviso('Gravando o vídeo. Deixe esta aba visível.');
+    await pausa(DURACAO + TEMPO_FINAL);
+    if (blocoDaMensagem) { // o vídeo termina aproximando e revelando a mensagem
+      revelar();
+      await pausa(TEMPO_DA_REVELACAO);
+    }
+    gravador.stop();
+    await parou;
+  } finally {
+    gravando = false;
+  }
+  const extensao = tipo.startsWith('video/mp4') ? 'mp4' : 'webm';
+  baixar(new Blob(pedacos, { type: tipo }), `digitrait.${extensao}`);
+}
+
+$('salvar').addEventListener('click', () => exportar(salvarPng, false));
+$('gif').addEventListener('click', () => exportar(salvarGif));
+$('video').addEventListener('click', () => exportar(salvarVideo));

@@ -1,0 +1,16 @@
+# Fotos pessoais usadas nos testes não vão para o repositório
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.heic
+*.mp4
+*.webm
+*.gif
+# imagens do README podem ser versionadas
+!docs/*.png
+!docs/*.gif
+
+.DS_Store
+Thumbs.db
+.claude/

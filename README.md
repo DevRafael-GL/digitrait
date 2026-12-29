@@ -20,7 +20,7 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 | Caracteres | Números, 0 e 1, letras, símbolos, ASCII (o caractere segue o brilho) ou o seu próprio texto |
 | Mensagem escondida | Frase escrita dentro do retrato; **Revelar** aproxima e a destaca. O botão **⌖** escolhe o local com um clique |
 | Temas | Um toque define todo o visual (cor, caracteres, animações, detalhe, brilho, contraste, nitidez e fundo): Clássico, Terminal, Cinema, Oceano, Retrô ou Rosé |
-| Entrada | Redemoinho, chuva, explosão, espiral, onda, das luzes, digitação ou blocos |
+| Entrada | Nenhuma (o retrato já aparece formado), redemoinho (padrão), chuva, explosão, espiral, onda, das luzes, digitação ou blocos |
 | Cor | Cores da foto (padrão), rosado, sépia, verde terminal, âmbar, azul gelo ou preto e branco |
 | Fundo colorido | Preenche o preto entre os números com a cor da foto |
 | Esconder os números | Com o fundo colorido, deixa só os quadradinhos de cor |

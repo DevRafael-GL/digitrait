@@ -319,7 +319,8 @@ function escolherEstilo(opcao) {
 }
 
 // ---------- Eventos ----------
-for (const nome of ANIMACOES) $('animacao').add(new Option(nome));
+// "Nenhuma" vem no topo da lista, mas a entrada padrão continua sendo o Redemoinho
+for (const nome of ANIMACOES) $('animacao').add(new Option(nome, nome, nome === 'Redemoinho', nome === 'Redemoinho'));
 for (const { nome } of MOVIMENTOS) $('movimento').add(new Option(nome));
 $('animacao').addEventListener('change', () => { if (retrato) repetir(); });
 for (const { nome } of CONJUNTOS) $('caracteres').add(new Option(nome));

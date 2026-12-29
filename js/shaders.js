@@ -28,10 +28,10 @@ void main() {
   vec2 meio = tamanho * 0.5;
   vec2 rel = destino / tamanho;  // posição de 0 a 1
   float atraso;                  // momento da partida (no máximo 0.55)
-  if (animacao == 1)      atraso = 0.4 * (1.0 - rel.y) + 0.15 * acaso.w;                 // chuva: enche de baixo para cima
-  else if (animacao == 2) atraso = 0.2 * acaso.w;                                        // explosão: quase todos juntos
-  else if (animacao == 3) atraso = 0.4 * length(destino - meio) / length(meio) + 0.1 * acaso.w; // espiral: do centro para fora
-  else if (animacao == 4) atraso = 0.52 * rel.x + 0.03 * acaso.w;                        // onda: varre da esquerda para a direita
+  if (animacao == 2)      atraso = 0.4 * (1.0 - rel.y) + 0.15 * acaso.w;                 // chuva: enche de baixo para cima
+  else if (animacao == 3) atraso = 0.2 * acaso.w;                                        // explosão: quase todos juntos
+  else if (animacao == 4) atraso = 0.4 * length(destino - meio) / length(meio) + 0.1 * acaso.w; // espiral: do centro para fora
+  else if (animacao == 5) atraso = 0.52 * rel.x + 0.03 * acaso.w;                        // onda: varre da esquerda para a direita
   else                    atraso = 0.35 * rel.x + 0.2 * acaso.w;                         // redemoinho: da esquerda
   float t = clamp((progresso - atraso) / 0.45, 0.0, 1.0);
   float suave = 1.0 - pow(1.0 - t, 3.0);
@@ -39,12 +39,16 @@ void main() {
   float calor = 0.0;             // usado pela explosão e pela onda
   float surge = 1.0;             // 0 = ainda invisível (onda)
 
-  if (animacao == 1) {
+  if (animacao == 0) {
+    // nenhuma: o retrato já começa formado
+    suave = 1.0;
+    pos = destino;
+  } else if (animacao == 2) {
     // caem de cima, cada um na sua coluna
     suave = t * t * (3.0 - 2.0 * t);
     vec2 origem = vec2(destino.x, destino.y - tamanho.y * (1.1 + acaso.y));
     pos = mix(origem, destino, suave);
-  } else if (animacao == 2) {
+  } else if (animacao == 3) {
     // explosão em três tempos: uma bola no centro, o estouro e a volta ao retrato
     float maior = max(tamanho.x, tamanho.y);
     float giroBola = acaso.x * 6.2831;
@@ -64,19 +68,19 @@ void main() {
     pos = mix(pos, destino, suave) + curva;
 
     calor = (1.0 - suave) * (1.0 - 0.5 * estouro);      // brilho das faíscas
-  } else if (animacao == 3) {
+  } else if (animacao == 4) {
     // giram em volta do centro enquanto se aproximam
     float giro = (1.0 - suave) * 5.0;
     mat2 rotacao = mat2(cos(giro), sin(giro), -sin(giro), cos(giro));
     pos = meio + rotacao * (destino - meio) * (1.0 + (1.0 - suave) * (1.5 + acaso.y));
-  } else if (animacao == 4) {
+  } else if (animacao == 5) {
     // uma crista atravessa o retrato; cada número sobe e desce até assentar
     float balanco = sin(t * 9.4248) * (1.0 - t);
     pos = destino - vec2((1.0 - suave) * 0.14 * tamanho.x, balanco * 0.11 * tamanho.y);
     if (t <= 0.0) pos = vec2(-1e6);                     // a onda ainda não passou aqui
     surge = smoothstep(0.0, 0.2, t);
     calor = surge * (1.0 - smoothstep(0.1, 0.6, t));    // espuma clara na frente
-  } else if (animacao == 5) {
+  } else if (animacao == 6) {
     // das luzes para as sombras: o retrato surge do escuro
     float claridade = dot(corFoto, vec3(0.299, 0.587, 0.114));
     float partida = 0.58 * (1.0 - claridade) + 0.04 * acaso.w;
@@ -85,13 +89,13 @@ void main() {
     pos = meio + (destino - meio) * (1.0 + 0.05 * (1.0 - suave));
     if (t <= 0.0) pos = vec2(-1e6);
     surge = suave;
-  } else if (animacao == 6) {
+  } else if (animacao == 7) {
     // digitação: 30 faixas escritas da esquerda para a direita, com um cursor claro
     float idade = progresso - 0.95 * (floor(rel.y * 30.0) + rel.x) / 30.0;
     suave = smoothstep(0.0, 0.02, idade);
     pos = idade > 0.0 ? destino : vec2(-1e6);
     calor = 1.0 - smoothstep(0.0, 0.006, idade);
-  } else if (animacao == 7) {
+  } else if (animacao == 8) {
     // blocos: pedaços quadrados voam até o lugar, em ordem sorteada
     vec2 bloco = floor(destino / (tamanho.x / 8.0));
     float sorte = fract(sin(dot(bloco, vec2(12.9898, 78.233))) * 43758.5453);

@@ -45,6 +45,22 @@
         <label for="colunas">Detalhe <output id="valor-colunas"></output></label>
         <input type="range" id="colunas" min="60" max="480" step="10" value="300">
       </div>
+      <details class="ajustes" id="enquadrar">
+        <summary>Enquadrar a foto</summary>
+        <div class="controle">
+          <label for="quadro-zoom">Zoom da foto <output id="valor-quadro-zoom">100%</output></label>
+          <input type="range" id="quadro-zoom" min="50" max="300" step="1" value="100">
+        </div>
+        <div class="controle">
+          <label for="quadro-x">Posição horizontal</label>
+          <input type="range" id="quadro-x" min="-100" max="100" step="1" value="0">
+        </div>
+        <div class="controle">
+          <label for="quadro-y">Posição vertical</label>
+          <input type="range" id="quadro-y" min="-100" max="100" step="1" value="0">
+        </div>
+        <button class="botao" id="centralizar">Centralizar</button>
+      </details>
       <details class="ajustes">
         <summary>Ajustes da foto</summary>
         <div class="controle">
@@ -152,6 +168,7 @@
   <script src="js/mensagem.js"></script>
   <script src="js/abas.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/enquadrar.js"></script>
   <script src="js/combinacoes.js"></script>
   <script src="js/exportar.js"></script>
   <script src="js/texto.js"></script>

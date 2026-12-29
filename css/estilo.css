@@ -199,4 +199,4 @@ body:has(.com-foto) header p { display: none; }
 #opcao-numeros { padding-left: 24px; }
 .ajustes summary { cursor: pointer; }
 .ajustes summary::marker { color: var(--destaque); }
-.ajustes > .controle { margin-top: 10px; }
+.ajustes > .controle, .ajustes > .botao { margin-top: 10px; }

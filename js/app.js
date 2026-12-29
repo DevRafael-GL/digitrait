@@ -54,6 +54,7 @@ async function carregarFoto(arquivo) {
   pararDeEscolher();
   for (const id of ['repetir', 'salvar', 'gif', 'video', 'copiar']) $(id).disabled = false;
   avisarUso();
+  zerarEnquadramento(); // o da foto anterior não serve para esta
   montar();
   repetir();
 }

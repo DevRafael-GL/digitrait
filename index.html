@@ -260,16 +260,27 @@
           </label>
           <div id="lista-mural" role="group" aria-label="Fotos do mural"></div>
         </div>
-        <div class="tamanho">Tamanho
+        <div class="tamanho" id="linha-tamanho">Tamanho
           <input type="range" id="tamanho-mural" min="10" max="200" value="50" aria-label="Tamanho" disabled>
           <input type="number" id="numero-mural" min="10" max="200" aria-label="Tamanho em porcentagem" disabled>%
         </div>
-        <div class="trio">
+        <label class="tamanho" id="linha-zoom" hidden>Aproximar
+          <input type="range" id="zoom-mural" min="100" max="400" value="100">
+          <output id="valor-zoom-mural"></output>
+        </label>
+        <div class="par" id="linha-recorte" hidden>
+          <button type="button" class="botao" id="foto-inteira">Foto inteira</button>
+          <button type="button" class="botao" id="tirar-recorte">Tirar o recorte</button>
+        </div>
+        <div class="trio" id="linha-ordem">
           <button type="button" class="botao" id="frente-peca" disabled>Para frente</button>
           <button type="button" class="botao" id="tras-peca" disabled>Para trás</button>
           <button type="button" class="botao" id="remover-peca" disabled>Remover</button>
         </div>
-        <button type="button" class="botao" id="grade-mural" disabled>Organizar em grade</button>
+        <div class="par">
+          <button type="button" class="botao" id="enquadrar-peca" aria-pressed="false" disabled>Enquadrar foto</button>
+          <button type="button" class="botao" id="grade-mural" disabled>Organizar em grade</button>
+        </div>
         <p class="nota" id="aviso-mural" role="status"></p>
         <button type="button" class="botao principal" id="gerar-mural" disabled>Gerar retrato</button>
       </div>

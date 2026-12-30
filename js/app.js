@@ -148,19 +148,21 @@ function ajustarTela() {
 // com música, o retrato fica um pouco menor para as bordas não serem cortadas na batida
 const comMargemDoSom = () => temAudio() && !exportando;
 
-function desenhar(progresso, vista, direto = false, tempo, png) {
+// `escutado` é o som de um instante já analisado (GIF); sem ele vale o que está tocando
+function desenhar(progresso, vista, direto = false, tempo, png, escutado) {
   const intensidade = Number($('intensidade').value);
+  // o PNG não tem som; na exportação, só entra o som que ela mesma passar
+  const ouvido = direto ? null : escutado ?? (exportando ? null : escutaAoVivo());
   renderizador.desenhar({
-    // o PNG e o GIF não têm som
-    musica: direto || exportando ? null : {
+    musica: ouvido && {
       estilo: $('estilo-som').selectedIndex,
-      niveis: som.map(nivel => nivel * intensidade),
-      barras,
-      aneis: idadesDosAneis(),
-      presenca,
+      niveis: ouvido.som.map(nivel => nivel * intensidade),
+      barras: ouvido.barras,
+      aneis: ouvido.aneis,
+      presenca: ouvido.presenca,
       intensidade,
     },
-    margem: !direto && comMargemDoSom(),
+    margem: !direto && (!!escutado || comMargemDoSom()),
     direto,
     png,
     tempo,

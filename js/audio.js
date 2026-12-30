@@ -14,16 +14,28 @@ const FAIXAS = [[40, 160], [300, 2000], [4000, 10000]];
 const musica = new Audio();
 musica.loop = true;
 
-const som = [0, 0, 0];   // o que o desenho usa
-const media = [0, 0, 0]; // volume habitual de cada faixa, para destacar as batidas
-const barras = new Float32Array(BARRAS);
-const inicioDosAneis = new Array(ANEIS).fill(-Infinity); // em segundos
-let proximoAnel = 0;
-let naBatida = false;
-let presenca = 0; // vai de 0 a 1 quando a música toca, para o efeito entrar e sair suave
+// o que já foi ouvido: há um para a música tocando e outro a cada análise para o GIF
+const criarEscuta = () => ({
+  som: [0, 0, 0],   // o que o desenho usa
+  media: [0, 0, 0], // volume habitual de cada faixa, para destacar as batidas
+  barras: new Float32Array(BARRAS),
+  inicioDosAneis: new Array(ANEIS).fill(-Infinity), // em segundos
+  proximoAnel: 0,
+  naBatida: false,
+  presenca: 0, // vai de 0 a 1 quando a música toca, para o efeito entrar e sair suave
+});
+
+const aoVivo = criarEscuta();
+let arquivoDaMusica = null;
 let analisador = null;
 let saidaParaGravar = null; // cópia do som que vai para o vídeo
-let amostras = null;
+
+function criarAnalisador(contexto) {
+  const novo = contexto.createAnalyser();
+  novo.fftSize = 1024;
+  novo.smoothingTimeConstant = 0.6;
+  return novo;
+}
 
 const temAudio = () => !!musica.src;
 
@@ -31,10 +43,7 @@ const temAudio = () => !!musica.src;
 function prepararAnalise() {
   if (!analisador) {
     const contexto = new AudioContext();
-    analisador = contexto.createAnalyser();
-    analisador.fftSize = 1024;
-    analisador.smoothingTimeConstant = 0.6;
-    amostras = new Uint8Array(analisador.frequencyBinCount);
+    analisador = criarAnalisador(contexto);
     const fonte = contexto.createMediaElementSource(musica);
     fonte.connect(analisador);
     analisador.connect(contexto.destination); // sem isto a música não sai nas caixas
@@ -49,7 +58,8 @@ function carregarAudio(arquivo) {
   prepararAnalise();
   if (musica.src) URL.revokeObjectURL(musica.src);
   musica.src = URL.createObjectURL(arquivo);
-  media.fill(0);
+  arquivoDaMusica = arquivo;
+  aoVivo.media.fill(0);
   tocar();
 }
 
@@ -57,6 +67,7 @@ function removerAudio() {
   musica.pause();
   if (musica.src) URL.revokeObjectURL(musica.src);
   musica.removeAttribute('src');
+  arquivoDaMusica = null;
   musica.load();
 }
 
@@ -65,14 +76,12 @@ function tocar() {
   musica.play().catch(() => {}); // arquivo inválido: o evento "error" avisa
 }
 
-// Lê o som deste instante. Devolve true enquanto o retrato precisar ser redesenhado
 // A faixa de som a gravar no vídeo. Lista vazia se não há música tocando
 const trilhaDaMusica = () => (saidaParaGravar && !musica.paused ? saidaParaGravar.stream.getAudioTracks() : []);
 
 // volume de 0 a 1 entre duas frequências
-function volumeDaFaixa(de, ate) {
-  if (musica.paused) return 0;
-  const hertzPorPosicao = analisador.context.sampleRate / analisador.fftSize;
+function volumeDaFaixa(amostras, taxa, de, ate) {
+  const hertzPorPosicao = taxa / (amostras.length * 2);
   const primeira = Math.round(de / hertzPorPosicao);
   const ultima = Math.max(Math.round(ate / hertzPorPosicao), primeira);
   let soma = 0;
@@ -80,43 +89,88 @@ function volumeDaFaixa(de, ate) {
   return soma / (ultima - primeira + 1) / 255;
 }
 
-// quantos segundos tem cada anel
-const idadesDosAneis = () => inicioDosAneis.map(inicio => Math.min(performance.now() / 1000 - inicio, VIDA_DO_ANEL));
+// quantos segundos tem cada anel no instante `agora`
+const idadesDosAneis = (escuta, agora) => escuta.inicioDosAneis.map(inicio => Math.min(agora - inicio, VIDA_DO_ANEL));
 
-function atualizarSom() {
-  if (!analisador) return false;
-  manterNoTrecho(); // definido em corte.js; aqui é conferido a cada quadro, sem atraso
-  analisador.getByteFrequencyData(amostras);
+// Atualiza o estado com o som do instante `agora` (em segundos)
+function ouvir(escuta, fonte, agora, tocando) {
+  const amostras = new Uint8Array(fonte.frequencyBinCount);
+  fonte.getByteFrequencyData(amostras);
+  const volumeEntre = (de, ate) => (tocando ? volumeDaFaixa(amostras, fonte.context.sampleRate, de, ate) : 0);
+  const { som, media, barras, inicioDosAneis } = escuta;
 
   // equalizador: faixas cada vez mais largas, como o ouvido percebe, de 40 Hz a 10 kHz
   for (let i = 0; i < BARRAS; i++) {
-    const volume = volumeDaFaixa(40 * 250 ** (i / BARRAS), 40 * 250 ** ((i + 1) / BARRAS));
+    const volume = volumeEntre(40 * 250 ** (i / BARRAS), 40 * 250 ** ((i + 1) / BARRAS));
     barras[i] = Math.max(volume ** 1.5, barras[i] * 0.9);
     if (barras[i] < 0.005) barras[i] = 0;
   }
 
   // anéis: um novo quando o grave salta acima do habitual
-  const grave = volumeDaFaixa(...FAIXAS[0]);
-  const salto = grave - media[0];
-  const agora = performance.now() / 1000;
-  const ultimoAnel = inicioDosAneis[(proximoAnel + ANEIS - 1) % ANEIS];
-  if (salto > 0.08 && !naBatida && agora - ultimoAnel > 0.2) {
-    inicioDosAneis[proximoAnel] = agora;
-    proximoAnel = (proximoAnel + 1) % ANEIS;
+  const salto = volumeEntre(...FAIXAS[0]) - media[0];
+  const ultimoAnel = inicioDosAneis[(escuta.proximoAnel + ANEIS - 1) % ANEIS];
+  if (salto > 0.08 && !escuta.naBatida && agora - ultimoAnel > 0.2) {
+    inicioDosAneis[escuta.proximoAnel] = agora;
+    escuta.proximoAnel = (escuta.proximoAnel + 1) % ANEIS;
   }
-  naBatida = salto > 0.04; // espera o grave baixar antes de contar outra batida
+  escuta.naBatida = salto > 0.04; // espera o grave baixar antes de contar outra batida
 
-  presenca += ((musica.paused ? 0 : 1) - presenca) * 0.08;
-  if (presenca < 0.005) presenca = 0;
+  escuta.presenca += ((tocando ? 1 : 0) - escuta.presenca) * 0.08;
+  if (escuta.presenca < 0.005) escuta.presenca = 0;
 
   FAIXAS.forEach(([de, ate], i) => {
-    const volume = volumeDaFaixa(de, ate);
+    const volume = volumeEntre(de, ate);
     // o que passa do habitual é a batida; um pouco do volume mantém o retrato vivo
     const nivel = Math.min(Math.max((volume - media[i]) * 4 + volume * 0.4, 0), 1);
     media[i] += (volume - media[i]) * 0.04;
     som[i] = Math.max(nivel, som[i] * 0.88); // sobe na hora e desce devagar
     if (som[i] < 0.005) som[i] = 0;
   });
-  return !musica.paused || presenca > 0 || som.some(Boolean)
-    || idadesDosAneis().some(idade => idade < VIDA_DO_ANEL);
+}
+
+// O retrato do que se ouve num instante, no formato que o desenho usa
+const fotografarEscuta = (escuta, agora) => ({
+  som: [...escuta.som],
+  barras: escuta.barras.slice(),
+  aneis: idadesDosAneis(escuta, agora),
+  presenca: escuta.presenca,
+});
+
+const escutaAoVivo = () => fotografarEscuta(aoVivo, performance.now() / 1000);
+
+// Lê o som deste instante. Devolve true enquanto o retrato precisar ser redesenhado
+function atualizarSom() {
+  if (!analisador) return false;
+  manterNoTrecho(); // definido em corte.js; aqui é conferido a cada quadro, sem atraso
+  const agora = performance.now() / 1000;
+  ouvir(aoVivo, analisador, agora, !musica.paused);
+  return !musica.paused || aoVivo.presenca > 0 || aoVivo.som.some(Boolean)
+    || idadesDosAneis(aoVivo, agora).some(idade => idade < VIDA_DO_ANEL);
+}
+
+// Ouve o trecho sem tocar, mais rápido que o tempo real, e anota o som a cada 1/60 s
+// (o mesmo ritmo da tela). Devolve uma função: instante em segundos → o que se ouve
+async function analisarTrecho(segundos) {
+  const PASSO = 1 / 60;
+  const contexto = new OfflineAudioContext(1, Math.ceil(segundos * 44100), 44100);
+  const fonte = contexto.createBufferSource();
+  fonte.buffer = await contexto.decodeAudioData(await arquivoDaMusica.arrayBuffer());
+  // como na reprodução: começa no início do trecho e repete só ele
+  Object.assign(fonte, { loop: true, loopStart: trecho.inicio, loopEnd: Math.min(trecho.fim, fonte.buffer.duration) });
+  const leitor = criarAnalisador(contexto);
+  fonte.connect(leitor);
+  leitor.connect(contexto.destination);
+
+  const escuta = criarEscuta();
+  const quadros = [];
+  for (let n = 1; n * PASSO < segundos; n++) {
+    contexto.suspend(n * PASSO).then(() => {
+      ouvir(escuta, leitor, n * PASSO, true);
+      quadros.push(fotografarEscuta(escuta, n * PASSO));
+      contexto.resume();
+    });
+  }
+  fonte.start(0, trecho.inicio);
+  await contexto.startRendering();
+  return instante => quadros[Math.min(Math.floor(instante / PASSO), quadros.length - 1)];
 }

@@ -86,16 +86,29 @@ async function salvarGif() {
   tela.width = largura;
   tela.height = altura;
 
+  // com a música tocando, o retrato reage a ela; pausada, o GIF sai como sem música
+  const comSom = temAudio() && !musica.paused;
+  // parado, não adianta alongar: seriam quadros repetidos pesando no arquivo
+  const final = comSom || $('movimento').selectedIndex > 0 ? TEMPO_COM_MOVIMENTO : TEMPO_FINAL;
+  let escutado = null;
+  if (comSom) {
+    aviso('Analisando a música...');
+    try {
+      escutado = await analisarTrecho((DURACAO + final) / 1000);
+    } catch (erro) {
+      console.error(erro);
+      throw new Error('não foi possível analisar a música');
+    }
+  }
+
   const quadroEm = ms => {
-    desenhar(Math.min(ms / DURACAO, 1), visaoGeral(), false, ms / 1000);
+    desenhar(Math.min(ms / DURACAO, 1), visaoGeral(), false, ms / 1000, undefined, escutado?.(ms / 1000));
     ctx.drawImage(tela, 0, 0);
     return ctx.getImageData(0, 0, largura, altura).data;
   };
 
-  const paleta = criarPaleta([0.4, 0.7, 1].map(f => quadroEm(DURACAO * f)));
+  const paleta = criarPaleta([0.4, 0.7, 1, comSom ? 1.5 : 1].map(f => quadroEm(DURACAO * f)));
   const gif = criarGif(largura, altura, paleta, GIF_ATRASO);
-  // parado, não adianta alongar: seriam quadros repetidos pesando no arquivo
-  const final = $('movimento').selectedIndex > 0 ? TEMPO_COM_MOVIMENTO : TEMPO_FINAL;
   const total = Math.ceil((DURACAO + final) / (GIF_ATRASO * 10));
   for (let i = 0; i < total; i++) {
     gif.adicionar(quadroEm(i * GIF_ATRASO * 10));

@@ -180,6 +180,11 @@
         <button class="botao" id="video" disabled>Baixar vídeo</button>
         <button class="botao" id="gif" disabled>Baixar GIF</button>
       </div>
+      <div class="andamento" id="video-andamento" hidden>
+        <span id="video-etapa" role="status"></span>
+        <progress id="video-progresso" max="1" aria-labelledby="video-etapa"></progress>
+        <button class="botao" id="video-cancelar">Cancelar vídeo</button>
+      </div>
       <details name="salvar">
         <summary class="botao">Copiar texto</summary>
         <label class="tamanho">Largura
@@ -226,6 +231,8 @@
   <script src="js/combinacoes.js"></script>
   <script src="js/menu.js"></script>
   <script src="js/exportar.js"></script>
+  <script src="js/mp4.js"></script>
+  <script src="js/video.js"></script>
   <script src="js/texto.js"></script>
 </body>
 </html>

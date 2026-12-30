@@ -118,7 +118,7 @@ async function salvarGif() {
   baixar(gif.terminar(), 'digitrait.gif');
 }
 
-// Grava o canvas em tempo real com o MediaRecorder do navegador
+// Reserva do video.js: grava o canvas em tempo real com o MediaRecorder do navegador
 async function salvarVideo() {
   // com a música tocando, ela entra no vídeo; pausada, o vídeo sai mudo
   const trilha = trilhaDaMusica();
@@ -174,4 +174,4 @@ async function salvarVideo() {
 
 $('salvar').addEventListener('click', () => exportar(salvarPng, false));
 $('gif').addEventListener('click', () => exportar(salvarGif));
-$('video').addEventListener('click', () => exportar(salvarVideo));
+// o botão de vídeo é ligado em video.js, que só recorre à gravação acima se precisar

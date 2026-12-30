@@ -39,7 +39,7 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 | Copiar texto | Retrato em ASCII para colar num chat (largura para celular, Discord ou grande) |
 | Baixar PNG | Imagem parada, na qualidade escolhida |
 | Baixar GIF | Gera um GIF da animação desde o início, com 4 s de movimento depois de formado; com a música tocando, o retrato reage a ela, sem som (400 px de largura; imagens deitadas saem mais largas, até 960 px) |
-| Baixar vídeo | Grava a animação em MP4 ou WebM, conforme o navegador. Com a música tocando, ela vai junto (15 s, 30 s ou 1 min) |
+| Baixar vídeo | Gera um MP4 (1080 px no lado menor) em segundo plano, com barra de progresso, sem travar o uso. Com a música tocando, ela vai junto (15 s, 30 s, 1 min ou o trecho inteiro). Em navegadores sem esse recurso, grava a animação da tela |
 
 ## Como funciona
 
@@ -68,6 +68,8 @@ foto → amostragem → partículas → placa de vídeo
     ├── mensagem.js     a mensagem escondida no retrato
     ├── abas.js         as abas do painel
     ├── menu.js         o que aparece no menu em cada situação
+    ├── video.js        gera o vídeo num Web Worker
+    ├── mp4.js          monta o arquivo MP4
     ├── audio.js        toca e analisa a música
     ├── corte.js        início e fim do trecho da música
     ├── combinacoes.js  os temas prontos

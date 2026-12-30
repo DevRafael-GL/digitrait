@@ -150,13 +150,13 @@ function atualizarSom() {
 
 // Ouve o trecho sem tocar, mais rápido que o tempo real, e anota o som a cada 1/60 s
 // (o mesmo ritmo da tela). Devolve uma função: instante em segundos → o que se ouve
-async function analisarTrecho(segundos) {
+async function analisarTrecho(segundos, arquivo = arquivoDaMusica, parte = { ...trecho }) {
   const PASSO = 1 / 60;
   const contexto = new OfflineAudioContext(1, Math.ceil(segundos * 44100), 44100);
   const fonte = contexto.createBufferSource();
-  fonte.buffer = await contexto.decodeAudioData(await arquivoDaMusica.arrayBuffer());
+  fonte.buffer = await contexto.decodeAudioData(await arquivo.arrayBuffer());
   // como na reprodução: começa no início do trecho e repete só ele
-  Object.assign(fonte, { loop: true, loopStart: trecho.inicio, loopEnd: Math.min(trecho.fim, fonte.buffer.duration) });
+  Object.assign(fonte, { loop: true, loopStart: parte.inicio, loopEnd: Math.min(parte.fim, fonte.buffer.duration) });
   const leitor = criarAnalisador(contexto);
   fonte.connect(leitor);
   leitor.connect(contexto.destination);
@@ -170,7 +170,22 @@ async function analisarTrecho(segundos) {
       contexto.resume();
     });
   }
-  fonte.start(0, trecho.inicio);
+  fonte.start(0, parte.inicio);
   await contexto.startRendering();
   return instante => quadros[Math.min(Math.floor(instante / PASSO), quadros.length - 1)];
+}
+
+// O som do trecho, repetido até completar `segundos`: os dois canais, para a trilha do vídeo
+async function cortarSom(arquivo, parte, segundos, taxa) {
+  const som = await new OfflineAudioContext(2, 1, taxa).decodeAudioData(await arquivo.arrayBuffer());
+  const inicio = Math.round(parte.inicio * taxa);
+  const tamanho = Math.max(Math.min(Math.round(parte.fim * taxa), som.length) - inicio, 1);
+  return [0, 1].map(c => {
+    const origem = som.getChannelData(Math.min(c, som.numberOfChannels - 1)); // mono vale para os dois
+    const canal = new Float32Array(Math.round(segundos * taxa));
+    for (let i = 0; i < canal.length; i += tamanho) {
+      canal.set(origem.subarray(inicio, inicio + Math.min(tamanho, canal.length - i)), i);
+    }
+    return canal;
+  });
 }

@@ -86,7 +86,8 @@ function criarRenderizador(tela) {
   // `base` é quantos são do retrato; o que vem depois é da mensagem escondida
   function definirCaracteres(letras, porBrilho = false, contorno = 3, base = letras.length) {
     atuais = { letras, porBrilho, base };
-    const tira = document.createElement('canvas');
+    // no worker do vídeo não há página (document)
+    const tira = typeof document === 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
     tira.width = 64 * letras.length;
     tira.height = 64;
     const ctx = tira.getContext('2d', { willReadFrequently: true });

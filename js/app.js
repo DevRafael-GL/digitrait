@@ -12,6 +12,7 @@ let inicio = 0;
 let estilo = ESTILOS[0];
 let blocoDaMensagem = null;               // onde a mensagem está, em células
 let revelada = false;
+let argumentosDaTira = null;              // últimos caracteres desenhados (o vídeo repete)
 let lugarDaMensagem = null;               // ponto escolhido no retrato; null = automático
 let escolhendoLugar = false;              // o próximo clique no retrato marca o local
 let revelacao = 0;                        // vai suavemente de 0 a 1
@@ -53,6 +54,7 @@ async function carregarFoto(arquivo) {
   lugarDaMensagem = null; // o local escolhido valia para a foto anterior
   pararDeEscolher();
   for (const id of ['repetir', 'salvar', 'gif', 'video', 'copiar']) $(id).disabled = false;
+  if (trabalho) $('video').disabled = true; // um vídeo por vez (video.js)
   avisarUso();
   zerarEnquadramento(); // o da foto anterior não serve para esta
   montar();
@@ -124,7 +126,8 @@ function aplicarCaracteres() {
   blocoDaMensagem = bloco;
   $('revelar').disabled = !bloco;
   $('local').disabled = !bloco;
-  renderizador.definirCaracteres(tira, caracteres.porBrilho, 3, letras.length);
+  argumentosDaTira = [tira, caracteres.porBrilho, 3, letras.length];
+  renderizador.definirCaracteres(...argumentosDaTira);
   renderizador.carregar(retrato);
   const soNumeros = letras.every(letra => /\d/.test(letra));
   $('total').textContent = `${retrato.total.toLocaleString('pt-BR')} ${conjunto.pixels ? 'pixels' : soNumeros ? 'números' : 'caracteres'}`;
@@ -148,34 +151,41 @@ function ajustarTela() {
 // com música, o retrato fica um pouco menor para as bordas não serem cortadas na batida
 const comMargemDoSom = () => temAudio() && !exportando;
 
+// Como o retrato está configurado: vale para a tela e para o vídeo
+const aparencia = () => ({
+  brilho: Number($('brilho').value),
+  usarCor: !!estilo.coresDaFoto,
+  tom: estilo.tom,
+  animacao: $('animacao').selectedIndex,
+  pixels: retrato.pixels,
+  fundoColorido: retrato.pixels || $('fundo').checked,
+  semNumeros: retrato.pixels || ($('fundo').checked && $('sem-numeros').checked),
+  movimento: $('movimento').selectedIndex,
+});
+
+// O que se ouve num instante, com o estilo e a intensidade escolhidos
+const somParaDesenho = (ouvido, estiloSom = $('estilo-som').selectedIndex, intensidade = Number($('intensidade').value)) => ouvido && {
+  estilo: estiloSom,
+  niveis: ouvido.som.map(nivel => nivel * intensidade),
+  barras: ouvido.barras,
+  aneis: ouvido.aneis,
+  presenca: ouvido.presenca,
+  intensidade,
+};
+
 // `escutado` é o som de um instante já analisado (GIF); sem ele vale o que está tocando
 function desenhar(progresso, vista, direto = false, tempo, png, escutado) {
-  const intensidade = Number($('intensidade').value);
   // o PNG não tem som; na exportação, só entra o som que ela mesma passar
   const ouvido = direto ? null : escutado ?? (exportando ? null : escutaAoVivo());
   renderizador.desenhar({
-    musica: ouvido && {
-      estilo: $('estilo-som').selectedIndex,
-      niveis: ouvido.som.map(nivel => nivel * intensidade),
-      barras: ouvido.barras,
-      aneis: ouvido.aneis,
-      presenca: ouvido.presenca,
-      intensidade,
-    },
+    ...aparencia(),
+    musica: somParaDesenho(ouvido),
     margem: !direto && (!!escutado || comMargemDoSom()),
     direto,
     png,
     tempo,
     progresso,
     camera: vista,
-    brilho: Number($('brilho').value),
-    usarCor: !!estilo.coresDaFoto,
-    tom: estilo.tom,
-    animacao: $('animacao').selectedIndex,
-    pixels: retrato.pixels,
-    fundoColorido: retrato.pixels || $('fundo').checked,
-    semNumeros: retrato.pixels || ($('fundo').checked && $('sem-numeros').checked),
-    movimento: $('movimento').selectedIndex,
     revelar: exportando ? 0 : revelacao,
     mouse: exportando ? null : mouse, // o GIF não registra o cursor
     alcanceMouse: Number($('alcance').value) / 100, // fração da largura
@@ -242,17 +252,21 @@ function repetir() {
   inicio = performance.now();
 }
 
-// Leva a câmera até a mensagem e a destaca
-function revelar() {
-  if (!blocoDaMensagem) return;
+// Onde a câmera fica para mostrar a mensagem
+function vistaDaMensagem() {
   const { x, y, largura, altura } = blocoDaMensagem;
   const zoom = Math.min(retrato.largura / CELULA / (largura * 1.3), retrato.altura / CELULA / (altura * 1.5));
-  Object.assign(alvo, {
+  return limitar({
     x: (x + largura / 2) * CELULA,
     y: (y + altura / 2) * CELULA,
     zoom: Math.min(Math.max(zoom, 1), ZOOM_MAXIMO),
   });
-  limitar(alvo);
+}
+
+// Leva a câmera até a mensagem e a destaca
+function revelar() {
+  if (!blocoDaMensagem) return;
+  Object.assign(alvo, vistaDaMensagem());
   revelada = true;
   $('revelar').textContent = 'Esconder';
   ajustarCursor();

@@ -40,6 +40,7 @@ void main() {
   else if (animacao == 3) atraso = 0.2 * acaso.w;                                        // explosão: quase todos juntos
   else if (animacao == 4) atraso = 0.4 * length(destino - meio) / length(meio) + 0.1 * acaso.w; // espiral: do centro para fora
   else if (animacao == 5) atraso = 0.52 * rel.x + 0.03 * acaso.w;                        // onda: varre da esquerda para a direita
+  else if (animacao == 9) atraso = 0.3 * (1.0 - abs(rel.x - 0.5) * 2.0) + 0.2 * acaso.w;  // encontro: o meio fecha por último
   else                    atraso = 0.35 * rel.x + 0.2 * acaso.w;                         // redemoinho: da esquerda
   float t = clamp((progresso - atraso) / 0.45, 0.0, 1.0);
   float suave = 1.0 - pow(1.0 - t, 3.0);
@@ -113,6 +114,15 @@ void main() {
     pos = destino + vec2(cos(rumo), sin(rumo)) * (1.0 - suave) * tamanho.x * 0.3;
     if (t <= 0.0) pos = vec2(-1e6);
     surge = smoothstep(0.0, 0.3, t);
+  } else if (animacao == 9) {
+    // encontro: cada metade vem do próprio lado, e a emenda brilha quando as duas se tocam
+    float lado = rel.x < 0.5 ? -1.0 : 1.0;
+    vec2 origem = destino + vec2(lado * tamanho.x * (0.22 + 0.25 * acaso.y), (acaso.z - 0.5) * tamanho.y * 0.2);
+    pos = mix(origem, destino, suave);
+    if (t <= 0.0) pos = vec2(-1e6);
+    surge = smoothstep(0.0, 0.2, t);
+    float emenda = 1.0 - smoothstep(0.0, 0.07, abs(rel.x - 0.5));
+    calor = 0.45 * emenda * smoothstep(0.78, 0.9, progresso) * (1.0 - smoothstep(0.9, 1.0, progresso));
   } else {
     // vêm espalhados, com um redemoinho que some na chegada
     float angulo = acaso.x * 6.2831;

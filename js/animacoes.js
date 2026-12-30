@@ -1,7 +1,7 @@
 // Animações de entrada. A posição na lista é o número que o shader recebe:
 // para criar uma nova, acrescente o nome aqui e o movimento em shaders.js.
 
-const ANIMACOES = ['Nenhuma', 'Redemoinho', 'Chuva', 'Explosão', 'Espiral', 'Onda', 'Das luzes', 'Digitação', 'Blocos'];
+const ANIMACOES = ['Nenhuma', 'Redemoinho', 'Chuva', 'Explosão', 'Espiral', 'Onda', 'Das luzes', 'Digitação', 'Blocos', 'Encontro'];
 
 // Movimentos que continuam depois de o retrato se formar. O primeiro é o padrão.
 // `encolhe`: o retrato fica um pouco menor para as bordas não serem cortadas.

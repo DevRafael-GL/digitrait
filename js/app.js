@@ -64,7 +64,14 @@ const MAXIMO_DE_NUMEROS = 1500000;
 // telas de toque costumam ser celulares e tablets, com bem menos memória
 const telaDeToque = matchMedia('(pointer: coarse)').matches;
 
-const colunasDaFoto = () => Math.min(Number($('colunas').value), Math.floor(Math.sqrt(MAXIMO_DE_NUMEROS * foto.width / foto.height)));
+// no modo Pixels cada ponto é um pixel da foto: não há Detalhe para escolher
+const MAXIMO_DE_PIXELS = telaDeToque ? 500000 : 2000000;
+const modoPixel = () => !!CONJUNTOS[$('caracteres').selectedIndex].pixels;
+
+function colunasDaFoto() {
+  const [pedidas, maximo] = modoPixel() ? [foto.width, MAXIMO_DE_PIXELS] : [Number($('colunas').value), MAXIMO_DE_NUMEROS];
+  return Math.min(pedidas, Math.floor(Math.sqrt(maximo * foto.width / foto.height)));
+}
 
 const amostraAtual = () => amostrar(foto, colunasDaFoto(), Number($('nitidez').value) / 100, Number($('contraste').value) / 100);
 
@@ -88,6 +95,7 @@ function atualizarCores() {
 
 function montar() {
   retrato = criarParticulas(amostraAtual());
+  retrato.pixels = modoPixel();
   esconder();
   aplicarCaracteres();
   Object.assign(alvo, visaoGeral());
@@ -100,6 +108,8 @@ function montar() {
 function aplicarCaracteres() {
   const conjunto = CONJUNTOS[$('caracteres').selectedIndex];
   $('texto').hidden = !conjunto.proprio;
+  // entrar ou sair do modo Pixels muda a quantidade de pontos: a foto é lida de novo
+  if (retrato && retrato.pixels !== !!conjunto.pixels) return montar();
   const caracteres = lerCaracteres(conjunto, $('texto').value);
   const { letras } = caracteres;
   mudou = true;
@@ -108,14 +118,16 @@ function aplicarCaracteres() {
     return;
   }
   distribuirCaracteres(retrato, letras.length, caracteres);
-  const { tira, bloco } = esconderMensagem(retrato, letras, $('mensagem').value, lugarDaMensagem);
+  // sem caracteres não há onde escrever a mensagem
+  const { tira, bloco } = conjunto.pixels ? { tira: letras, bloco: null }
+    : esconderMensagem(retrato, letras, $('mensagem').value, lugarDaMensagem);
   blocoDaMensagem = bloco;
   $('revelar').disabled = !bloco;
   $('local').disabled = !bloco;
   renderizador.definirCaracteres(tira, caracteres.porBrilho, 3, letras.length);
   renderizador.carregar(retrato);
   const soNumeros = letras.every(letra => /\d/.test(letra));
-  $('total').textContent = `${retrato.total.toLocaleString('pt-BR')} ${soNumeros ? 'números' : 'caracteres'}`;
+  $('total').textContent = `${retrato.total.toLocaleString('pt-BR')} ${conjunto.pixels ? 'pixels' : soNumeros ? 'números' : 'caracteres'}`;
 }
 
 // Faz o retrato caber no palco, sem perder nitidez
@@ -158,8 +170,9 @@ function desenhar(progresso, vista, direto = false, tempo, png) {
     usarCor: !!estilo.coresDaFoto,
     tom: estilo.tom,
     animacao: $('animacao').selectedIndex,
-    fundoColorido: $('fundo').checked,
-    semNumeros: $('fundo').checked && $('sem-numeros').checked,
+    pixels: retrato.pixels,
+    fundoColorido: retrato.pixels || $('fundo').checked,
+    semNumeros: retrato.pixels || ($('fundo').checked && $('sem-numeros').checked),
     movimento: $('movimento').selectedIndex,
     revelar: exportando ? 0 : revelacao,
     mouse: exportando ? null : mouse, // o GIF não registra o cursor
@@ -288,21 +301,28 @@ const qualidadeEscolhida = () => Number(document.querySelector('input[name="qual
 // maior imagem que o Chrome e o Edge conseguem gerar, em pixels (16384 × 16384)
 const LIMITE_DO_PNG = 268435456;
 
+// tamanho do PNG na qualidade 1×: 8 pontos por número, ou 1 por pixel
+function tamanhoDoPng() {
+  const lado = retrato.pixels ? 1 : CELULA;
+  return { lado, largura: retrato.largura / CELULA * lado, altura: retrato.altura / CELULA * lado };
+}
+
 // Diz o tamanho que o PNG vai ter na qualidade escolhida
 function mostrarTamanho() {
   if (!retrato) return;
   // desliga as qualidades que não cabem; se a escolhida for uma delas, passa para a maior que cabe
   const botoes = [...document.querySelectorAll('input[name="qualidade"]')];
+  const base = tamanhoDoPng();
   for (const botao of botoes) {
     const ampliar = Number(botao.value);
-    botao.disabled = ampliar > 1 && retrato.largura * retrato.altura * ampliar ** 2 > LIMITE_DO_PNG;
+    botao.disabled = ampliar > 1 && base.largura * base.altura * ampliar ** 2 > LIMITE_DO_PNG;
   }
   if (botoes.some(botao => botao.checked && botao.disabled)) botoes.filter(botao => !botao.disabled).at(-1).checked = true;
-  const largura = retrato.largura * qualidadeEscolhida();
-  const altura = retrato.altura * qualidadeEscolhida();
+  const largura = base.largura * qualidadeEscolhida();
+  const altura = base.altura * qualidadeEscolhida();
   const cm = px => Math.round(px / 300 * 2.54); // impressão nítida usa 300 pontos por polegada
   $('dica-qualidade').textContent = `Imprime até ${cm(largura)} × ${cm(altura)} cm (${largura} × ${altura} px)`
-    + (botoes.some(botao => botao.disabled) ? '. Para qualidade maior, reduza o Detalhe.' : '');
+    + (botoes.some(botao => botao.disabled) ? (retrato.pixels ? '. Qualidade maior não cabe nesta foto.' : '. Para qualidade maior, reduza o Detalhe.') : '');
 }
 
 function mostrarValores() {

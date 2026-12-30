@@ -13,6 +13,8 @@ uniform float progresso, usarCor, tamanhoPonto, brilho;
 uniform vec3 tom;  // cor do estilo escolhido
 uniform float porBrilho; // 1 = o desenho do caractere já mostra a sombra (ASCII)
 uniform float semNumeros; // 1 = só os quadradinhos de cor
+uniform float pixel;  // 1 = modo Pixels
+uniform float folga;  // quanto os quadrados cheios passam do próprio espaço
 flat out float vSolido;  // 1 = pintar o quadrado inteiro
 uniform float tempo;    // segundos
 uniform int movimento;  // movimento contínuo (ordem da lista em animacoes.js)
@@ -238,8 +240,10 @@ void main() {
   vec3 tingido = luz * tom;
   // o brilho clareia mais as sombras que as luzes, então nada estoura no branco
   // contraste: o que é quase preto vira preto e as luzes ganham força
-  vec3 cor = clamp((mix(tingido, corFoto, usarCor) - 0.05) / 0.82, 0.0, 1.0);
-  vCor = pow(cor, vec3(1.0 / brilho));
+  // no modo Pixels a cor é a da foto, sem realce: o brilho padrão (1.2) não altera nada
+  vec3 base = mix(tingido, corFoto, usarCor);
+  vec3 cor = pixel > 0.5 ? base : clamp((base - 0.05) / 0.82, 0.0, 1.0);
+  vCor = pow(cor, vec3((pixel > 0.5 ? 1.2 : 1.0) / brilho));
   // no ASCII quem escurece é o caractere menor; a cor clareia para não escurecer duas vezes
   float maior = max(vCor.r, max(vCor.g, vCor.b));
   vCor *= mix(1.0, 1.0 / max(maior, 0.25), 0.8 * porBrilho * (1.0 - semNumeros));
@@ -258,7 +262,7 @@ void main() {
   if (estiloSom == 0) aumento = 1.0 + som.x * 0.05;
   gl_PointSize *= aumento;
   // sem números, uma sobra cobre as linhas que o movimento deixaria entre eles
-  if (vSolido > 0.5) gl_PointSize *= 1.18;
+  if (vSolido > 0.5) gl_PointSize *= folga;
   // ao revelar, a mensagem fica branca e o resto do retrato escurece
   vCor = mix(vCor, mix(vCor * 0.18, vec3(1.0), destaque), revelar * suave);
 }`;

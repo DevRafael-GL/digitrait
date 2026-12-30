@@ -14,6 +14,7 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 | Ação | O que faz |
 |---|---|
 | Enquadrar a foto | Move e redimensiona a foto dentro do retrato; com a seção aberta, arraste e role sobre ele |
+| Caracteres: Pixels | Sem caracteres: cada ponto é um pixel da foto (até 2 milhões) e recebe as animações |
 | Detalhe | Quantidade de números por linha, até 720 (480 em telas de toque) |
 | Brilho | Clareia o retrato, principalmente as sombras |
 | Contraste | Separa mais (ou menos) as luzes das sombras |

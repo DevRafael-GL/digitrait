@@ -15,7 +15,7 @@ function criarRenderizador(tela) {
   gl.useProgram(programa);
 
   const uniforme = {};
-  for (const nome of ['progresso', 'brilho', 'usarCor', 'animacao', 'tom', 'fundo', 'semNumeros', 'tempo', 'movimento', 'revelar', 'tamanhoPonto', 'tamanho', 'centro', 'escala', 'mouse', 'raioMouse', 'som', 'estiloSom', 'barras', 'aneis', 'presenca', 'forcaSom']) {
+  for (const nome of ['progresso', 'brilho', 'usarCor', 'animacao', 'tom', 'fundo', 'semNumeros', 'tempo', 'movimento', 'revelar', 'tamanhoPonto', 'tamanho', 'centro', 'escala', 'mouse', 'raioMouse', 'som', 'estiloSom', 'barras', 'aneis', 'presenca', 'forcaSom', 'pixel', 'folga']) {
     uniforme[nome] = gl.getUniformLocation(programa, nome);
   }
 
@@ -138,15 +138,16 @@ function criarRenderizador(tela) {
   // Desenha um quadro da animação
   // `direto` pula a redução: usado para salvar o PNG. Ele é desenhado em blocos:
   // `png` diz quantas vezes ampliar e qual bloco (canto superior esquerdo) cabe na tela
-  function desenhar({ progresso, camera, brilho, usarCor, animacao, tom, fundoColorido, semNumeros = false, movimento, revelar = 0, mouse, alcanceMouse, forcaMouse, musica, margem = false, direto = false, png = { ampliar: 1, x: 0, y: 0 }, tempo = performance.now() / 1000 % 3600 }) {
+  function desenhar({ progresso, camera, brilho, usarCor, animacao, tom, fundoColorido, semNumeros = false, pixels = false, movimento, revelar = 0, mouse, alcanceMouse, forcaMouse, musica, margem = false, direto = false, png = { ampliar: 1, x: 0, y: 0 }, tempo = performance.now() / 1000 % 3600 }) {
     const { largura, altura, total } = particulas;
     const colunas = largura / CELULA;
     const efeito = direto ? 0 : movimento; // o PNG salvo fica parado
     const zoom = camera.zoom * (MOVIMENTOS[efeito].encolhe || margem ? MARGEM_DA_ONDA : 1);
     // na imagem grande, cada número ocupa uma quantidade inteira de pixels
     const maximo = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-    const celula = direto ? CELULA * png.ampliar : Math.min(
-      Math.max(6, Math.ceil(tela.width / colunas)),
+    // no modo Pixels o ponto é minúsculo: 2 bastam na tela, e no PNG vale 1 por pixel
+    const celula = direto ? (pixels ? 1 : CELULA) * png.ampliar : Math.min(
+      Math.max(pixels ? 2 : 6, Math.ceil(tela.width / colunas)),
       Math.floor(maximo / Math.max(colunas, altura / CELULA)),
     );
     const w = colunas * celula;
@@ -171,6 +172,11 @@ function criarRenderizador(tela) {
     gl.uniform1f(uniforme.fundo, fundoColorido ? 0.55 : 0);
     gl.uniform1f(uniforme.semNumeros, semNumeros ? 1 : 0);
     gl.uniform1f(uniforme.tamanhoPonto, celula * zoom);
+    gl.uniform1f(uniforme.pixel, pixels ? 1 : 0);
+    // quadrados cheios ganham sobra para não abrir frestas quando se mexem;
+    // um pixel parado fica do tamanho exato, senão a imagem sairia deslocada
+    const parado = direto || (!efeito && !(musica?.presenca > 0) && progresso >= 1 && !(mouse?.forca * forcaMouse > 0));
+    gl.uniform1f(uniforme.folga, pixels && parado ? 1 : 1.18);
     gl.uniform1f(uniforme.tempo, tempo);
     gl.uniform1i(uniforme.movimento, efeito);
     gl.uniform1f(uniforme.revelar, direto ? 0 : revelar); // o PNG nunca entrega a mensagem
@@ -187,14 +193,14 @@ function criarRenderizador(tela) {
     gl.uniform1f(uniforme.presenca, musica?.presenca ?? 0);
     gl.uniform1f(uniforme.forcaSom, musica?.intensidade ?? 0);
     gl.drawArrays(gl.POINTS, 0, total);
-    if (!direto) reduzirParaTela(w, celula * zoom, fundoColorido);
+    if (!direto) reduzirParaTela(w, celula * zoom, fundoColorido, pixels);
   }
 
-  function reduzirParaTela(larguraGrande, numeroNaImagem, fundoColorido) {
+  function reduzirParaTela(larguraGrande, numeroNaImagem, fundoColorido, pixels) {
     const razao = larguraGrande / tela.width;
     // Se o número fica com menos de 4 pixels na tela, tira-se a média de um número
     // inteiro: não dá para lê-lo mesmo, e assim a grade não gera manchas.
-    const lado = numeroNaImagem / razao < 4 ? numeroNaImagem : razao;
+    const lado = !pixels && numeroNaImagem / razao < 4 ? numeroNaImagem : razao;
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, tela.width, tela.height);

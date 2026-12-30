@@ -8,6 +8,7 @@ const CONJUNTOS = [
   { nome: 'Símbolos',   letras: '@#$%&*+=?' },
   { nome: 'ASCII',      letras: ' .:-=+*#%@', porBrilho: true }, // do mais vazio ao mais cheio
   { nome: 'Meu texto',  proprio: true }, // escrito em sequência nas linhas, para ler de perto
+  { nome: 'Pixels',     letras: '0', pixels: true }, // sem caracteres: a própria foto, ponto por ponto
 ];
 
 // Separa um texto em caracteres como a pessoa os vê: um emoji pode ocupar várias posições na string

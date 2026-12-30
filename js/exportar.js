@@ -45,8 +45,9 @@ async function exportar(tarefa, repetirDepois = true) {
 async function salvarPng() {
   const ampliar = qualidadeEscolhida();
   const imagem = document.createElement('canvas');
-  imagem.width = retrato.largura * ampliar;
-  imagem.height = retrato.altura * ampliar;
+  const base = tamanhoDoPng();
+  imagem.width = base.largura * ampliar;
+  imagem.height = base.altura * ampliar;
   const ctx = imagem.getContext('2d');
   aviso('Gerando PNG...');
   await pausa(30); // deixa o aviso aparecer antes do trabalho pesado

@@ -33,6 +33,76 @@ const avisoDoMural = (texto, acao, fazer) => {
 };
 const prenderNoMural = (valor, minimo, maximo) => Math.min(Math.max(valor, minimo), maximo);
 
+// ---------- Cor ----------
+// Calculada pixel a pixel (o ctx.filter não é confiável no Safari). A foto da peça nunca é alterada:
+// a versão colorida é feita à parte, então voltar os ajustes a zero devolve as cores originais.
+const CORES = ['brilho', 'contraste', 'saturacao', 'temperatura']; // de -100 a 100
+const LADO_DA_COR = 640; // na prévia, menor para o controle não engasgar; o mural final é calculado em tamanho cheio
+
+function colorir(imagem, peca, ladoMaximo = Infinity) {
+  const [brilho, contraste, saturacao, temperatura] = CORES.map(nome => peca[nome] ?? 0);
+  const escala = Math.min(1, ladoMaximo / Math.max(imagem.width, imagem.height));
+  const tela = document.createElement('canvas');
+  tela.width = Math.max(1, Math.round(imagem.width * escala));
+  tela.height = Math.max(1, Math.round(imagem.height * escala));
+  const ctx = tela.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(imagem, 0, 0, tela.width, tela.height);
+  const dados = ctx.getImageData(0, 0, tela.width, tela.height);
+  const pixels = dados.data;
+  // temperatura, brilho e contraste dependem só do próprio canal: uma tabela para cada um
+  const forca = 1 + contraste / 100 * (contraste < 0 ? 0.8 : 1);
+  const [r, g, b] = [0.4, 0, -0.4].map(quente => Uint8ClampedArray.from({ length: 256 },
+    (_, v) => (v + temperatura * quente + brilho * 0.9 - 128) * forca + 128));
+  const vivo = 1 + saturacao / 100;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const vr = r[pixels[i]], vg = g[pixels[i + 1]], vb = b[pixels[i + 2]];
+    const cinza = 0.299 * vr + 0.587 * vg + 0.114 * vb;
+    pixels[i] = cinza + (vr - cinza) * vivo;
+    pixels[i + 1] = cinza + (vg - cinza) * vivo;
+    pixels[i + 2] = cinza + (vb - cinza) * vivo;
+  }
+  ctx.putImageData(dados, 0, 0);
+  return tela;
+}
+
+const coloridas = new WeakMap(); // foto -> a versão colorida da prévia e os ajustes que a geraram
+function fonteDaPeca(peca, completa = false) {
+  if (CORES.every(nome => !peca[nome])) return peca.imagem;
+  if (completa) return colorir(peca.imagem, peca);
+  const chave = CORES.map(nome => peca[nome] ?? 0).join();
+  let feita = coloridas.get(peca.imagem);
+  if (feita?.chave !== chave) coloridas.set(peca.imagem, feita = { chave, tela: colorir(peca.imagem, peca, LADO_DA_COR) });
+  return feita.tela;
+}
+
+function pintarMiniatura(peca) {
+  const fonte = fonteDaPeca(peca);
+  const lado = Math.min(fonte.width, fonte.height);
+  peca.miniatura.getContext('2d').drawImage(fonte, (fonte.width - lado) / 2, (fonte.height - lado) / 2, lado, lado, 0, 0, 48, 48);
+}
+
+// arrastando um ajuste, no máximo um cálculo por quadro da tela
+let corPendente = 0;
+function mudarCor(nome, valor) {
+  if (valor) escolhida[nome] = valor;
+  else delete escolhida[nome];
+  mostrarCores();
+  const peca = escolhida;
+  corPendente ||= requestAnimationFrame(() => {
+    corPendente = 0;
+    desenharPrevia();
+    if (pecas.includes(peca)) pintarMiniatura(peca);
+  });
+}
+
+function mostrarCores() {
+  for (const nome of CORES) {
+    const valor = escolhida[nome] ?? 0;
+    $(`${nome}-mural`).value = valor;
+    $(`valor-${nome}-mural`).textContent = valor > 0 ? `+${valor}` : valor;
+  }
+}
+
 function proporcaoDoMural() {
   const valor = $('formato-mural').value;
   return valor === 'original' ? proporcaoOriginal : Number(valor);
@@ -70,7 +140,7 @@ function zoomDaFotoInteira(peca) {
 }
 
 // a mesma função desenha a prévia e a imagem final
-function pintarMural(ctx, l, a) {
+function pintarMural(ctx, l, a, completa = false) {
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, l, a);
   ctx.imageSmoothingQuality = 'high';
@@ -92,7 +162,7 @@ function pintarMural(ctx, l, a) {
     const folga = Math.cos(angulo) + Math.abs(Math.sin(angulo)) * Math.max(largura / altura, altura / largura);
     ctx.scale(folga, folga);
     const dentro = fotoNoQuadro(peca, largura, altura);
-    ctx.drawImage(peca.imagem, dentro.x - largura / 2, dentro.y - altura / 2, dentro.w, dentro.h);
+    ctx.drawImage(fonteDaPeca(peca, completa), dentro.x - largura / 2, dentro.y - altura / 2, dentro.w, dentro.h);
     ctx.restore();
   }
 }
@@ -147,6 +217,7 @@ function desenharPrevia() {
 
 // a lista de miniaturas e os botões acompanham a escolha
 function atualizarMural() {
+  pecas.forEach(pintarMiniatura);
   $('lista-mural').replaceChildren(...pecas.map((peca, i) => {
     const botao = document.createElement('button');
     botao.type = 'button';
@@ -171,6 +242,7 @@ function atualizarMural() {
 function mostrarAjustes() {
   mostrarTamanhoDaPeca();
   mostrarZoomDaPeca();
+  mostrarCores();
   $('endireitar-mural').value = escolhida.endireitar ?? 0;
   $('valor-endireitar').textContent = `${escolhida.endireitar ?? 0}°`;
   $('cantos-mural').value = escolhida.cantos ?? 0;
@@ -264,7 +336,7 @@ function cancelarEdicao() {
 }
 
 // ferramenta aberta e, no celular, qual controle de cada uma aparece
-const controleDe = { recorte: 'quadro', girar: 'giro', forma: 'cantos' };
+const controleDe = { recorte: 'quadro', girar: 'giro', forma: 'cantos', cor: 'brilho' };
 function mostrarFerramentas(aba = $('editor-mural').dataset.aba) {
   $('editor-mural').dataset.aba = aba;
   for (const botao of document.querySelectorAll('.abas-editor button')) botao.setAttribute('aria-pressed', botao.dataset.aba === aba);
@@ -340,7 +412,7 @@ function restaurar() {
   const peca = escolhida;
   const antes = proporcaoDaPeca(peca);
   trocarImagem(peca, peca.original);
-  for (const nome of ['zoom', 'focoX', 'focoY', 'endireitar', 'cantos', 'espelho', 'formato']) delete peca[nome];
+  for (const nome of ['zoom', 'focoX', 'focoY', 'endireitar', 'cantos', 'espelho', 'formato', ...CORES]) delete peca[nome];
   if (!antesDaGrade) {
     delete peca.corte;
     manterArea(peca, antes);
@@ -668,7 +740,7 @@ async function abrirMural() {
 async function gerarMural() {
   const final = document.createElement('canvas');
   [final.width, final.height] = medidas(LADO_DO_MURAL);
-  pintarMural(final.getContext('2d'), final.width, final.height);
+  pintarMural(final.getContext('2d'), final.width, final.height, true);
   const imagem = await createImageBitmap(final);
   fotoVista = imagem;
   janelaMural.close();
@@ -714,6 +786,7 @@ for (const [id, nome] of [['endireitar-mural', 'endireitar'], ['cantos-mural', '
     desenharPrevia();
   });
 }
+for (const nome of CORES) $(`${nome}-mural`).addEventListener('input', evento => mudarCor(nome, Number(evento.target.value)));
 // Esc fecha primeiro o painel, depois o mural
 janelaMural.addEventListener('cancel', evento => {
   if (!editando) return;

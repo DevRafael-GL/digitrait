@@ -260,14 +260,16 @@
           </label>
           <div id="lista-mural" role="group" aria-label="Fotos do mural"></div>
         </div>
-        <label class="tamanho">Tamanho
-          <input type="range" id="tamanho-mural" min="10" max="200" value="50" disabled>
-        </label>
+        <div class="tamanho">Tamanho
+          <input type="range" id="tamanho-mural" min="10" max="200" value="50" aria-label="Tamanho" disabled>
+          <input type="number" id="numero-mural" min="10" max="200" aria-label="Tamanho em porcentagem" disabled>%
+        </div>
         <div class="trio">
           <button type="button" class="botao" id="frente-peca" disabled>Para frente</button>
           <button type="button" class="botao" id="tras-peca" disabled>Para trás</button>
           <button type="button" class="botao" id="remover-peca" disabled>Remover</button>
         </div>
+        <button type="button" class="botao" id="grade-mural" disabled>Organizar em grade</button>
         <p class="nota" id="aviso-mural" role="status"></p>
         <button type="button" class="botao principal" id="gerar-mural" disabled>Gerar retrato</button>
       </div>

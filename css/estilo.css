@@ -250,8 +250,9 @@ body:has(.com-foto) .escolhas .botao.principal { background: transparent; border
 body:has(.com-foto) .escolhas .botao.principal:hover { border-color: var(--destaque); }
 #janela-mural { width: min(640px, calc(100vw - 24px)); }
 #janela-mural .janela { gap: 10px; }
-#previa-mural { display: block; align-self: center; max-width: 100%; max-height: max(220px, calc(100dvh - 400px)); border: 1px solid var(--borda); cursor: grab; touch-action: none; }
-#tamanho-mural { flex: 1; }
+#previa-mural { display: block; align-self: center; max-width: 100%; max-height: max(220px, calc(100dvh - 450px)); border: 1px solid var(--borda); cursor: grab; touch-action: none; }
+#tamanho-mural { flex: 1; min-width: 0; }
+#numero-mural { width: 62px; padding: 4px 6px; border: 1px solid var(--borda); border-radius: 8px; background: transparent; color: var(--texto); font: inherit; }
 .miniaturas { display: flex; gap: 8px; align-items: center; }
 .miniaturas > label { width: auto; white-space: nowrap; }
 #lista-mural { display: flex; gap: 6px; overflow-x: auto; min-width: 0; }

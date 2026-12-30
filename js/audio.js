@@ -73,6 +73,7 @@ const idadesDosAneis = () => inicioDosAneis.map(inicio => Math.min(performance.n
 // Lê o som deste instante. Devolve true enquanto o retrato precisar ser redesenhado
 function atualizarSom() {
   if (!analisador) return false;
+  manterNoTrecho(); // definido em corte.js; aqui é conferido a cada quadro, sem atraso
   analisador.getByteFrequencyData(amostras);
 
   // equalizador: faixas cada vez mais largas, como o ouvido percebe, de 40 Hz a 10 kHz

@@ -106,6 +106,24 @@
       </label>
       <div class="grupo" id="opcoes-audio" hidden>
         <button class="botao" id="tocar">Pausar música</button>
+        <details class="ajustes" id="corte">
+          <summary>Cortar a música</summary>
+          <div class="controle">
+            <label for="corte-inicio">Início <output id="valor-corte-inicio">0:00.0</output></label>
+            <input type="range" id="corte-inicio" min="0" max="1" step="0.1" value="0">
+          </div>
+          <div class="controle">
+            <label for="corte-fim">Fim <output id="valor-corte-fim">0:00.0</output></label>
+            <input type="range" id="corte-fim" min="0" max="1" step="0.1" value="1">
+          </div>
+          <div class="controle">
+            <label>Tocando agora <output id="posicao-musica">0:00.0</output></label>
+            <div class="dupla">
+              <button class="botao" id="marcar-inicio">Início aqui</button>
+              <button class="botao" id="marcar-fim">Fim aqui</button>
+            </div>
+          </div>
+        </details>
         <div class="controle">
           <label for="estilo-som">Estilo da reação</label>
           <select id="estilo-som"></select>
@@ -183,6 +201,7 @@
   <script src="js/abas.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/corte.js"></script>
   <script src="js/enquadrar.js"></script>
   <script src="js/combinacoes.js"></script>
   <script src="js/exportar.js"></script>

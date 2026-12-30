@@ -27,6 +27,7 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 | Esconder os números | Com o fundo colorido, deixa só os quadradinhos de cor |
 | Movimento | Nenhum, bandeira, água, respirar, reflexo, relevo 3D ou onda |
 | Reagir ao mouse | Os números se afastam do cursor e voltam; ligado, mostra os ajustes |
+| Cortar a música | Escolhe o início e o fim do trecho que toca; o arquivo não é alterado |
 | Escolher música | Aceita áudio ou vídeo (do vídeo, só o som). O retrato reage ao som em três estilos: Pulso, Equalizador ou Anéis (a foto num círculo com a borda dançando; com o movimento Água, ondas no ritmo saem dele) |
 | Alcance e força do mouse | Tamanho e intensidade do efeito |
 | Rolar sobre o retrato | Aproxima e afasta na direção do cursor |
@@ -65,6 +66,7 @@ foto → amostragem → partículas → placa de vídeo
     ├── mensagem.js     a mensagem escondida no retrato
     ├── abas.js         as abas do painel
     ├── audio.js        toca e analisa a música
+    ├── corte.js        início e fim do trecho da música
     ├── combinacoes.js  os temas prontos
     ├── estilos.js      lista dos estilos de cor
     ├── app.js          controles, câmera e animação

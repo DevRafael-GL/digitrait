@@ -14,10 +14,15 @@
       <p>Sua foto, dígito por dígito.</p>
     </header>
 
-    <label class="botao principal">
-      Escolher foto
-      <input type="file" id="arquivo" accept="image/*" class="oculto">
-    </label>
+    <div class="escolhas">
+      <label class="botao principal">
+        <span class="sem-foto">Escolher foto</span><span class="ja-com-foto">Trocar foto</span>
+        <input type="file" id="arquivo" accept="image/*" class="oculto">
+      </label>
+      <button type="button" class="botao" id="abrir-mural" aria-haspopup="dialog">
+        <span class="sem-foto">Juntar várias fotos</span><span class="ja-com-foto">Adicionar fotos</span>
+      </button>
+    </div>
 
     <div class="abas" role="tablist">
       <button role="tab" id="aba-aparencia" aria-controls="painel-aparencia" aria-selected="true">Aparência</button>
@@ -233,6 +238,41 @@
       </div>
     </dialog>
 
+    <dialog id="janela-mural" aria-labelledby="titulo-mural">
+      <div class="janela">
+        <div class="titulo">
+          <h2 id="titulo-mural">Mural de fotos</h2>
+          <button type="button" id="fechar-mural" aria-label="Fechar">✕</button>
+        </div>
+        <label class="tamanho">Formato
+          <select id="formato-mural">
+            <option value="original">Igual à primeira foto</option>
+            <option value="0.8" selected>4:5 (Feed)</option>
+            <option value="0.5625">9:16 (Stories e Reels)</option>
+            <option value="1">Quadrado</option>
+            <option value="1.7778">16:9 (deitado)</option>
+          </select>
+        </label>
+        <canvas id="previa-mural" tabindex="0" aria-label="Mural: arraste as fotos; as setas movem a escolhida"></canvas>
+        <div class="miniaturas">
+          <label class="botao">+ Fotos
+            <input type="file" id="arquivos-mural" accept="image/*" multiple class="oculto">
+          </label>
+          <div id="lista-mural" role="group" aria-label="Fotos do mural"></div>
+        </div>
+        <label class="tamanho">Tamanho
+          <input type="range" id="tamanho-mural" min="10" max="200" value="50" disabled>
+        </label>
+        <div class="trio">
+          <button type="button" class="botao" id="frente-peca" disabled>Para frente</button>
+          <button type="button" class="botao" id="tras-peca" disabled>Para trás</button>
+          <button type="button" class="botao" id="remover-peca" disabled>Remover</button>
+        </div>
+        <p class="nota" id="aviso-mural" role="status"></p>
+        <button type="button" class="botao principal" id="gerar-mural" disabled>Gerar retrato</button>
+      </div>
+    </dialog>
+
     <footer>
       <p id="total"></p>
       <p>A foto não sai do seu computador.</p>
@@ -262,6 +302,7 @@
   <script src="js/abas.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/mural.js"></script>
   <script src="js/corte.js"></script>
   <script src="js/enquadrar.js"></script>
   <script src="js/combinacoes.js"></script>

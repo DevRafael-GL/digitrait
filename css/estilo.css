@@ -239,6 +239,30 @@ dialog::backdrop { background: #000a; }
 /* no celular a janela sobe de baixo, ao alcance do polegar */
 @media (max-width: 720px) { dialog { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 16px 16px 0 0; } }
 
+/* ---------- Mural ---------- */
+/* sem foto, um botão embaixo do outro; com foto, lado a lado e discretos */
+.escolhas { display: grid; gap: 8px; }
+.ja-com-foto, body:has(.com-foto) .sem-foto { display: none; }
+body:has(.com-foto) .ja-com-foto { display: inline; }
+body:has(.com-foto) .escolhas { grid-template-columns: 1fr 1fr; }
+body:has(.com-foto) .escolhas .botao { padding: 8px 4px; font-size: 14px; }
+body:has(.com-foto) .escolhas .botao.principal { background: transparent; border-color: var(--borda); color: var(--texto); font-weight: 400; }
+body:has(.com-foto) .escolhas .botao.principal:hover { border-color: var(--destaque); }
+#janela-mural { width: min(640px, calc(100vw - 24px)); }
+#janela-mural .janela { gap: 10px; }
+#previa-mural { display: block; align-self: center; max-width: 100%; max-height: max(220px, calc(100dvh - 400px)); border: 1px solid var(--borda); cursor: grab; touch-action: none; }
+#tamanho-mural { flex: 1; }
+.miniaturas { display: flex; gap: 8px; align-items: center; }
+.miniaturas > label { width: auto; white-space: nowrap; }
+#lista-mural { display: flex; gap: 6px; overflow-x: auto; min-width: 0; }
+#lista-mural button { flex: none; padding: 2px; border: 2px solid transparent; border-radius: 8px; background: none; cursor: pointer; }
+#lista-mural button[aria-pressed="true"] { border-color: var(--destaque); }
+#lista-mural canvas { display: block; width: 40px; height: 40px; border-radius: 4px; cursor: pointer; }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.trio .botao { padding: 7px 4px; font-size: 13px; }
+#aviso-mural:empty { display: none; }
+@media (max-width: 720px) { #janela-mural { width: 100%; max-height: 100dvh; } }
+
 /* vídeo sendo gerado em segundo plano */
 .andamento { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .andamento[hidden] { display: none; }

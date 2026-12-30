@@ -47,6 +47,11 @@ async function carregarFoto(arquivo) {
     aviso('Não consegui abrir esse arquivo. Tente um JPG ou PNG.');
     return;
   }
+  await usarFoto(nova);
+}
+
+// Recebe a imagem já aberta: de um arquivo ou montada no mural (mural.js)
+async function usarFoto(nova) {
   // uma exportação pode ter começado enquanto a foto abria: espera ela terminar
   while (exportando || gravando) await pausa(200);
   foto = nova;

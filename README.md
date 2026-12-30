@@ -21,6 +21,7 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 | Contraste | Separa mais (ou menos) as luzes das sombras |
 | Granulado | Grão fino de filme por cima da imagem pronta, como nos editores de foto |
 | Nitidez | Realça contornos da foto, como olhos e boca |
+| Mural (**Juntar várias fotos** ou **Adicionar fotos**) | Várias fotos para arrastar, redimensionar e sobrepor, em 4:5, 9:16, quadrado, 16:9 ou no formato da primeira; **Gerar retrato** transforma o conjunto em números |
 | Desenhar com | Números, 0 e 1, letras, símbolos, ASCII (o caractere segue o brilho) ou o seu próprio texto |
 | Mensagem escondida | Frase escrita dentro do retrato; **Revelar** aproxima e a destaca. O botão **⌖** escolhe o local com um clique |
 | Temas | Um toque define todo o visual (cor, caracteres, animações, detalhe, brilho, contraste, nitidez e fundo): Clássico, Terminal, Cinema, Oceano, Retrô ou Rosé |
@@ -72,6 +73,7 @@ foto → amostragem → partículas → placa de vídeo
     ├── abas.js         as abas do painel
     ├── telacheia.js    retrato em tela cheia
     ├── baixar.js       a janela Baixar, com as opções de cada formato
+    ├── mural.js        montagem de várias fotos numa imagem só
     ├── menu.js         o que aparece no menu em cada situação
     ├── video.js        gera o vídeo num Web Worker
     ├── mp4.js          monta o arquivo MP4

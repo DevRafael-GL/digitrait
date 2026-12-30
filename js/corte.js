@@ -1,4 +1,4 @@
-// Corte da música: escolher o início e o fim do trecho que toca.
+// Corte da música: escolher o início e o fim do trecho que toca (e que vai para o vídeo).
 // O arquivo não é alterado; a reprodução só fica presa entre os dois pontos.
 
 const TRECHO_MINIMO = 1; // segundos

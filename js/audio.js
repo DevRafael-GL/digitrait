@@ -22,6 +22,7 @@ let proximoAnel = 0;
 let naBatida = false;
 let presenca = 0; // vai de 0 a 1 quando a música toca, para o efeito entrar e sair suave
 let analisador = null;
+let saidaParaGravar = null; // cópia do som que vai para o vídeo
 let amostras = null;
 
 const temAudio = () => !!musica.src;
@@ -37,6 +38,8 @@ function prepararAnalise() {
     const fonte = contexto.createMediaElementSource(musica);
     fonte.connect(analisador);
     analisador.connect(contexto.destination); // sem isto a música não sai nas caixas
+    saidaParaGravar = contexto.createMediaStreamDestination();
+    analisador.connect(saidaParaGravar);
   }
   analisador.context.resume();
 }
@@ -56,6 +59,9 @@ function tocar() {
 }
 
 // Lê o som deste instante. Devolve true enquanto o retrato precisar ser redesenhado
+// A faixa de som a gravar no vídeo. Lista vazia se não há música tocando
+const trilhaDaMusica = () => (saidaParaGravar && !musica.paused ? saidaParaGravar.stream.getAudioTracks() : []);
+
 // volume de 0 a 1 entre duas frequências
 function volumeDaFaixa(de, ate) {
   if (musica.paused) return 0;
@@ -70,7 +76,6 @@ function volumeDaFaixa(de, ate) {
 // quantos segundos tem cada anel
 const idadesDosAneis = () => inicioDosAneis.map(inicio => Math.min(performance.now() / 1000 - inicio, VIDA_DO_ANEL));
 
-// Lê o som deste instante. Devolve true enquanto o retrato precisar ser redesenhado
 function atualizarSom() {
   if (!analisador) return false;
   manterNoTrecho(); // definido em corte.js; aqui é conferido a cada quadro, sem atraso

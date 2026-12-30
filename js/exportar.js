@@ -103,7 +103,13 @@ async function salvarGif() {
 
 // Grava o canvas em tempo real com o MediaRecorder do navegador
 async function salvarVideo() {
-  const tipo = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm']
+  // com a música tocando, ela entra no vídeo; pausada, o vídeo sai mudo
+  const trilha = trilhaDaMusica();
+  const comSom = trilha.length > 0;
+  const formatos = comSom
+    ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm']
+    : ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm'];
+  const tipo = formatos
     .find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
   if (!tipo) throw new Error('sem suporte a gravação de vídeo');
 
@@ -115,15 +121,27 @@ async function salvarVideo() {
   Object.assign(camera, alvo); // o vídeo começa da visão completa, sem a mensagem
   revelacao = 0;
   exportando = false; // a animação normal precisa desenhar enquanto gravamos
-  const gravador = new MediaRecorder(tela.captureStream(30), { mimeType: tipo, videoBitsPerSecond: 12e6 });
+  const fluxo = new MediaStream([...tela.captureStream(30).getVideoTracks(), ...trilha]);
+  const gravador = new MediaRecorder(fluxo, { mimeType: tipo, videoBitsPerSecond: 12e6 });
   const pedacos = [];
   gravador.ondataavailable = e => pedacos.push(e.data);
   const parou = new Promise(ok => { gravador.onstop = ok; });
   gravando = true;
   try {
+    if (comSom) { // o vídeo começa junto com o trecho escolhido
+      musica.currentTime = trecho.inicio;
+      if (musica.seeking) await new Promise(ok => musica.addEventListener('seeked', ok, { once: true }));
+    }
+    const semSom = DURACAO + TEMPO_FINAL;
+    // com música o vídeo tem a duração escolhida, contando a revelação da mensagem no fim
+    const escolhida = $('duracao-video').value;
+    const segundos = escolhida === 'trecho' ? duracaoDoTrecho() : Number(escolhida);
+    const antesDoFim = comSom
+      ? Math.max(segundos * 1000 - (blocoDaMensagem ? TEMPO_DA_REVELACAO : 0), semSom)
+      : semSom;
     gravador.start();
-    aviso('Gravando o vídeo. Deixe esta aba visível.');
-    await pausa(DURACAO + TEMPO_FINAL);
+    aviso(`Gravando o vídeo${comSom ? ' com a música' : ''}. Deixe esta aba visível.`);
+    await pausa(antesDoFim);
     if (blocoDaMensagem) { // o vídeo termina aproximando e revelando a mensagem
       revelar();
       await pausa(TEMPO_DA_REVELACAO);

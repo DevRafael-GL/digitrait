@@ -27,7 +27,7 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 | Esconder os números | Com o fundo colorido, deixa só os quadradinhos de cor |
 | Movimento | Nenhum, bandeira, água, respirar, reflexo, relevo 3D ou onda |
 | Reagir ao mouse | Os números se afastam do cursor e voltam; ligado, mostra os ajustes |
-| Cortar a música | Escolhe o início e o fim do trecho que toca; o arquivo não é alterado |
+| Cortar a música | Escolhe o início e o fim do trecho que toca e vai para o vídeo; o arquivo não é alterado |
 | Escolher música | Aceita áudio ou vídeo (do vídeo, só o som). O retrato reage ao som em três estilos: Pulso, Equalizador ou Anéis (a foto num círculo com a borda dançando; com o movimento Água, ondas no ritmo saem dele) |
 | Alcance e força do mouse | Tamanho e intensidade do efeito |
 | Rolar sobre o retrato | Aproxima e afasta na direção do cursor |
@@ -37,7 +37,7 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 | Copiar texto | Retrato em ASCII para colar num chat (celular, Discord ou grande) |
 | Salvar PNG | Imagem parada, na qualidade escolhida |
 | Baixar GIF | Gera um GIF da animação desde o início (400 px de largura; imagens deitadas saem mais largas, até 960 px) |
-| Baixar vídeo | Grava a animação em MP4 ou WebM, conforme o navegador |
+| Baixar vídeo | Grava a animação em MP4 ou WebM, conforme o navegador. Com a música tocando, ela vai junto (15 s, 30 s ou 1 min) |
 
 ## Como funciona
 

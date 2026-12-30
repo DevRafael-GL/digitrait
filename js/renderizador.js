@@ -34,6 +34,7 @@ function criarRenderizador(tela) {
   let atuais;
   const avisoDeBrilho = gl.getUniformLocation(programa, 'porBrilho');
   const quantosNaTira = gl.getUniformLocation(programa, 'quantos');
+  const quantosDoRetrato = gl.getUniformLocation(programa, 'quantosBase');
   const listaDeNumeros = gl.createVertexArray();
   const listaVazia = gl.createVertexArray();
 
@@ -123,6 +124,7 @@ function criarRenderizador(tela) {
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.useProgram(programa);
     gl.uniform1f(quantosNaTira, letras.length);
+    gl.uniform1f(quantosDoRetrato, base);
     gl.uniform1f(avisoDeBrilho, porBrilho ? 1 : 0);
   }
 

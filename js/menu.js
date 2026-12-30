@@ -12,6 +12,12 @@ function atualizarMenu() {
   $('mensagem').disabled = pixels;
   $('sem-mensagem').hidden = !pixels;
 
+  // efeitos feitos para os caracteres saem do menu no modo Pixels
+  for (const [id, padrao] of [['animacao', 'Redemoinho'], ['movimento', 'Nenhum']]) {
+    for (const opcao of $(id).options) opcao.hidden = opcao.disabled = pixels && EFEITOS_DE_CARACTERES.includes(opcao.value);
+    if ($(id).selectedOptions[0].disabled) $(id).value = padrao;
+  }
+
   // sem animação de entrada não há o que repetir
   $('repetir').disabled = !comFoto || $('animacao').value === 'Nenhuma';
   $('opcao-mouse').hidden = telaDeToque; // em tela de toque não há cursor para seguir

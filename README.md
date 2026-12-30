@@ -24,11 +24,11 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 | Desenhar com | Números, 0 e 1, letras, símbolos, ASCII (o caractere segue o brilho) ou o seu próprio texto |
 | Mensagem escondida | Frase escrita dentro do retrato; **Revelar** aproxima e a destaca. O botão **⌖** escolhe o local com um clique |
 | Temas | Um toque define todo o visual (cor, caracteres, animações, detalhe, brilho, contraste, nitidez e fundo): Clássico, Terminal, Cinema, Oceano, Retrô ou Rosé |
-| Entrada | Nenhuma (o retrato já aparece formado), redemoinho (padrão), chuva, explosão, espiral, onda, das luzes, digitação, blocos ou encontro (cada metade vem de um lado) |
+| Entrada | Nenhuma (o retrato já aparece formado), redemoinho (padrão), chuva, explosão, espiral, onda, das luzes, digitação, blocos, encontro (cada metade vem de um lado) ou decodificação (os caracteres giram até travar) |
 | Cor | Cores da foto (padrão), rosado, sépia, verde terminal, âmbar, azul gelo ou preto e branco |
 | Fundo colorido | Preenche o preto entre os números com a cor da foto |
 | Esconder os caracteres | Com o fundo colorido, deixa só os quadradinhos de cor |
-| Movimento | Nenhum, bandeira, água, respirar, reflexo, relevo 3D ou crista |
+| Movimento | Nenhum, bandeira, água, respirar, reflexo, relevo 3D, crista, chuva de código ou cintilar (os dois últimos e a decodificação não existem no modo Pixels) |
 | Reagir ao mouse | Os números se afastam do cursor e voltam; ligado, mostra os ajustes |
 | Cortar a música | Escolhe o início e o fim do trecho que toca e vai para o vídeo; o arquivo não é alterado |
 | Aba Música | Mostra o arquivo escolhido, permite tocar, pausar ou remover e reúne os ajustes de som |

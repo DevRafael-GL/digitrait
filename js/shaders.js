@@ -12,6 +12,7 @@ uniform int animacao;  // qual entrada usar (ordem da lista em animacoes.js)
 uniform float progresso, usarCor, tamanhoPonto, brilho;
 uniform vec3 tom;  // cor do estilo escolhido
 uniform float porBrilho; // 1 = o desenho do caractere já mostra a sombra (ASCII)
+uniform float quantosBase; // caracteres do retrato (os da mensagem vêm depois)
 uniform float semNumeros; // 1 = só os quadradinhos de cor
 uniform float pixel;  // 1 = modo Pixels
 uniform float folga;  // quanto os quadrados cheios passam do próprio espaço
@@ -31,7 +32,21 @@ out vec3 vCor;
 flat out float vDigito;
 out float vChegada;  // 0 voando, 1 no lugar
 
+float sorteio(vec2 p) {
+  return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+// Um caractere diferente do atual, escolhido pelo "passo". No ASCII, só o nível vizinho,
+// para a sombra não mudar. As letras da mensagem escondida nunca são trocadas.
+float trocarCaractere(float atual, float passo) {
+  if (destaque > 0.5 || atual >= quantosBase) return atual;
+  float r = sorteio(destino + passo * 0.731);
+  if (porBrilho > 0.5) return clamp(atual + (r < 0.5 ? -1.0 : 1.0), 0.0, quantosBase - 1.0);
+  return mod(atual + 1.0 + floor(r * (quantosBase - 1.0)), quantosBase);
+}
+
 void main() {
+  float caractere = digito;
   // cada animação define de onde o número sai, quando parte e que caminho faz
   vec2 meio = tamanho * 0.5;
   vec2 rel = destino / tamanho;  // posição de 0 a 1
@@ -123,6 +138,14 @@ void main() {
     surge = smoothstep(0.0, 0.2, t);
     float emenda = 1.0 - smoothstep(0.0, 0.07, abs(rel.x - 0.5));
     calor = 0.45 * emenda * smoothstep(0.78, 0.9, progresso) * (1.0 - smoothstep(0.9, 1.0, progresso));
+  } else if (animacao == 10) {
+    // decodificação: os caracteres giram no lugar e vão travando no valor certo, de cima para baixo
+    float trava = 0.3 + 0.65 * (0.7 * rel.y + 0.3 * acaso.w);
+    suave = smoothstep(trava - 0.02, trava, progresso);
+    pos = destino;
+    surge = smoothstep(0.0, 0.12, progresso - 0.15 * acaso.x);
+    if (progresso < trava) caractere = trocarCaractere(digito, floor(progresso * 45.0 + acaso.z * 7.0));
+    else calor = 1.0 - smoothstep(0.0, 0.04, progresso - trava);
   } else {
     // vêm espalhados, com um redemoinho que some na chegada
     float angulo = acaso.x * 6.2831;
@@ -177,6 +200,23 @@ void main() {
     float crista = suave * exp(-longe * longe * 70.0);
     pos.y -= crista * 0.035 * tamanho.y;
     luzExtra = 0.35 * crista;
+  } else if (movimento == 7) {
+    // chuva de código: cada coluna tem uma gota de luz que desce trocando os números
+    float coluna = floor(destino.x / 8.0);
+    float volta = tempo * (0.14 + 0.22 * sorteio(vec2(coluna, 1.0))) + sorteio(vec2(coluna, 2.0)) - rel.y * 0.8;
+    float queda = fract(volta);
+    float pinga = step(sorteio(vec2(coluna, floor(volta) + 3.0)), 0.4); // nem toda volta traz uma gota
+    float rastro = exp(-queda * 9.0) * suave * pinga; // quanto maior a "queda", mais longe da ponta
+    luzExtra = -0.3 * suave + 1.7 * rastro;
+    calor = max(calor, 0.8 * exp(-queda * 70.0) * suave * pinga);
+    if (queda < 0.2 && pinga > 0.5) caractere = trocarCaractere(digito, floor(tempo * 7.5 + acaso.z * 5.0));
+  } else if (movimento == 8) {
+    // cintilar: alguns números, sobretudo os claros, piscam como estrelas
+    float fase = fract(tempo * (0.19 + 0.26 * acaso.x) + acaso.y);
+    float pisca = exp(-pow((fase - 0.5) * 12.0, 2.0)) * step(0.88, acaso.z) * suave;
+    float claro = dot(corFoto, vec3(0.299, 0.587, 0.114));
+    luzExtra = 2.2 * pisca * (0.3 + claro);
+    calor = max(calor, 0.7 * pisca * claro);
   }
 
   if (estiloSom == 1) {
@@ -262,12 +302,17 @@ void main() {
   // faíscas na cor do estilo (douradas nas cores da foto), que esfriam na volta
   vec3 faisca = mix(mix(tom, vec3(1.0), 0.35), vec3(1.0, 0.86, 0.62), usarCor);
   vCor = mix(vCor, faisca, 0.85 * calor);
+  // antes de travar, na decodificação, a cor é sorteada: a foto ainda é segredo
+  if (animacao == 10) {
+    vec3 codigo = mix(tom, vec3(0.44, 0.76, 0.71), usarCor) * (0.15 + 0.5 * sorteio(destino + floor(progresso * 22.0)));
+    vCor = mix(codigo, vCor, suave);
+  }
   vCor *= surge;
   vChegada = suave;
   // a mensagem revelada continua em letras, senão viraria um bloco branco
   vSolido = semNumeros * (1.0 - destaque * step(0.001, revelar));
   vSolido = max(vSolido, step(0.6, branco)); // a borda é cheia, sem preto entre os números
-  vDigito = digito;
+  vDigito = caractere;
   // quando o pulso afasta os quadradinhos, cada um cresce junto para não abrir frestas
   if (estiloSom == 0) aumento = 1.0 + som.x * 0.05;
   gl_PointSize *= aumento;

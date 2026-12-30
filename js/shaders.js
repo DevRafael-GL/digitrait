@@ -20,6 +20,11 @@ uniform vec2 tamanho, centro, escala;
 uniform vec3 mouse;       // x, y no retrato; z = força, de 0 a 1
 uniform float raioMouse;  // alcance do cursor
 uniform vec3 som;         // grave, médio e agudo da música, de 0 a 1 (ou mais)
+uniform int estiloSom;    // como reagir (ordem da lista em audio.js)
+uniform float barras[16]; // equalizador: volume de cada faixa, de 0 a 1
+uniform float aneis[4];   // idade de cada anel, em segundos
+uniform float presenca;   // 0 = sem música, 1 = tocando
+uniform float forcaSom;   // controle "Reação ao som"
 out vec3 vCor;
 flat out float vDigito;
 out float vChegada;  // 0 voando, 1 no lugar
@@ -117,6 +122,8 @@ void main() {
 
   // movimento contínuo, depois que o número chega
   float luzExtra = 0.0;          // clareia ou escurece o número
+  float branco = 0.0;            // 1 = número pintado de branco (borda dos anéis)
+  float aumento = 1.0;           // quanto o número cresce para acompanhar um pulso
   if (movimento == 1) {
     // bandeira: uma onda atravessa o retrato, mais forte longe da borda esquerda
     float fase = rel.x * 7.0 + rel.y * 2.0 - tempo * 1.0;
@@ -129,6 +136,7 @@ void main() {
     float raio = length(doCentro) / tamanho.x;
     float fase = raio * 28.0 - tempo * 2.5;
     float forca = suave * exp(-raio * 2.0);
+    if (estiloSom == 2) forca *= 1.0 - presenca; // aí quem faz as ondas são as batidas, mais abaixo
     // no centro a força nasce do zero, senão os números se afastam todos e abrem um buraco
     float nascente = smoothstep(0.0, 0.15, raio);
     pos += doCentro / max(length(doCentro), 0.001) * sin(fase) * forca * nascente * 0.008 * tamanho.x;
@@ -159,11 +167,63 @@ void main() {
     luzExtra = 0.35 * crista;
   }
 
-  // música: o grave faz pulsar, o médio ondula e o agudo acende alguns números
-  pos += (pos - meio) * som.x * 0.045 * suave;
-  pos.y += sin(rel.x * 18.0 - tempo * 6.0) * som.y * 0.012 * tamanho.y * suave;
-  float sorteado = step(0.9, fract(acaso.z + floor(tempo * 12.0) * 0.37));
-  luzExtra += (som.x * 0.2 + sorteado * som.z * 1.8) * suave;
+  if (estiloSom == 1) {
+    // equalizador: 16 colunas que acendem de baixo para cima
+    float coluna = rel.x * 16.0;
+    float altura = clamp(barras[int(min(coluna, 15.0))] * forcaSom, 0.0, 1.0);
+    float aceso = 1.0 - smoothstep(altura - 0.01, altura + 0.01, 1.0 - rel.y);
+    float vao = step(0.06, fract(coluna)); // um risco escuro separa as colunas
+    float peso = presenca * suave;
+    luzExtra += mix(-0.6, 0.15, aceso * vao) * peso;
+    pos.y -= aceso * altura * 0.015 * tamanho.y * peso;
+  } else if (estiloSom == 2) {
+    // anéis: a foto num círculo, com uma borda branca que se deforma com a música
+    vec2 doCentro = destino - meio;
+    float menor = min(tamanho.x, tamanho.y);
+    float longe = length(doCentro) / menor;
+    float peso = presenca * suave;
+    // o ângulo escolhe a frequência; os dois lados são espelhados, com os graves no alto
+    float volta = abs(atan(doCentro.x, -doCentro.y)) / 3.14159;
+    float faixa = volta * 15.0;
+    int i = int(faixa);
+    float altura = mix(barras[i], barras[min(i + 1, 15)], smoothstep(0.0, 1.0, fract(faixa)));
+    float giro = atan(doCentro.x, -doCentro.y); // com voltas inteiras, a borda fecha sem emenda
+    float ondulado = max(0.65 + 0.3 * sin(giro * 7.0 + tempo * 2.1) * sin(giro * 3.0 - tempo * 1.3) + 0.2 * sin(giro * 19.0 - tempo * 4.0), 0.2);
+    float raio = 0.36 * (1.0 + som.x * 0.04);
+    float borda = raio + 0.014 + (altura * 0.075 + som.x * 0.012) * ondulado * forcaSom;
+
+    float dentro = 1.0 - step(raio, longe);
+    float naBorda = step(raio, longe) * (1.0 - smoothstep(borda - 0.004, borda + 0.004, longe));
+    float fora = 1.0 - dentro - naBorda;
+    branco = naBorda * peso;
+
+    // com o movimento Água, cada batida solta uma onda que se afasta pelo fundo
+    float eco = 0.0;
+    if (movimento == 2) {
+      for (int a = 0; a < 4; a++) {
+        float passou = longe - raio - aneis[a] * 0.45;
+        eco += exp(-passou * passou * 700.0) * exp(-aneis[a] * 1.3) * (1.0 - smoothstep(1.5, 2.0, aneis[a]));
+      }
+      eco *= fora * forcaSom * peso;
+      pos += doCentro / max(length(doCentro), 0.001) * eco * 0.015 * tamanho.x;
+    }
+    // o fundo escurece para o círculo se destacar; um aro escuro separa a foto da borda
+    float aro = dentro * smoothstep(raio - 0.03, raio - 0.015, longe);
+    luzExtra += eco * 1.1 - (fora * 0.55 + aro * 0.8) * peso;
+    // a foto cresce com a batida dentro de uma moldura parada: o que passaria dela some
+    float miolo = raio - 0.02;
+    if (longe < miolo) {
+      aumento = 1.0 + som.x * 0.06 * peso;
+      pos += doCentro * (aumento - 1.0);
+      if (longe * aumento > miolo) pos = vec2(-1e6);
+    }
+  } else {
+    // pulso: o grave faz pulsar, o médio ondula e o agudo acende alguns números
+    pos += (pos - meio) * som.x * 0.045 * suave;
+    pos.y += sin(rel.x * 18.0 - tempo * 6.0) * som.y * 0.012 * tamanho.y * suave;
+    float sorteado = step(0.9, fract(acaso.z + floor(tempo * 12.0) * 0.37));
+    luzExtra += (som.x * 0.2 + sorteado * som.z * 1.8) * suave;
+  }
 
   // o cursor empurra os números próximos para longe; quando sai, eles voltam
   vec2 afastamento = pos - mouse.xy;
@@ -184,6 +244,7 @@ void main() {
   float maior = max(vCor.r, max(vCor.g, vCor.b));
   vCor *= mix(1.0, 1.0 / max(maior, 0.25), 0.8 * porBrilho * (1.0 - semNumeros));
   vCor *= 1.0 + luzExtra;
+  vCor = mix(vCor, vec3(1.0), branco);
   // faíscas na cor do estilo (douradas nas cores da foto), que esfriam na volta
   vec3 faisca = mix(mix(tom, vec3(1.0), 0.35), vec3(1.0, 0.86, 0.62), usarCor);
   vCor = mix(vCor, faisca, 0.85 * calor);
@@ -191,9 +252,11 @@ void main() {
   vChegada = suave;
   // a mensagem revelada continua em letras, senão viraria um bloco branco
   vSolido = semNumeros * (1.0 - destaque * step(0.001, revelar));
+  vSolido = max(vSolido, step(0.6, branco)); // a borda é cheia, sem preto entre os números
   vDigito = digito;
   // quando o pulso afasta os quadradinhos, cada um cresce junto para não abrir frestas
-  gl_PointSize *= 1.0 + som.x * 0.05;
+  if (estiloSom == 0) aumento = 1.0 + som.x * 0.05;
+  gl_PointSize *= aumento;
   // sem números, uma sobra cobre as linhas que o movimento deixaria entre eles
   if (vSolido > 0.5) gl_PointSize *= 1.18;
   // ao revelar, a mensagem fica branca e o resto do retrato escurece

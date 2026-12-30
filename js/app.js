@@ -132,7 +132,12 @@ function desenhar(progresso, vista, direto = false, tempo, png) {
   renderizador.desenhar({
     // o PNG e o GIF não têm som
     musica: direto || exportando ? null : {
+      estilo: $('estilo-som').selectedIndex,
       niveis: som.map(nivel => nivel * intensidade),
+      barras,
+      aneis: idadesDosAneis(),
+      presenca,
+      intensidade,
     },
     margem: !direto && comMargemDoSom(),
     direto,
@@ -379,6 +384,8 @@ addEventListener('drop', e => {
 });
 
 // ---------- Música ----------
+for (const nome of ESTILOS_DE_SOM) $('estilo-som').add(new Option(nome));
+$('estilo-som').addEventListener('input', () => { mudou = true; });
 function escolherAudio(arquivo) {
   if (!arquivo || exportando || gravando) return;
   carregarAudio(arquivo);

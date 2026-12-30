@@ -27,7 +27,7 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 | Esconder os números | Com o fundo colorido, deixa só os quadradinhos de cor |
 | Movimento | Nenhum, bandeira, água, respirar, reflexo, relevo 3D ou onda |
 | Reagir ao mouse | Os números se afastam do cursor e voltam; ligado, mostra os ajustes |
-| Escolher música | Aceita áudio ou vídeo (do vídeo, só o som). O retrato pulsa, ondula e cintila no ritmo do som |
+| Escolher música | Aceita áudio ou vídeo (do vídeo, só o som). O retrato reage ao som em três estilos: Pulso, Equalizador ou Anéis (a foto num círculo com a borda dançando; com o movimento Água, ondas no ritmo saem dele) |
 | Alcance e força do mouse | Tamanho e intensidade do efeito |
 | Rolar sobre o retrato | Aproxima e afasta na direção do cursor |
 | Arrastar | Move o retrato ampliado |

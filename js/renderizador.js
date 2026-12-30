@@ -3,6 +3,9 @@
 // tamanho do retrato nos movimentos que o deformam, para as bordas não serem cortadas
 const MARGEM_DA_ONDA = 0.95;
 
+const SEM_BARRAS = new Float32Array(16);
+const SEM_ANEIS = [9, 9, 9, 9]; // anéis velhos demais para aparecer
+
 function criarRenderizador(tela) {
   const gl = tela.getContext('webgl2', { alpha: false, antialias: false });
   if (!gl) return null;
@@ -12,7 +15,7 @@ function criarRenderizador(tela) {
   gl.useProgram(programa);
 
   const uniforme = {};
-  for (const nome of ['progresso', 'brilho', 'usarCor', 'animacao', 'tom', 'fundo', 'semNumeros', 'tempo', 'movimento', 'revelar', 'tamanhoPonto', 'tamanho', 'centro', 'escala', 'mouse', 'raioMouse', 'som']) {
+  for (const nome of ['progresso', 'brilho', 'usarCor', 'animacao', 'tom', 'fundo', 'semNumeros', 'tempo', 'movimento', 'revelar', 'tamanhoPonto', 'tamanho', 'centro', 'escala', 'mouse', 'raioMouse', 'som', 'estiloSom', 'barras', 'aneis', 'presenca', 'forcaSom']) {
     uniforme[nome] = gl.getUniformLocation(programa, nome);
   }
 
@@ -176,8 +179,13 @@ function criarRenderizador(tela) {
     gl.uniform2f(uniforme.escala, 2 * zoom / largura, -2 * zoom / altura);
     gl.uniform3f(uniforme.mouse, mouse?.x ?? 0, mouse?.y ?? 0, mouse && !direto ? mouse.forca * forcaMouse : 0);
     gl.uniform1f(uniforme.raioMouse, alcanceMouse * largura / camera.zoom); // mesmo tamanho na tela, com ou sem zoom
-    // sem música (null), tudo zerado, e parado o retrato não se mexe
+    // sem música (null), tudo zerado e o estilo Pulso, que parado não faz nada
+    gl.uniform1i(uniforme.estiloSom, musica?.estilo ?? 0);
     gl.uniform3fv(uniforme.som, musica?.niveis ?? [0, 0, 0]);
+    gl.uniform1fv(uniforme.barras, musica?.barras ?? SEM_BARRAS);
+    gl.uniform1fv(uniforme.aneis, musica?.aneis ?? SEM_ANEIS);
+    gl.uniform1f(uniforme.presenca, musica?.presenca ?? 0);
+    gl.uniform1f(uniforme.forcaSom, musica?.intensidade ?? 0);
     gl.drawArrays(gl.POINTS, 0, total);
     if (!direto) reduzirParaTela(w, celula * zoom, fundoColorido);
   }

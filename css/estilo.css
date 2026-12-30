@@ -134,6 +134,30 @@ canvas { display: none; cursor: zoom-in; touch-action: none; }
 }
 #aviso:empty { display: none; }
 
+/* ---------- Tela cheia ---------- */
+#tela-cheia {
+  display: none;
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: #000a;
+  color: var(--texto);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.com-foto #tela-cheia { display: block; }
+body.cheia { overflow: hidden; }
+body.cheia main { position: fixed; inset: 0; z-index: 10; height: 100vh; height: 100dvh; border: 0; background: #000; }
+body.cheia #aviso { display: none; }
+body.cheia #tela-cheia { opacity: 0.55; }
+body.cheia #tela-cheia:is(:hover, :focus-visible) { opacity: 1; }
+
 #opcoes-mouse:not([hidden]) { grid-template-columns: 1fr 1fr; }
 #opcoes-mouse input { min-width: 0; width: 100%; }
 #local.ligado { border-color: var(--destaque); color: var(--destaque); }

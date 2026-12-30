@@ -13,6 +13,7 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 
 | Ação | O que faz |
 |---|---|
+| Tela cheia (⛶) | O retrato ocupa a janela toda, sem o menu; **✕** ou Esc volta |
 | Enquadrar a foto | Move e redimensiona a foto dentro do retrato; com a seção aberta, arraste e role sobre ele |
 | Desenhar com: Pixels | Sem caracteres: cada ponto é um pixel da foto (até 2 milhões) e recebe as animações |
 | Detalhe | Quantidade de números por linha, até 720 (480 em telas de toque) |
@@ -67,6 +68,7 @@ foto → amostragem → partículas → placa de vídeo
     ├── texto.js        copiar o retrato como texto
     ├── mensagem.js     a mensagem escondida no retrato
     ├── abas.js         as abas do painel
+    ├── telacheia.js    retrato em tela cheia
     ├── menu.js         o que aparece no menu em cada situação
     ├── video.js        gera o vídeo num Web Worker
     ├── mp4.js          monta o arquivo MP4

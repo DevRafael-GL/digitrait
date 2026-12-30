@@ -136,9 +136,10 @@ function aplicarCaracteres() {
 // Faz o retrato caber no palco, sem perder nitidez
 function ajustarTela() {
   if (!retrato || exportando || gravando) return;
+  const margem = document.body.classList.contains('cheia') ? 0 : 32; // em tela cheia, até a borda
   const escala = Math.min(
-    (palco.clientWidth - 32) / retrato.largura,
-    (palco.clientHeight - 32) / retrato.altura,
+    (palco.clientWidth - margem) / retrato.largura,
+    (palco.clientHeight - margem) / retrato.altura,
   );
   // o canvas tem exatamente os pixels que aparecem, para o navegador não redimensionar
   tela.width = Math.round(retrato.largura * escala * devicePixelRatio);

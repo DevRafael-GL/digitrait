@@ -30,23 +30,37 @@ function amostrar(imagem, colunas, nitidez = 0, contraste = 0, { zoom, x, y } = 
 }
 
 // Realça contornos: cada ponto se afasta da média dos vizinhos (máscara de nitidez)
+// A soma dos vizinhos é reaproveitada de um ponto para o seguinte (primeiro nas linhas,
+// depois nas colunas), senão 2 milhões de pixels travariam a página
 function realcar(pixels, largura, altura, forca) {
-  const original = pixels.slice();
   const raio = Math.max(1, Math.round(largura / 150)); // mesmo efeito em qualquer nível de detalhe
+  const linhas = new Int32Array(largura * altura * 3); // soma dos vizinhos de cada lado
   for (let y = 0; y < altura; y++) {
-    for (let x = 0; x < largura; x++) {
-      const soma = [0, 0, 0];
-      let vizinhos = 0;
-      for (let v = Math.max(0, y - raio); v <= Math.min(altura - 1, y + raio); v++) {
-        for (let h = Math.max(0, x - raio); h <= Math.min(largura - 1, x + raio); h++) {
-          const j = (v * largura + h) * 4;
-          for (let c = 0; c < 3; c++) soma[c] += original[j + c];
-          vizinhos++;
-        }
+    for (let c = 0; c < 3; c++) {
+      const inicio = y * largura;
+      let soma = 0;
+      for (let x = 0; x < Math.min(raio, largura); x++) soma += pixels[(inicio + x) * 4 + c];
+      for (let x = 0; x < largura; x++) {
+        if (x + raio < largura) soma += pixels[(inicio + x + raio) * 4 + c];
+        if (x - raio > 0) soma -= pixels[(inicio + x - raio - 1) * 4 + c];
+        linhas[(inicio + x) * 3 + c] = soma;
       }
+    }
+  }
+  const somas = new Int32Array(largura * 3); // soma do quadrado em volta, coluna por coluna
+  const juntar = (y, sinal) => {
+    for (let k = 0, j = y * largura * 3; k < somas.length; k++, j++) somas[k] += sinal * linhas[j];
+  };
+  for (let y = 0; y < Math.min(raio, altura); y++) juntar(y, 1);
+  for (let y = 0; y < altura; y++) {
+    if (y + raio < altura) juntar(y + raio, 1);
+    if (y - raio > 0) juntar(y - raio - 1, -1);
+    const emY = Math.min(altura - 1, y + raio) - Math.max(0, y - raio) + 1;
+    for (let x = 0; x < largura; x++) {
+      const vizinhos = emY * (Math.min(largura - 1, x + raio) - Math.max(0, x - raio) + 1);
       const i = (y * largura + x) * 4;
       // a lista de pixels já limita o resultado entre 0 e 255
-      for (let c = 0; c < 3; c++) pixels[i + c] = original[i + c] + 2 * forca * (original[i + c] - soma[c] / vizinhos);
+      for (let c = 0; c < 3; c++) pixels[i + c] += 2 * forca * (pixels[i + c] - somas[x * 3 + c] / vizinhos);
     }
   }
 }

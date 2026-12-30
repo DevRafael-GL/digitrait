@@ -59,7 +59,16 @@ async function carregarFoto(arquivo) {
   repetir();
 }
 
-const amostraAtual = () => amostrar(foto, Number($('colunas').value), Number($('nitidez').value) / 100, Number($('contraste').value) / 100);
+// Em fotos muito altas, o Detalhe escolhido daria números demais: aí ele é reduzido
+const MAXIMO_DE_NUMEROS = 1500000;
+// telas de toque costumam ser celulares e tablets, com bem menos memória
+const telaDeToque = matchMedia('(pointer: coarse)').matches;
+
+const colunasDaFoto = () => Math.min(Number($('colunas').value), Math.floor(Math.sqrt(MAXIMO_DE_NUMEROS * foto.width / foto.height)));
+
+const amostraAtual = () => amostrar(foto, colunasDaFoto(), Number($('nitidez').value) / 100, Number($('contraste').value) / 100);
+
+if (telaDeToque) $('colunas').max = 480;
 
 // Contraste e nitidez só mudam as cores: o zoom e os caracteres sorteados continuam
 function atualizarCores() {
@@ -360,7 +369,16 @@ $('revelar').addEventListener('click', () => {
 });
 $('arquivo').addEventListener('change', e => carregarFoto(e.target.files[0]));
 $('colunas').addEventListener('input', () => { mostrarValores(); if (foto) montar(); });
-for (const id of ['contraste', 'nitidez']) $(id).addEventListener('input', () => { mostrarValores(); if (foto) atualizarCores(); });
+// arrastar o controle gera dezenas de eventos: as cores são refeitas no máximo uma vez por quadro
+let coresPendentes = false;
+for (const id of ['contraste', 'nitidez']) {
+  $(id).addEventListener('input', () => {
+    mostrarValores();
+    if (!foto || coresPendentes) return;
+    coresPendentes = true;
+    requestAnimationFrame(() => { coresPendentes = false; atualizarCores(); });
+  });
+}
 for (const id of ['brilho', 'alcance', 'forca', 'intensidade']) $(id).addEventListener('input', mostrarValores);
 $('repetir').addEventListener('click', repetir);
 $('reagir').addEventListener('change', alternarMouse);
@@ -404,7 +422,7 @@ for (const evento of ['play', 'pause']) {
 musica.addEventListener('error', () => aviso('Não consegui tocar esse arquivo. Tente um MP3 ou MP4.'));
 
 // ---------- Zoom e arraste ----------
-const ZOOM_MAXIMO = 12;
+const ZOOM_MAXIMO = 24; // com o Detalhe no máximo, é preciso aproximar bastante para ler
 let arraste = null;   // onde o botão foi apertado e se o cursor já se moveu
 let arrastou = false; // para o fim de um arraste não contar como clique
 

@@ -326,3 +326,33 @@ void main() {
   }
   saida = vec4(min(soma / 64.0 * ganho, 1.0), 1.0);
 }`;
+
+// ---------- Granulado ----------
+// Ruído fino e sem cor, como o dos editores de foto. É parado: depende só do lugar.
+const SHADER_GRAO = `#version 300 es
+precision highp float;
+uniform vec2 canto;    // onde este bloco começa na imagem inteira (PNG grande)
+uniform float altura;  // altura da área de desenho
+uniform float celula;  // tamanho do grão, em pixels
+uniform float forca;   // o sinal diz se esta passada clareia ou escurece
+out vec4 saida;
+
+float sorte(vec2 ponto) {
+  uvec2 n = uvec2(ivec2(ponto) + 32768);
+  uint h = n.x * 1597334677u ^ n.y * 3812015801u;
+  h = (h ^ (h >> 16)) * 2246822519u;
+  return float(h >> 8) / 16777216.0;
+}
+
+// ruído macio: passa suavemente de um sorteio para o vizinho
+float macio(vec2 p) {
+  vec2 i = floor(p), f = smoothstep(0.0, 1.0, fract(p));
+  return mix(mix(sorte(i), sorte(i + vec2(1, 0)), f.x), mix(sorte(i + vec2(0, 1)), sorte(i + 1.0), f.x), f.y);
+}
+
+void main() {
+  vec2 p = (canto + vec2(gl_FragCoord.x, altura - gl_FragCoord.y)) / celula;
+  // grãos finos com uma irregularidade um pouco maior por baixo
+  float ruido = (sorte(floor(p)) - 0.5) * 1.5 + (macio(p * 0.5 + 41.0) - 0.5) * 0.9;
+  saida = vec4(vec3(max(ruido * forca, 0.0)), 1.0);
+}`;

@@ -24,6 +24,10 @@ function criarRenderizador(tela) {
   const areaDaReducao = gl.getUniformLocation(reducao, 'area');
   const ganhoDaReducao = gl.getUniformLocation(reducao, 'ganho');
 
+  const grao = ligar(SHADER_TELA_VERTICE, SHADER_GRAO);       // granulado por cima de tudo
+  const graoEm = {};
+  for (const nome of ['canto', 'altura', 'celula', 'forca']) graoEm[nome] = gl.getUniformLocation(grao, nome);
+
   const tiraDeCaracteres = gl.createTexture();
   let tintaDosNumeros;
   let compensacao = 1;
@@ -139,7 +143,7 @@ function criarRenderizador(tela) {
   // Desenha um quadro da animação
   // `direto` pula a redução: usado para salvar o PNG. Ele é desenhado em blocos:
   // `png` diz quantas vezes ampliar e qual bloco (canto superior esquerdo) cabe na tela
-  function desenhar({ progresso, camera, brilho, usarCor, animacao, tom, fundoColorido, semNumeros = false, pixels = false, movimento, revelar = 0, mouse, alcanceMouse, forcaMouse, musica, margem = false, direto = false, png = { ampliar: 1, x: 0, y: 0 }, tempo = performance.now() / 1000 % 3600 }) {
+  function desenhar({ progresso, camera, brilho, granulado = 0, usarCor, animacao, tom, fundoColorido, semNumeros = false, pixels = false, movimento, revelar = 0, mouse, alcanceMouse, forcaMouse, musica, margem = false, direto = false, png = { ampliar: 1, x: 0, y: 0 }, tempo = performance.now() / 1000 % 3600 }) {
     const { largura, altura, total } = particulas;
     const colunas = largura / CELULA;
     const efeito = direto ? 0 : movimento; // o PNG salvo fica parado
@@ -195,6 +199,29 @@ function criarRenderizador(tela) {
     gl.uniform1f(uniforme.forcaSom, musica?.intensidade ?? 0);
     gl.drawArrays(gl.POINTS, 0, total);
     if (!direto) reduzirParaTela(w, celula * zoom, fundoColorido, pixels);
+    // o grão acompanha o tamanho da imagem inteira, para a tela e os arquivos parecerem iguais
+    if (granulado > 0) granular(granulado, direto ? Math.max(w, h) : Math.max(tela.width, tela.height), direto ? png : { x: 0, y: 0 });
+  }
+
+  // Soma o ruído à imagem pronta: uma passada clareia, a outra escurece
+  function granular(quanto, maiorLado, canto) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, tela.width, tela.height);
+    gl.useProgram(grao);
+    gl.bindVertexArray(listaVazia);
+    gl.uniform2f(graoEm.canto, canto.x, canto.y);
+    gl.uniform1f(graoEm.altura, tela.height);
+    gl.uniform1f(graoEm.celula, Math.max(maiorLado / 900, 1));
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    for (const [equacao, sinal] of [[gl.FUNC_ADD, 1], [gl.FUNC_REVERSE_SUBTRACT, -1]]) {
+      gl.blendEquation(equacao);
+      gl.uniform1f(graoEm.forca, sinal * quanto * 0.22);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    // volta à mistura usada pelos números
+    gl.blendEquation(gl.FUNC_ADD);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   }
 
   function reduzirParaTela(larguraGrande, numeroNaImagem, fundoColorido, pixels) {

@@ -114,7 +114,7 @@ function trabalhadorDeVideo() {
 // dois, e funciona até abrindo o index.html com dois cliques (sem servidor).
 function criarTrabalhador() {
   const codigo = [
-    ...Object.entries({ SHADER_VERTICE, SHADER_PIXEL, SHADER_TELA_VERTICE, SHADER_TELA_PIXEL, MOVIMENTOS, CELULA, MARGEM_DA_ONDA, SEM_ANEIS })
+    ...Object.entries({ SHADER_VERTICE, SHADER_PIXEL, SHADER_TELA_VERTICE, SHADER_TELA_PIXEL, SHADER_GRAO, MOVIMENTOS, CELULA, MARGEM_DA_ONDA, SEM_ANEIS })
       .map(([nome, valor]) => `const ${nome} = ${JSON.stringify(valor)};`),
     `const SEM_BARRAS = new Float32Array(${SEM_BARRAS.length});`,
     criarRenderizador, criarMp4, `(${trabalhadorDeVideo})();`,

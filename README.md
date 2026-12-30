@@ -19,6 +19,7 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 | Detalhe | Quantidade de números por linha, até 720 (480 em telas de toque) |
 | Brilho | Clareia o retrato, principalmente as sombras |
 | Contraste | Separa mais (ou menos) as luzes das sombras |
+| Granulado | Grão fino de filme por cima da imagem pronta, como nos editores de foto |
 | Nitidez | Realça contornos da foto, como olhos e boca |
 | Desenhar com | Números, 0 e 1, letras, símbolos, ASCII (o caractere segue o brilho) ou o seu próprio texto |
 | Mensagem escondida | Frase escrita dentro do retrato; **Revelar** aproxima e a destaca. O botão **⌖** escolhe o local com um clique |

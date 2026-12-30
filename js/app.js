@@ -155,6 +155,7 @@ const comMargemDoSom = () => temAudio() && !exportando;
 // Como o retrato está configurado: vale para a tela e para o vídeo
 const aparencia = () => ({
   brilho: Number($('brilho').value),
+  granulado: Number($('granulado').value) / 100,
   usarCor: !!estilo.coresDaFoto,
   tom: estilo.tom,
   animacao: $('animacao').selectedIndex,
@@ -346,6 +347,7 @@ function mostrarValores() {
   $('valor-colunas').textContent = $('colunas').value;
   $('valor-contraste').textContent = `${$('contraste').value}%`;
   $('valor-nitidez').textContent = `${$('nitidez').value}%`;
+  $('valor-granulado').textContent = `${$('granulado').value}%`;
   $('valor-brilho').textContent = Number($('brilho').value).toFixed(1);
   $('valor-alcance').textContent = `${$('alcance').value}%`;
   $('valor-intensidade').textContent = Number($('intensidade').value).toFixed(1);
@@ -416,10 +418,10 @@ for (const id of ['contraste', 'nitidez']) {
     requestAnimationFrame(() => { coresPendentes = false; atualizarCores(); });
   });
 }
-for (const id of ['brilho', 'alcance', 'forca', 'intensidade']) $(id).addEventListener('input', mostrarValores);
+for (const id of ['brilho', 'granulado', 'alcance', 'forca', 'intensidade']) $(id).addEventListener('input', mostrarValores);
 $('repetir').addEventListener('click', repetir);
 $('reagir').addEventListener('change', alternarMouse);
-for (const id of ['brilho', 'alcance', 'forca', 'fundo', 'sem-numeros', 'movimento']) $(id).addEventListener('input', () => { mudou = true; });
+for (const id of ['brilho', 'granulado', 'alcance', 'forca', 'fundo', 'sem-numeros', 'movimento']) $(id).addEventListener('input', () => { mudou = true; });
 addEventListener('resize', ajustarTela);
 for (const botao of document.querySelectorAll('input[name="qualidade"]')) botao.addEventListener('change', mostrarTamanho);
 

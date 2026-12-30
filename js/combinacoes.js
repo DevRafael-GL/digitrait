@@ -3,7 +3,7 @@
 
 // Todo tema parte destes ajustes, para dar o mesmo resultado não importa o que foi mexido antes.
 // Se um tema precisar de outro valor, é só escrever na linha dele.
-const AJUSTES_PADRAO = { detalhe: 300, brilho: 1.2, contraste: 0, nitidez: 0, fundo: false };
+const AJUSTES_PADRAO = { detalhe: 300, brilho: 1.2, contraste: 0, nitidez: 0, granulado: 0, fundo: false };
 
 const COMBINACOES = [
   { nome: 'Clássico', estilo: 'foto',     caracteres: 'Números', entrada: 'Redemoinho', movimento: 'Nenhum' },
@@ -16,7 +16,7 @@ const COMBINACOES = [
 
 // Muda os próprios controles, para o painel mostrar o que foi escolhido
 function usarCombinacao(combinacao) {
-  const { estilo, caracteres, entrada, movimento, detalhe, brilho, contraste, nitidez, fundo } = { ...AJUSTES_PADRAO, ...combinacao };
+  const { estilo, caracteres, entrada, movimento, detalhe, brilho, contraste, nitidez, granulado, fundo } = { ...AJUSTES_PADRAO, ...combinacao };
   const escolher = (id, valor, evento) => {
     $(id).value = valor;
     $(id).dispatchEvent(new Event(evento));
@@ -28,6 +28,7 @@ function usarCombinacao(combinacao) {
   $('sem-numeros').checked = false;
   $('fundo').dispatchEvent(new Event('input'));
   escolher('brilho', brilho, 'input');
+  escolher('granulado', granulado, 'input');
   if (Number($('contraste').value) !== contraste) escolher('contraste', contraste, 'input');
   if (Number($('nitidez').value) !== nitidez) escolher('nitidez', nitidez, 'input');
   // mudar o detalhe recria todos os números: só quando for preciso
@@ -49,6 +50,7 @@ function temaEmUso(combinacao) {
     && Number($('brilho').value) === t.brilho
     && Number($('contraste').value) === t.contraste
     && Number($('nitidez').value) === t.nitidez
+    && Number($('granulado').value) === t.granulado
     && $('fundo').checked === t.fundo;
 }
 

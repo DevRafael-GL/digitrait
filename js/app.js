@@ -124,8 +124,17 @@ function ajustarTela() {
   mudou = true;
 }
 
+// com música, o retrato fica um pouco menor para as bordas não serem cortadas na batida
+const comMargemDoSom = () => temAudio() && !exportando;
+
 function desenhar(progresso, vista, direto = false, tempo, png) {
+  const intensidade = Number($('intensidade').value);
   renderizador.desenhar({
+    // o PNG e o GIF não têm som
+    musica: direto || exportando ? null : {
+      niveis: som.map(nivel => nivel * intensidade),
+    },
+    margem: !direto && comMargemDoSom(),
     direto,
     png,
     tempo,
@@ -148,7 +157,7 @@ function desenhar(progresso, vista, direto = false, tempo, png) {
 // Converte um ponto da janela em um ponto do retrato, considerando a câmera
 function noRetrato({ clientX, clientY }, vista) {
   const r = tela.getBoundingClientRect();
-  const zoom = vista.zoom * (MOVIMENTOS[$('movimento').selectedIndex].encolhe ? MARGEM_DA_ONDA : 1);
+  const zoom = vista.zoom * (MOVIMENTOS[$('movimento').selectedIndex].encolhe || comMargemDoSom() ? MARGEM_DA_ONDA : 1);
   return {
     x: vista.x + ((clientX - r.left) / r.width - 0.5) * retrato.largura / zoom,
     y: vista.y + ((clientY - r.top) / r.height - 0.5) * retrato.altura / zoom,
@@ -181,6 +190,7 @@ function quadro(agora) {
       movendo = true;
     }
     if (moverMouse()) movendo = true;
+    if (atualizarSom()) movendo = true;
     const falta = Number(revelada) - revelacao;
     if (falta) {
       revelacao = Math.abs(falta) > 0.01 ? revelacao + falta * 0.05 : Number(revelada);
@@ -287,6 +297,7 @@ function mostrarValores() {
   $('valor-nitidez').textContent = `${$('nitidez').value}%`;
   $('valor-brilho').textContent = Number($('brilho').value).toFixed(1);
   $('valor-alcance').textContent = `${$('alcance').value}%`;
+  $('valor-intensidade').textContent = Number($('intensidade').value).toFixed(1);
   $('valor-forca').textContent = Number($('forca').value).toFixed(1);
   $('valor-mensagem').textContent = `${$('mensagem').value.length}/200`;
 }
@@ -345,7 +356,7 @@ $('revelar').addEventListener('click', () => {
 $('arquivo').addEventListener('change', e => carregarFoto(e.target.files[0]));
 $('colunas').addEventListener('input', () => { mostrarValores(); if (foto) montar(); });
 for (const id of ['contraste', 'nitidez']) $(id).addEventListener('input', () => { mostrarValores(); if (foto) atualizarCores(); });
-for (const id of ['brilho', 'alcance', 'forca']) $(id).addEventListener('input', mostrarValores);
+for (const id of ['brilho', 'alcance', 'forca', 'intensidade']) $(id).addEventListener('input', mostrarValores);
 $('repetir').addEventListener('click', repetir);
 $('reagir').addEventListener('change', alternarMouse);
 // esconder os números só faz sentido com o fundo colorido
@@ -362,8 +373,28 @@ addEventListener('dragleave', e => { if (!e.relatedTarget) palco.classList.remov
 addEventListener('drop', e => {
   e.preventDefault();
   palco.classList.remove('arrastando');
-  carregarFoto(e.dataTransfer.files[0]);
+  const arquivo = e.dataTransfer.files[0];
+  if (/^(audio|video)\//.test(arquivo?.type)) escolherAudio(arquivo); // de um vídeo, só o som é usado
+  else carregarFoto(arquivo);
 });
+
+// ---------- Música ----------
+function escolherAudio(arquivo) {
+  if (!arquivo || exportando || gravando) return;
+  carregarAudio(arquivo);
+  $('opcoes-audio').hidden = false;
+  mudou = true;
+}
+
+$('arquivo-audio').addEventListener('change', e => {
+  escolherAudio(e.target.files[0]);
+  e.target.value = ''; // permite escolher o mesmo arquivo de novo
+});
+$('tocar').addEventListener('click', () => (musica.paused ? tocar() : musica.pause()));
+for (const evento of ['play', 'pause']) {
+  musica.addEventListener(evento, () => { $('tocar').textContent = musica.paused ? 'Tocar música' : 'Pausar música'; });
+}
+musica.addEventListener('error', () => aviso('Não consegui tocar esse arquivo. Tente um MP3 ou MP4.'));
 
 // ---------- Zoom e arraste ----------
 const ZOOM_MAXIMO = 12;

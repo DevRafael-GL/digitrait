@@ -12,7 +12,7 @@ function criarRenderizador(tela) {
   gl.useProgram(programa);
 
   const uniforme = {};
-  for (const nome of ['progresso', 'brilho', 'usarCor', 'animacao', 'tom', 'fundo', 'semNumeros', 'tempo', 'movimento', 'revelar', 'tamanhoPonto', 'tamanho', 'centro', 'escala', 'mouse', 'raioMouse']) {
+  for (const nome of ['progresso', 'brilho', 'usarCor', 'animacao', 'tom', 'fundo', 'semNumeros', 'tempo', 'movimento', 'revelar', 'tamanhoPonto', 'tamanho', 'centro', 'escala', 'mouse', 'raioMouse', 'som']) {
     uniforme[nome] = gl.getUniformLocation(programa, nome);
   }
 
@@ -135,11 +135,11 @@ function criarRenderizador(tela) {
   // Desenha um quadro da animação
   // `direto` pula a redução: usado para salvar o PNG. Ele é desenhado em blocos:
   // `png` diz quantas vezes ampliar e qual bloco (canto superior esquerdo) cabe na tela
-  function desenhar({ progresso, camera, brilho, usarCor, animacao, tom, fundoColorido, semNumeros = false, movimento, revelar = 0, mouse, alcanceMouse, forcaMouse, direto = false, png = { ampliar: 1, x: 0, y: 0 }, tempo = performance.now() / 1000 % 3600 }) {
+  function desenhar({ progresso, camera, brilho, usarCor, animacao, tom, fundoColorido, semNumeros = false, movimento, revelar = 0, mouse, alcanceMouse, forcaMouse, musica, margem = false, direto = false, png = { ampliar: 1, x: 0, y: 0 }, tempo = performance.now() / 1000 % 3600 }) {
     const { largura, altura, total } = particulas;
     const colunas = largura / CELULA;
     const efeito = direto ? 0 : movimento; // o PNG salvo fica parado
-    const zoom = camera.zoom * (MOVIMENTOS[efeito].encolhe ? MARGEM_DA_ONDA : 1);
+    const zoom = camera.zoom * (MOVIMENTOS[efeito].encolhe || margem ? MARGEM_DA_ONDA : 1);
     // na imagem grande, cada número ocupa uma quantidade inteira de pixels
     const maximo = gl.getParameter(gl.MAX_TEXTURE_SIZE);
     const celula = direto ? CELULA * png.ampliar : Math.min(
@@ -176,6 +176,8 @@ function criarRenderizador(tela) {
     gl.uniform2f(uniforme.escala, 2 * zoom / largura, -2 * zoom / altura);
     gl.uniform3f(uniforme.mouse, mouse?.x ?? 0, mouse?.y ?? 0, mouse && !direto ? mouse.forca * forcaMouse : 0);
     gl.uniform1f(uniforme.raioMouse, alcanceMouse * largura / camera.zoom); // mesmo tamanho na tela, com ou sem zoom
+    // sem música (null), tudo zerado, e parado o retrato não se mexe
+    gl.uniform3fv(uniforme.som, musica?.niveis ?? [0, 0, 0]);
     gl.drawArrays(gl.POINTS, 0, total);
     if (!direto) reduzirParaTela(w, celula * zoom, fundoColorido);
   }

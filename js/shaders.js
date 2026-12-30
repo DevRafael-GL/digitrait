@@ -19,6 +19,7 @@ uniform int movimento;  // movimento contínuo (ordem da lista em animacoes.js)
 uniform vec2 tamanho, centro, escala;
 uniform vec3 mouse;       // x, y no retrato; z = força, de 0 a 1
 uniform float raioMouse;  // alcance do cursor
+uniform vec3 som;         // grave, médio e agudo da música, de 0 a 1 (ou mais)
 out vec3 vCor;
 flat out float vDigito;
 out float vChegada;  // 0 voando, 1 no lugar
@@ -158,6 +159,12 @@ void main() {
     luzExtra = 0.35 * crista;
   }
 
+  // música: o grave faz pulsar, o médio ondula e o agudo acende alguns números
+  pos += (pos - meio) * som.x * 0.045 * suave;
+  pos.y += sin(rel.x * 18.0 - tempo * 6.0) * som.y * 0.012 * tamanho.y * suave;
+  float sorteado = step(0.9, fract(acaso.z + floor(tempo * 12.0) * 0.37));
+  luzExtra += (som.x * 0.2 + sorteado * som.z * 1.8) * suave;
+
   // o cursor empurra os números próximos para longe; quando sai, eles voltam
   vec2 afastamento = pos - mouse.xy;
   float distancia = length(afastamento);
@@ -185,6 +192,10 @@ void main() {
   // a mensagem revelada continua em letras, senão viraria um bloco branco
   vSolido = semNumeros * (1.0 - destaque * step(0.001, revelar));
   vDigito = digito;
+  // quando o pulso afasta os quadradinhos, cada um cresce junto para não abrir frestas
+  gl_PointSize *= 1.0 + som.x * 0.05;
+  // sem números, uma sobra cobre as linhas que o movimento deixaria entre eles
+  if (vSolido > 0.5) gl_PointSize *= 1.18;
   // ao revelar, a mensagem fica branca e o resto do retrato escurece
   vCor = mix(vCor, mix(vCor * 0.18, vec3(1.0), destaque), revelar * suave);
 }`;

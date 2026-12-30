@@ -90,6 +90,14 @@
         <label for="movimento">Movimento</label>
         <select id="movimento"></select>
       </div>
+      <div class="controle">
+        <label for="qualidade-video">Qualidade do vídeo</label>
+        <select id="qualidade-video">
+          <option value="padrao" selected>Padrão: 1080 px, até 90 MB por minuto</option>
+          <option value="alta">Alta: 1440 px, até 220 MB por minuto</option>
+          <option value="maxima">Máxima: 2160 px, até 450 MB por minuto</option>
+        </select>
+      </div>
       <button class="botao" id="repetir" disabled>Repetir animação</button>
       <label class="opcao" id="opcao-mouse"><input type="checkbox" id="reagir"> Reagir ao mouse</label>
       <div class="grupo" id="opcoes-mouse" hidden>

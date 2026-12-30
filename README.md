@@ -39,7 +39,7 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 | Copiar texto | Retrato em ASCII para colar num chat (largura para celular, Discord ou grande) |
 | Baixar PNG | Imagem parada, na qualidade escolhida |
 | Baixar GIF | Gera um GIF da animação desde o início, com 4 s de movimento depois de formado; com a música tocando, o retrato reage a ela, sem som (400 px de largura; imagens deitadas saem mais largas, até 960 px) |
-| Baixar vídeo | Gera um MP4 (1080 px no lado menor) em segundo plano, com barra de progresso, sem travar o uso. Com a música tocando, ela vai junto (15 s, 30 s, 1 min ou o trecho inteiro). Em navegadores sem esse recurso, grava a animação da tela |
+| Baixar vídeo | Gera um MP4 (1080, 1440 ou 2160 px no lado menor, conforme a **Qualidade do vídeo**) em segundo plano, com barra de progresso, sem travar o uso. Com a música tocando, ela vai junto (15 s, 30 s, 1 min ou o trecho inteiro). Em navegadores sem esse recurso, grava a animação da tela |
 
 ## Como funciona
 

@@ -3,15 +3,20 @@
 // Onde o navegador não der conta, vale a gravação da tela (salvarVideo, em exportar.js).
 
 const QUADROS_POR_SEGUNDO = 30;
-const LADO_DO_VIDEO = 1080, LADO_MAIOR_DO_VIDEO = 1920;
-const BITRATE_DO_VIDEO = 12e6;
+// `lado` é o menor lado do vídeo e `maior` o teto do outro. O ganho vem da resolução: a
+// 1080 px cada número tem poucos pixels e vira um borrão. O codec diz o tamanho que aceita.
+const QUALIDADES_DO_VIDEO = {
+  padrao: { lado: 1080, maior: 1920, bitrate: 12e6, codec: 'avc1.640028' },
+  alta:   { lado: 1440, maior: 2560, bitrate: 30e6, codec: 'avc1.640033' },
+  maxima: { lado: 2160, maior: 3840, bitrate: 60e6, codec: 'avc1.640033' },
+};
 const FORMATO_DO_SOM = { codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 };
 
 let trabalho = null;        // o vídeo sendo gerado agora (um por vez)
 let usarGravacao = false;   // o segundo plano falhou: o próximo pedido grava a tela
 
-const formatoDaImagem = (largura, altura) => ({
-  codec: 'avc1.640028', width: largura, height: altura, bitrate: BITRATE_DO_VIDEO,
+const formatoDaImagem = (largura, altura, { codec, bitrate }) => ({
+  codec, width: largura, height: altura, bitrate,
   framerate: QUADROS_POR_SEGUNDO, latencyMode: 'quality', avc: { format: 'avc' },
 });
 
@@ -121,10 +126,10 @@ function criarTrabalhador() {
 }
 
 // ---------- Na página ----------
-// Tamanho do vídeo: o lado menor com 1080, sem o maior passar de 1920 (sempre pares)
-function tamanhoDoVideo() {
+// Tamanho do vídeo: o lado menor como a qualidade pede, sem o maior passar do teto (sempre pares)
+function tamanhoDoVideo({ lado: menor, maior }) {
   const { largura, altura } = retrato;
-  const escala = Math.min(LADO_DO_VIDEO / Math.min(largura, altura), LADO_MAIOR_DO_VIDEO / Math.max(largura, altura));
+  const escala = Math.min(menor / Math.min(largura, altura), maior / Math.max(largura, altura));
   const par = lado => Math.round(lado * escala / 2) * 2;
   return [par(largura), par(altura)];
 }
@@ -156,10 +161,12 @@ function anotarPedido() {
     quadros.push({ ...base, progresso: Math.min(ms / DURACAO, 1), tempo: ms / 1000, camera: { ...camera }, revelar });
   }
 
-  const [largura, altura] = tamanhoDoVideo();
+  const qualidade = QUALIDADES_DO_VIDEO[$('qualidade-video').value];
+  const [largura, altura] = tamanhoDoVideo(qualidade);
   return {
     quadros,
-    formato: formatoDaImagem(largura, altura),
+    formato: formatoDaImagem(largura, altura, qualidade),
+    acimaDoPadrao: qualidade !== QUALIDADES_DO_VIDEO.padrao,
     particulas: { largura: retrato.largura, altura: retrato.altura, total: retrato.total, atributos: structuredClone(retrato.atributos) },
     tira: [...argumentosDaTira],
     musica: comSom ? {
@@ -202,6 +209,9 @@ async function gerarVideo() {
     mostrarAndamento('Preparando o vídeo...');
     const suportado = await daConta(pedido);
     if (cancelado()) return;
+    if (!suportado && pedido.acimaDoPadrao && !usarGravacao) {
+      return terminarTrabalho('Este navegador não gera o vídeo nessa qualidade. Escolha a Padrão.');
+    }
     if (!suportado) {
       usarGravacao = false;
       terminarTrabalho('');

@@ -34,7 +34,7 @@ async function copiar(texto) {
     // caminho antigo, para navegadores que negam o de cima
     const caixa = document.createElement('textarea');
     caixa.value = texto;
-    document.body.append(caixa);
+    (document.querySelector('dialog[open]') ?? document.body).append(caixa); // fora da janela aberta não dá para selecionar
     caixa.select();
     const copiou = document.execCommand('copy');
     caixa.remove();

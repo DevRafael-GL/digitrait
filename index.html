@@ -90,14 +90,6 @@
         <label for="movimento">Movimento</label>
         <select id="movimento"></select>
       </div>
-      <div class="controle">
-        <label for="qualidade-video">Qualidade do vídeo</label>
-        <select id="qualidade-video">
-          <option value="padrao" selected>Padrão: 1080 px, até 90 MB por minuto</option>
-          <option value="alta">Alta: 1440 px, até 220 MB por minuto</option>
-          <option value="maxima">Máxima: 2160 px, até 450 MB por minuto</option>
-        </select>
-      </div>
       <button class="botao" id="repetir" disabled>Repetir animação</button>
       <label class="opcao" id="opcao-mouse"><input type="checkbox" id="reagir"> Reagir ao mouse</label>
       <div class="grupo" id="opcoes-mouse" hidden>
@@ -150,15 +142,6 @@
           <label for="intensidade">Intensidade <output id="valor-intensidade"></output></label>
           <input type="range" id="intensidade" min="0.2" max="2" step="0.1" value="1">
         </div>
-        <div class="controle">
-          <label for="duracao-video">Duração do vídeo</label>
-          <select id="duracao-video">
-            <option value="15" selected>15 segundos</option>
-            <option value="30">30 segundos</option>
-            <option value="60">1 minuto</option>
-            <option value="trecho">O trecho inteiro</option>
-          </select>
-        </div>
       </div>
     </section>
 
@@ -173,38 +156,78 @@
     </section>
 
     <div class="salvar">
-      <details name="salvar">
-        <summary class="botao principal">Baixar imagem</summary>
-        <fieldset class="qualidade">
-          <legend>Qualidade</legend>
-          <label><input type="radio" name="qualidade" value="1" checked><span>Padrão</span></label>
-          <label><input type="radio" name="qualidade" value="2"><span>Média</span></label>
-          <label><input type="radio" name="qualidade" value="3"><span>Alta</span></label>
-          <p id="dica-qualidade">Escolha uma foto primeiro.</p>
-        </fieldset>
-        <button class="botao" id="salvar" disabled>Baixar PNG</button>
-      </details>
-      <div class="dupla">
-        <button class="botao" id="video" disabled>Baixar vídeo</button>
-        <button class="botao" id="gif" disabled>Baixar GIF</button>
-      </div>
+      <button type="button" class="botao principal" id="abrir-baixar" aria-haspopup="dialog" disabled>Baixar</button>
       <div class="andamento" id="video-andamento" hidden>
         <span id="video-etapa" role="status"></span>
         <progress id="video-progresso" max="1" aria-labelledby="video-etapa"></progress>
         <button class="botao" id="video-cancelar">Cancelar vídeo</button>
       </div>
-      <details name="salvar">
-        <summary class="botao">Copiar texto</summary>
-        <label class="tamanho">Largura
-          <select id="largura-texto">
-            <option value="32">Celular</option>
-            <option value="48" selected>Discord</option>
-            <option value="100">Grande</option>
-          </select>
-        </label>
-        <button class="botao" id="copiar" disabled>Copiar</button>
-      </details>
     </div>
+
+    <dialog id="janela-baixar" aria-labelledby="titulo-baixar">
+      <div class="janela">
+        <div class="titulo">
+          <h2 id="titulo-baixar">Baixar</h2>
+          <button type="button" id="fechar-baixar" aria-label="Fechar">✕</button>
+        </div>
+        <fieldset class="qualidade formatos">
+          <legend class="oculto">Formato</legend>
+          <label><input type="radio" name="formato" value="imagem" checked><span>Imagem</span></label>
+          <label><input type="radio" name="formato" value="video"><span>Vídeo</span></label>
+          <label><input type="radio" name="formato" value="gif"><span>GIF</span></label>
+          <label><input type="radio" name="formato" value="texto"><span>Texto</span></label>
+        </fieldset>
+
+        <div class="formato" data-formato="imagem">
+          <fieldset class="qualidade">
+            <legend>Qualidade</legend>
+            <label><input type="radio" name="qualidade" value="1" checked><span>Padrão</span></label>
+            <label><input type="radio" name="qualidade" value="2"><span>Média</span></label>
+            <label><input type="radio" name="qualidade" value="3"><span>Alta</span></label>
+            <p id="dica-qualidade">Escolha uma foto primeiro.</p>
+          </fieldset>
+          <button class="botao principal" id="salvar" disabled>Baixar PNG</button>
+        </div>
+
+        <div class="formato" data-formato="video" hidden>
+          <div class="controle">
+            <label for="qualidade-video">Qualidade</label>
+            <select id="qualidade-video">
+              <option value="padrao" selected>Padrão (1080 px)</option>
+              <option value="alta">Alta (1440 px)</option>
+              <option value="maxima">Máxima (2160 px)</option>
+            </select>
+          </div>
+          <div class="controle" id="opcao-duracao">
+            <label for="duracao-video">Duração</label>
+            <select id="duracao-video">
+              <option value="15" selected>15 segundos</option>
+              <option value="30">30 segundos</option>
+              <option value="60">1 minuto</option>
+              <option value="trecho">O trecho inteiro</option>
+            </select>
+          </div>
+          <p class="nota" id="resumo-video"></p>
+          <button class="botao principal" id="video" disabled>Baixar vídeo</button>
+        </div>
+
+        <div class="formato" data-formato="gif" hidden>
+          <p class="nota">A animação desde o início, sem som.</p>
+          <button class="botao principal" id="gif" disabled>Baixar GIF</button>
+        </div>
+
+        <div class="formato" data-formato="texto" hidden>
+          <label class="tamanho">Largura
+            <select id="largura-texto">
+              <option value="32">Celular</option>
+              <option value="48" selected>Discord</option>
+              <option value="100">Grande</option>
+            </select>
+          </label>
+          <button class="botao principal" id="copiar" disabled>Copiar texto</button>
+        </div>
+      </div>
+    </dialog>
 
     <footer>
       <p id="total"></p>
@@ -244,5 +267,6 @@
   <script src="js/video.js"></script>
   <script src="js/texto.js"></script>
   <script src="js/telacheia.js"></script>
+  <script src="js/baixar.js"></script>
 </body>
 </html>

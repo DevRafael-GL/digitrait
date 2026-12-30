@@ -134,15 +134,20 @@ function tamanhoDoVideo({ lado: menor, maior }) {
   return [par(largura), par(altura)];
 }
 
-// Tudo que o vídeo usa é copiado no clique: daí em diante, mexer na página não o altera
-function anotarPedido() {
+// Quanto o vídeo vai durar, em ms (a janela Baixar também mostra)
+function tempoDoVideo() {
   const comSom = temAudio() && !musica.paused;
   const escolhida = $('duracao-video').value;
   const semSom = DURACAO + TEMPO_FINAL;
   const revelacaoNoFim = blocoDaMensagem ? TEMPO_DA_REVELACAO : 0;
   const segundos = escolhida === 'trecho' ? duracaoDoTrecho() : Number(escolhida);
   const antesDoFim = comSom ? Math.max(segundos * 1000 - revelacaoNoFim, semSom) : semSom;
-  const duracao = antesDoFim + revelacaoNoFim;
+  return { comSom, antesDoFim, duracao: antesDoFim + revelacaoNoFim };
+}
+
+// Tudo que o vídeo usa é copiado no clique: daí em diante, mexer na página não o altera
+function anotarPedido() {
+  const { comSom, antesDoFim, duracao } = tempoDoVideo();
 
   // a câmera e a revelação andam como na tela, que dá dois passos para cada quadro do vídeo
   const camera = visaoGeral();

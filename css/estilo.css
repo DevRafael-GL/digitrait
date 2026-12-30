@@ -173,9 +173,6 @@ textarea { resize: none; cursor: text; }
 
 /* ---------- Salvar, sempre no rodapé ---------- */
 .salvar { display: grid; gap: 8px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--borda); }
-.salvar summary { list-style: none; }
-.salvar summary::-webkit-details-marker { display: none; }
-.salvar details[open] > :not(summary) { margin-top: 8px; }
 .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .dupla .botao { padding: 8px 4px; font-size: 13px; }
 .tamanho { display: flex; align-items: center; gap: 8px; }
@@ -189,9 +186,7 @@ footer { margin-top: 0; }
 input[type="range"] { margin: 0; }
 
 /* Salvar imagem e Copiar texto abrem opções: seta, e apagados quando não dá para usar */
-.salvar summary::after { content: ' ▾'; }
-.salvar details[open] > summary::after { content: ' ▴'; }
-.salvar details:has(button:disabled) > summary { opacity: .4; cursor: default; pointer-events: none; }
+
 
 /* com uma foto aberta, a apresentação sai para sobrar espaço */
 body:has(.com-foto) header p { display: none; }
@@ -227,6 +222,22 @@ body:has(.com-foto) header p { display: none; }
 
 /* explicação curta abaixo de um controle */
 .nota { margin: 0; font-size: 0.8rem; opacity: 0.65; overflow-wrap: anywhere; }
+
+/* ---------- Sem foto: só o que serve para escolher uma ---------- */
+body:not(:has(.com-foto)) .painel > :is(.abas, .aba, .salvar) { display: none; }
+
+/* ---------- Janela Baixar ---------- */
+dialog { width: min(360px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--borda); border-radius: 12px; background: var(--fundo); color: var(--texto); }
+dialog::backdrop { background: #000a; }
+.janela, .formato { display: flex; flex-direction: column; gap: 12px; }
+.janela { padding: 16px; }
+.formato[hidden] { display: none; }
+.titulo { display: flex; justify-content: space-between; align-items: center; }
+.titulo h2 { margin: 0; font-size: 17px; }
+.titulo button { width: 32px; height: 32px; border: 0; background: none; color: var(--suave); font-size: 16px; cursor: pointer; }
+.formatos { grid-template-columns: repeat(4, 1fr); }
+/* no celular a janela sobe de baixo, ao alcance do polegar */
+@media (max-width: 720px) { dialog { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 16px 16px 0 0; } }
 
 /* vídeo sendo gerado em segundo plano */
 .andamento { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }

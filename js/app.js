@@ -53,7 +53,7 @@ async function carregarFoto(arquivo) {
   palco.classList.add('com-foto');
   lugarDaMensagem = null; // o local escolhido valia para a foto anterior
   pararDeEscolher();
-  for (const id of ['repetir', 'salvar', 'gif', 'video', 'copiar']) $(id).disabled = false;
+  for (const id of ['repetir', 'abrir-baixar', 'salvar', 'gif', 'video', 'copiar']) $(id).disabled = false;
   if (trabalho) $('video').disabled = true; // um vídeo por vez (video.js)
   avisarUso();
   zerarEnquadramento(); // o da foto anterior não serve para esta

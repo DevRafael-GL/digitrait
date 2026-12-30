@@ -36,6 +36,7 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 | Rolar sobre o retrato | Aproxima e afasta na direção do cursor |
 | Arrastar | Move o retrato ampliado |
 | Clicar no retrato | Aproxima a câmera; outro clique volta |
+| Baixar | Um só botão: escolha Imagem, Vídeo, GIF ou Texto e aparecem as opções do formato |
 | Qualidade da imagem | Tamanho do PNG: padrão, média ou alta |
 | Copiar texto | Retrato em ASCII para colar num chat (largura para celular, Discord ou grande) |
 | Baixar PNG | Imagem parada, na qualidade escolhida |
@@ -69,6 +70,7 @@ foto → amostragem → partículas → placa de vídeo
     ├── mensagem.js     a mensagem escondida no retrato
     ├── abas.js         as abas do painel
     ├── telacheia.js    retrato em tela cheia
+    ├── baixar.js       a janela Baixar, com as opções de cada formato
     ├── menu.js         o que aparece no menu em cada situação
     ├── video.js        gera o vídeo num Web Worker
     ├── mp4.js          monta o arquivo MP4

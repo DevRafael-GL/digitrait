@@ -2,6 +2,7 @@
 // Usa o que o app.js define: tela, retrato, desenhar, visaoGeral etc.
 
 const TEMPO_FINAL = 1500;  // quanto o retrato formado aparece no fim, em ms
+const TEMPO_COM_MOVIMENTO = 4000; // no GIF, quando há o que ver depois de formado
 // Tamanho do GIF: imagens deitadas ganham largura, para não saírem baixinhas
 const GIF_PONTOS = 200000;  // total aproximado de pixels (400 × 500)
 const GIF_LARGURA_MINIMA = 400, GIF_LARGURA_MAXIMA = 960;
@@ -93,7 +94,9 @@ async function salvarGif() {
 
   const paleta = criarPaleta([0.4, 0.7, 1].map(f => quadroEm(DURACAO * f)));
   const gif = criarGif(largura, altura, paleta, GIF_ATRASO);
-  const total = Math.ceil((DURACAO + TEMPO_FINAL) / (GIF_ATRASO * 10));
+  // parado, não adianta alongar: seriam quadros repetidos pesando no arquivo
+  const final = $('movimento').selectedIndex > 0 ? TEMPO_COM_MOVIMENTO : TEMPO_FINAL;
+  const total = Math.ceil((DURACAO + final) / (GIF_ATRASO * 10));
   for (let i = 0; i < total; i++) {
     gif.adicionar(quadroEm(i * GIF_ATRASO * 10));
     aviso(`Gerando GIF: ${Math.round((i + 1) / total * 100)}%`);

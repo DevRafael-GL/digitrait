@@ -38,7 +38,7 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 | Qualidade da imagem | Tamanho do PNG: padrão, média ou alta |
 | Copiar texto | Retrato em ASCII para colar num chat (largura para celular, Discord ou grande) |
 | Baixar PNG | Imagem parada, na qualidade escolhida |
-| Baixar GIF | Gera um GIF da animação desde o início (400 px de largura; imagens deitadas saem mais largas, até 960 px) |
+| Baixar GIF | Gera um GIF da animação desde o início, com 4 s de movimento depois de formado (400 px de largura; imagens deitadas saem mais largas, até 960 px) |
 | Baixar vídeo | Grava a animação em MP4 ou WebM, conforme o navegador. Com a música tocando, ela vai junto (15 s, 30 s ou 1 min) |
 
 ## Como funciona

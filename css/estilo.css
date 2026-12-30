@@ -259,10 +259,10 @@ body:has(.com-foto) .escolhas .botao.principal:hover { border-color: var(--desta
 #numero-mural { width: 62px; padding: 4px 6px; border: 1px solid var(--borda); border-radius: 8px; background: transparent; color: var(--texto); font: inherit; }
 .miniaturas { display: flex; gap: 8px; align-items: center; }
 .miniaturas > label { width: auto; white-space: nowrap; }
-#lista-mural { display: flex; gap: 6px; overflow-x: auto; min-width: 0; }
-#lista-mural button { flex: none; padding: 2px; border: 2px solid transparent; border-radius: 8px; background: none; cursor: pointer; }
+#lista-mural { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+#lista-mural button { flex: none; padding: 2px; border: 2px solid transparent; border-radius: 8px; background: none; cursor: grab; touch-action: none; }
 #lista-mural button[aria-pressed="true"] { border-color: var(--destaque); }
-#lista-mural canvas { display: block; width: 40px; height: 40px; border-radius: 4px; cursor: pointer; }
+#lista-mural canvas { display: block; width: 40px; height: 40px; border-radius: 4px; cursor: inherit; }
 .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .trio .botao { padding: 7px 4px; font-size: 13px; }
 #aviso-mural:empty { display: none; }

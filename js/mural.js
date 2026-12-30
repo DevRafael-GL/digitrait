@@ -363,15 +363,47 @@ function remover() {
   atualizarMural();
 }
 
-// troca a peça escolhida de lugar com a vizinha de cima (+1) ou de baixo (-1)
-function mudarOrdem(passo) {
-  const de = pecas.indexOf(escolhida);
-  const para = de + passo;
-  if (de < 0 || para < 0 || para >= pecas.length) return;
-  esquecerGrade();
-  [pecas[de], pecas[para]] = [pecas[para], pecas[de]];
+// Põe a peça em outra posição da ordem. Com a grade ativa, as fotos trocam de quadro junto
+// (a última é a do centro); fora dela, muda só quem fica por cima.
+function reordenar(peca, para) {
+  const de = pecas.indexOf(peca);
+  if (de < 0 || para < 0 || para >= pecas.length || de === para) return;
+  pecas.splice(de, 1);
+  pecas.splice(para, 0, peca);
+  if (antesDaGrade) montarGrade();
   atualizarMural();
 }
+
+// uma posição para cima (+1) ou para baixo (-1)
+const mudarOrdem = passo => reordenar(escolhida, pecas.indexOf(escolhida) + passo);
+
+// ---------- Arrastar miniaturas ----------
+const listaDoMural = $('lista-mural');
+let miniatura = null; // a que está sendo segurada
+
+listaDoMural.addEventListener('pointerdown', evento => {
+  const botao = evento.target.closest('button');
+  if (!botao || evento.button !== 0) return;
+  const peca = pecas[[...listaDoMural.children].indexOf(botao)];
+  miniatura = { peca, x: evento.clientX, y: evento.clientY, arrastando: false };
+});
+
+listaDoMural.addEventListener('pointermove', evento => {
+  if (!miniatura) return;
+  if (!miniatura.arrastando) {
+    // um pequeno tremor ainda é um clique
+    if (Math.hypot(evento.clientX - miniatura.x, evento.clientY - miniatura.y) < 6) return;
+    miniatura.arrastando = true;
+    // a lista segura o ponteiro, porque os botões são recriados a cada troca
+    listaDoMural.setPointerCapture(evento.pointerId);
+    selecionar(miniatura.peca);
+    atualizarMural();
+  }
+  const sob = document.elementFromPoint(evento.clientX, evento.clientY)?.closest('#lista-mural button');
+  if (sob) reordenar(miniatura.peca, [...listaDoMural.children].indexOf(sob));
+});
+
+for (const fim of ['pointerup', 'pointercancel']) addEventListener(fim, () => { miniatura = null; });
 
 function moverPara(x, y) {
   esquecerGrade();

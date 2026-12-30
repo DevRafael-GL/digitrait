@@ -10,7 +10,7 @@ let gesto = null;          // o que está sendo feito com o ponteiro
 let proporcaoOriginal = 4 / 5;
 let guias = [];              // linhas de alinhamento mostradas enquanto se arrasta
 let antesDaGrade = null;     // como as peças estavam, para desfazer a grade
-let ajustandoFoto = false;   // arrastar move a foto dentro do quadro dela, e não o quadro
+let editando = false;        // painel aberto: arrastar move a foto dentro do quadro, e não o quadro
 let fotoVista = null;        // a última foto que o mural já conhece
 
 const MAXIMO_DE_PECAS = 20;
@@ -21,7 +21,16 @@ const IMA = 8;               // a quantos pixels da tela uma borda "gruda" numa 
 // onde cada foto nova aparece, para não caírem todas uma em cima da outra
 const LUGARES = [[0.3, 0.3], [0.7, 0.7], [0.7, 0.3], [0.3, 0.7], [0.5, 0.5]];
 
-const avisoDoMural = texto => { $('aviso-mural').textContent = texto; };
+const avisoDoMural = (texto, acao, fazer) => {
+  $('aviso-mural').textContent = texto;
+  if (!acao) return;
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'botao';
+  botao.textContent = acao;
+  botao.addEventListener('click', fazer);
+  $('aviso-mural').append(botao);
+};
 const prenderNoMural = (valor, minimo, maximo) => Math.min(Math.max(valor, minimo), maximo);
 
 function proporcaoDoMural() {
@@ -70,17 +79,20 @@ function pintarMural(ctx, l, a) {
     // bordas em pixels inteiros: peças encostadas não deixam um risco entre elas
     const esquerda = Math.round(x), topo = Math.round(y);
     const largura = Math.round(x + w) - esquerda, altura = Math.round(y + h) - topo;
-    if (!peca.corte) {
-      ctx.drawImage(peca.imagem, esquerda, topo, largura, altura);
-      continue;
-    }
+    const angulo = (peca.endireitar ?? 0) * Math.PI / 180;
     ctx.save();
     ctx.beginPath();
-    ctx.rect(esquerda, topo, largura, altura);
+    // cantos: de 0 (retos) a 100 (o lado menor vira um semicírculo; num quadro quadrado, um círculo)
+    ctx.roundRect(esquerda, topo, largura, altura, (peca.cantos ?? 0) / 100 * Math.min(largura, altura) / 2);
     ctx.clip();
-    ctx.fillRect(esquerda, topo, largura, altura); // preto onde a foto afastada não alcança
+    if ((peca.zoom ?? 1) < 1) ctx.fillRect(esquerda, topo, largura, altura); // preto onde a foto não alcança
+    ctx.translate(esquerda + largura / 2, topo + altura / 2);
+    ctx.rotate(angulo);
+    // girada, a foto precisa crescer um pouco para os cantos do quadro não ficarem vazios
+    const folga = Math.cos(angulo) + Math.abs(Math.sin(angulo)) * Math.max(largura / altura, altura / largura);
+    ctx.scale(folga, folga);
     const dentro = fotoNoQuadro(peca, largura, altura);
-    ctx.drawImage(peca.imagem, esquerda + dentro.x, topo + dentro.y, dentro.w, dentro.h);
+    ctx.drawImage(peca.imagem, dentro.x - largura / 2, dentro.y - altura / 2, dentro.w, dentro.h);
     ctx.restore();
   }
 }
@@ -88,7 +100,19 @@ function pintarMural(ctx, l, a) {
 // quantos pixels da prévia cabem em um pixel da tela
 const escalaDaPrevia = () => previa.width / (previa.getBoundingClientRect().width || previa.width);
 
+// logo abaixo da foto escolhida; sem espaço ali, dentro dela
+function posicionarBotaoDeEditar() {
+  if (!escolhida || editando) return;
+  const c = caixa(escolhida, previa.width, previa.height);
+  const base = c.y + c.h;
+  const cabeAbaixo = base + 58 * escalaDaPrevia() < previa.height;
+  const botao = $('editar-peca');
+  botao.style.left = `clamp(72px, ${(c.x + c.w / 2) / previa.width * 100}%, calc(100% - 72px))`;
+  botao.style.top = `calc(${prenderNoMural(base / previa.height, 0, 1) * 100}% + ${cabeAbaixo ? 14 : -52}px)`;
+}
+
 function desenharPrevia() {
+  posicionarBotaoDeEditar();
   [previa.width, previa.height] = medidas(LADO_DA_PREVIA);
   const ctx = previa.getContext('2d');
   pintarMural(ctx, previa.width, previa.height);
@@ -112,10 +136,10 @@ function desenharPrevia() {
   const { x, y, w, h } = caixa(escolhida, previa.width, previa.height);
   ctx.strokeStyle = ctx.fillStyle = '#6fc2b5';
   ctx.lineWidth = 2 * e;
-  if (ajustandoFoto) ctx.setLineDash([8 * e, 6 * e]); // tracejado: agora se mexe na foto
+  if (editando) ctx.setLineDash([8 * e, 6 * e]); // tracejado: agora se mexe na foto
   ctx.strokeRect(x, y, w, h);
   ctx.setLineDash([]);
-  if (ajustandoFoto) return;
+  if (editando) return;
   ctx.beginPath();
   ctx.arc(x + w, y + h, 9 * e, 0, Math.PI * 2); // alça de tamanho
   ctx.fill();
@@ -132,24 +156,29 @@ function atualizarMural() {
     botao.addEventListener('click', () => { selecionar(peca); atualizarMural(); });
     return botao;
   }));
-  const posicao = pecas.indexOf(escolhida);
-  $('tamanho-mural').disabled = $('remover-peca').disabled = !escolhida;
-  $('frente-peca').disabled = !escolhida || posicao === pecas.length - 1;
-  $('tras-peca').disabled = !escolhida || posicao === 0;
-  $('numero-mural').disabled = !escolhida;
-  mostrarTamanhoDaPeca();
   $('gerar-mural').disabled = !pecas.length;
   $('grade-mural').disabled = pecas.length < 2;
   $('grade-mural').textContent = antesDaGrade ? 'Desfazer grade' : 'Organizar em grade';
-  ajustandoFoto &&= !!escolhida;
-  $('enquadrar-peca').disabled = !escolhida;
-  $('enquadrar-peca').setAttribute('aria-pressed', ajustandoFoto);
-  $('enquadrar-peca').textContent = ajustandoFoto ? 'Concluir' : 'Enquadrar foto';
-  // os controles do quadro dão lugar aos da foto, sem a janela mudar de altura
-  for (const id of ['linha-tamanho', 'linha-ordem']) $(id).hidden = ajustandoFoto;
-  for (const id of ['linha-zoom', 'linha-recorte']) $(id).hidden = !ajustandoFoto;
-  if (ajustandoFoto) mostrarZoomDaPeca();
+  editando &&= !!escolhida;
+  janelaMural.classList.toggle('editando', editando);
+  $('editor-mural').hidden = !editando;
+  $('editar-peca').hidden = !escolhida || editando;
+  if (editando) mostrarAjustes();
   desenharPrevia();
+}
+
+// os controles do painel mostram os valores da peça escolhida
+function mostrarAjustes() {
+  mostrarTamanhoDaPeca();
+  mostrarZoomDaPeca();
+  $('endireitar-mural').value = escolhida.endireitar ?? 0;
+  $('valor-endireitar').textContent = `${escolhida.endireitar ?? 0}°`;
+  $('cantos-mural').value = escolhida.cantos ?? 0;
+  $('valor-cantos').textContent = `${escolhida.cantos ?? 0}%`;
+  for (const botao of document.querySelectorAll('[data-espelha]')) botao.setAttribute('aria-pressed', !!escolhida.espelho);
+  for (const botao of document.querySelectorAll('[data-quadro]')) {
+    botao.setAttribute('aria-pressed', Number(botao.dataset.quadro) === (escolhida.formato ?? 0));
+  }
 }
 
 function mostrarTamanhoDaPeca() {
@@ -195,32 +224,127 @@ function moverFoto(dx, dy) {
   desenharPrevia();
 }
 
-function alternarEnquadramento() {
-  ajustandoFoto = !ajustandoFoto && !!escolhida;
-  // uma foto sem recorte ganha um quadro do próprio tamanho: nada muda até ser ajustada
-  if (ajustandoFoto) escolhida.corte ??= proporcaoDaPeca(escolhida);
-  avisoDoMural(ajustandoFoto ? 'Arraste a foto para escolher o que aparece e use Aproximar.' : '');
+// como tudo estava quando o painel abriu, para o Cancelar do celular
+let antesDeEditar = null;
+
+function abrirEditor() {
+  if (!escolhida) return;
+  editando = true;
+  antesDeEditar = { antesDaGrade, pecas: pecas.map(peca => ({ peca, dados: { ...peca } })) };
+  avisoDoMural('');
+  mostrarFerramentas();
+  atualizarMural();
+  previa.focus();
+}
+
+const guardada = imagem => !!antesDeEditar?.pecas.some(({ dados }) => dados.imagem === imagem);
+
+function fecharEditor() {
+  // as imagens guardadas que ninguém mais usa podem sair da memória
+  for (const { peca, dados } of antesDeEditar?.pecas ?? []) {
+    if (dados.imagem !== peca.imagem && dados.imagem !== dados.original) dados.imagem.close();
+  }
+  antesDeEditar = null;
+  editando = false;
   atualizarMural();
 }
 
-// escolher outra foto durante o enquadramento passa a ajustar a nova
-function selecionar(peca) {
-  escolhida = peca;
-  if (ajustandoFoto && peca) peca.corte ??= proporcaoDaPeca(peca);
+function cancelarEdicao() {
+  if (girando || !antesDeEditar) return;
+  for (const { peca, dados } of antesDeEditar.pecas) {
+    if (!pecas.includes(peca)) continue;
+    if (peca.imagem !== dados.imagem && peca.imagem !== peca.original) peca.imagem.close();
+    for (const nome of Object.keys(peca)) delete peca[nome];
+    Object.assign(peca, dados);
+  }
+  antesDaGrade = antesDeEditar.antesDaGrade;
+  antesDeEditar = null;
+  editando = false;
+  atualizarMural();
 }
 
-// volta a foto inteira, na proporção dela, cabendo no espaço que o quadro ocupava
-function tirarRecorte() {
-  if (!escolhida) return;
+// ferramenta aberta e, no celular, qual controle de cada uma aparece
+const controleDe = { recorte: 'quadro', girar: 'giro', forma: 'cantos' };
+function mostrarFerramentas(aba = $('editor-mural').dataset.aba) {
+  $('editor-mural').dataset.aba = aba;
+  for (const botao of document.querySelectorAll('.abas-editor button')) botao.setAttribute('aria-pressed', botao.dataset.aba === aba);
+  for (const botao of document.querySelectorAll('[data-escolhe]')) {
+    botao.hidden = botao.dataset.tool !== aba;
+    botao.setAttribute('aria-pressed', botao.dataset.escolhe === controleDe[aba]);
+  }
+  for (const controle of document.querySelectorAll('.controle')) {
+    controle.classList.toggle('ativo', controle.dataset.ctl === controleDe[aba]);
+  }
+}
+
+// escolher outra foto com o painel aberto passa a editar a nova
+function selecionar(peca) { escolhida = peca; }
+
+// ao mudar o formato do quadro a foto ocupa a mesma área: ida e volta não a encolhem
+function manterArea(peca, proporcaoAntiga) {
+  peca.largura = prenderNoMural(peca.largura * Math.sqrt(proporcaoDaPeca(peca) / proporcaoAntiga), 0.1, 2);
+}
+
+// Muda o formato do quadro (0 = o da própria foto)
+function mudarQuadro(formato) {
   esquecerGrade();
   const antes = proporcaoDaPeca(escolhida);
-  delete escolhida.corte;
+  escolhida.formato = escolhida.corte = formato || undefined;
   delete escolhida.zoom;
   delete escolhida.focoX;
   delete escolhida.focoY;
-  escolhida.largura *= Math.min(1, proporcaoDaPeca(escolhida) / antes);
-  ajustandoFoto = false;
-  avisoDoMural('');
+  manterArea(escolhida, antes);
+  atualizarMural();
+}
+
+// ---------- Girar e espelhar ----------
+// A imagem da peça é refeita: assim o recorte, a grade e o tamanho continuam valendo sem contas extras
+async function transformar(peca, giro, espelhar) {
+  const { imagem } = peca;
+  const deitada = giro % 180 !== 0;
+  const tela = document.createElement('canvas');
+  tela.width = deitada ? imagem.height : imagem.width;
+  tela.height = deitada ? imagem.width : imagem.height;
+  const ctx = tela.getContext('2d');
+  ctx.translate(tela.width / 2, tela.height / 2);
+  if (espelhar) ctx.scale(-1, 1);
+  ctx.rotate(giro * Math.PI / 180);
+  ctx.drawImage(imagem, -imagem.width / 2, -imagem.height / 2);
+  trocarImagem(peca, await createImageBitmap(tela));
+}
+
+function trocarImagem(peca, nova) {
+  if (peca.imagem !== peca.original && !guardada(peca.imagem)) peca.imagem.close();
+  peca.imagem = nova;
+  peca.miniatura = criarMiniatura(nova);
+}
+
+let girando = false; // um giro de cada vez: cada um parte do resultado do anterior
+async function girar(giro, espelhar = false) {
+  const peca = escolhida;
+  if (!peca || girando) return;
+  girando = true;
+  const antes = proporcaoDaPeca(peca);
+  await transformar(peca, giro, espelhar);
+  girando = false;
+  delete peca.focoX;
+  delete peca.focoY;
+  if (espelhar) peca.espelho = !peca.espelho;
+  // sem recorte, o quadro deita junto e mantém o mesmo tamanho na tela
+  else if (!peca.corte) peca.largura = prenderNoMural(peca.largura / antes, 0.1, 2);
+  atualizarMural();
+}
+
+// volta a foto ao que era ao entrar no mural; o lugar e o tamanho do quadro ficam
+function restaurar() {
+  const peca = escolhida;
+  const antes = proporcaoDaPeca(peca);
+  trocarImagem(peca, peca.original);
+  for (const nome of ['zoom', 'focoX', 'focoY', 'endireitar', 'cantos', 'espelho', 'formato']) delete peca[nome];
+  if (!antesDaGrade) {
+    delete peca.corte;
+    manterArea(peca, antes);
+  }
   atualizarMural();
 }
 
@@ -244,17 +368,21 @@ function montarGrade() {
   });
   if (comDestaque) {
     const peca = pecas.at(-1);
-    delete peca.corte;
+    peca.corte = peca.formato;
     Object.assign(peca, { x: 0.5, y: 0.5, largura: Math.min(0.38, 0.45 * proporcaoDaPeca(peca) / proporcaoDoMural()) });
   }
 }
 
 function alternarGrade() {
   if (antesDaGrade) {
-    for (const [peca, antes] of antesDaGrade) Object.assign(peca, antes);
+    // volta só o que a grade mudou: o que foi aproximado ou enquadrado depois continua
+    for (const [peca, antes] of antesDaGrade) {
+      Object.assign(peca, antes);
+      if (peca.zoom < zoomDaFotoInteira(peca)) peca.zoom = zoomDaFotoInteira(peca);
+    }
     antesDaGrade = null;
   } else {
-    antesDaGrade = pecas.map(peca => [peca, { x: peca.x, y: peca.y, largura: peca.largura, corte: peca.corte, zoom: peca.zoom, focoX: peca.focoX, focoY: peca.focoY }]);
+    antesDaGrade = pecas.map(peca => [peca, { x: peca.x, y: peca.y, largura: peca.largura, corte: peca.corte }]);
     montarGrade();
   }
   atualizarMural();
@@ -308,16 +436,20 @@ function grudarTamanho(l, a) {
   if (perto.guia) guias.push(perto.guia);
 }
 
-function criarPeca(imagem) {
-  esquecerGrade();
+function criarMiniatura(imagem) {
   const miniatura = document.createElement('canvas');
   miniatura.width = miniatura.height = 48;
   const lado = Math.min(imagem.width, imagem.height);
   miniatura.getContext('2d').drawImage(imagem, (imagem.width - lado) / 2, (imagem.height - lado) / 2, lado, lado, 0, 0, 48, 48);
+  return miniatura;
+}
+
+function criarPeca(imagem) {
+  esquecerGrade();
   const primeira = !pecas.length;
   if (primeira) proporcaoOriginal = imagem.width / imagem.height;
   const [x, y] = primeira ? [0.5, 0.5] : LUGARES[(pecas.length - 1) % LUGARES.length];
-  escolhida = { imagem, miniatura, x, y, largura: primeira ? 1 : 0.5 };
+  escolhida = { imagem, original: imagem, miniatura: criarMiniatura(imagem), x, y, largura: primeira ? 1 : 0.5 };
   // a primeira enche o mural sem passar da altura
   if (primeira) escolhida.largura = Math.min(1, imagem.width / imagem.height / proporcaoDoMural());
   pecas.push(escolhida);
@@ -354,12 +486,33 @@ async function adicionarFotos(arquivos) {
   ].filter(Boolean).join(' '));
 }
 
+// a última removida fica guardada para o Desfazer
+let removida = null;
+
 function remover() {
   const posicao = pecas.indexOf(escolhida);
   if (posicao < 0) return;
+  removida?.peca.imagem.close();
+  removida?.peca.original.close(); // fechar duas vezes a mesma não faz mal
+  const grade = antesDaGrade;
   esquecerGrade();
-  pecas.splice(posicao, 1)[0].imagem.close();
+  const [peca] = pecas.splice(posicao, 1);
+  removida = { peca, posicao, grade };
+  antesDeEditar = null;
+  editando = false;
   escolhida = pecas[Math.min(posicao, pecas.length - 1)] ?? null;
+  avisoDoMural('Foto removida', 'Desfazer', desfazerRemocao);
+  atualizarMural();
+}
+
+function desfazerRemocao() {
+  if (!removida || pecas.length >= MAXIMO_DE_PECAS) return;
+  const { peca, posicao, grade } = removida;
+  removida = null;
+  pecas.splice(posicao, 0, peca);
+  antesDaGrade ??= grade;
+  escolhida = peca;
+  avisoDoMural('');
   atualizarMural();
 }
 
@@ -373,9 +526,6 @@ function reordenar(peca, para) {
   if (antesDaGrade) montarGrade();
   atualizarMural();
 }
-
-// uma posição para cima (+1) ou para baixo (-1)
-const mudarOrdem = passo => reordenar(escolhida, pecas.indexOf(escolhida) + passo);
 
 // ---------- Arrastar miniaturas ----------
 const listaDoMural = $('lista-mural');
@@ -405,6 +555,16 @@ listaDoMural.addEventListener('pointermove', evento => {
 
 for (const fim of ['pointerup', 'pointercancel']) addEventListener(fim, () => { miniatura = null; });
 
+listaDoMural.addEventListener('keydown', evento => {
+  const passo = { ArrowLeft: -1, ArrowRight: 1 }[evento.key];
+  const de = [...listaDoMural.children].indexOf(evento.target);
+  if (!passo || de < 0) return;
+  evento.preventDefault();
+  selecionar(pecas[de]);
+  reordenar(pecas[de], de + passo);
+  listaDoMural.children[pecas.indexOf(escolhida)].focus();
+});
+
 function moverPara(x, y) {
   esquecerGrade();
   escolhida.x = prenderNoMural(x, 0, 1); // o centro fica dentro: a foto nunca some do mural
@@ -420,16 +580,19 @@ function ponto(evento) {
   };
 }
 
+// um clique que treme não é um arraste: só vale depois de alguns pixels (o dedo treme mais que o mouse)
+const folgaDoArraste = ({ clientX, clientY, pointerType }) => ({ x: clientX, y: clientY, raio: pointerType === 'touch' ? 10 : 4 });
+
 previa.addEventListener('pointerdown', evento => {
   if (evento.button !== 0) return;
   const p = ponto(evento);
   const { width: l, height: a } = previa;
   previa.setPointerCapture(evento.pointerId);
-  if (escolhida && !ajustandoFoto) {
+  if (escolhida && !editando) {
     const c = caixa(escolhida, l, a);
     if (Math.hypot(p.x - c.x - c.w, p.y - c.y - c.h) < 22 * escalaDaPrevia()) {
       // o centro fica parado; a distância até ele diz quanto aumentar
-      gesto = { tipo: 'tamanho', distancia: Math.hypot(c.w, c.h) / 2, largura: escolhida.largura };
+      gesto = { tipo: 'tamanho', distancia: Math.hypot(c.w, c.h) / 2, largura: escolhida.largura, folga: folgaDoArraste(evento) };
       return;
     }
   }
@@ -438,8 +601,9 @@ previa.addEventListener('pointerdown', evento => {
     return p.x >= c.x && p.x <= c.x + c.w && p.y >= c.y && p.y <= c.y + c.h;
   }) ?? null);
   if (!escolhida) gesto = null;
-  else if (ajustandoFoto) gesto = { tipo: 'foto', x: p.x, y: p.y };
+  else if (editando) gesto = { tipo: 'foto', x: p.x, y: p.y };
   else gesto = { tipo: 'mover', dx: escolhida.x - p.x / l, dy: escolhida.y - p.y / a };
+  if (gesto) gesto.folga = folgaDoArraste(evento);
   atualizarMural();
 });
 
@@ -451,6 +615,10 @@ previa.addEventListener('pointermove', evento => {
     moverFoto(p.x - gesto.x, p.y - gesto.y);
     Object.assign(gesto, { x: p.x, y: p.y });
     return;
+  }
+  if (gesto.folga) {
+    if (Math.hypot(evento.clientX - gesto.folga.x, evento.clientY - gesto.folga.y) < gesto.folga.raio) return;
+    delete gesto.folga; // passou da folga: daqui em diante acompanha tudo
   }
   guias = [];
   const solto = evento.altKey; // com Alt, sem ímã: ajuste fino
@@ -479,7 +647,7 @@ previa.addEventListener('keydown', evento => {
   if (evento.key === 'Delete') return remover();
   if (!seta) return;
   evento.preventDefault();
-  if (ajustandoFoto) return moverFoto(seta[0] * 8, seta[1] * 8);
+  if (editando) return moverFoto(seta[0] * 8, seta[1] * 8);
   moverPara(escolhida.x + seta[0] * 0.01, escolhida.y + seta[1] * 0.01);
   desenharPrevia();
 });
@@ -515,18 +683,49 @@ $('formato-mural').addEventListener('change', () => {
   desenharPrevia();
 });
 $('grade-mural').addEventListener('click', alternarGrade);
-$('enquadrar-peca').addEventListener('click', alternarEnquadramento);
-$('tirar-recorte').addEventListener('click', tirarRecorte);
 $('zoom-mural').addEventListener('input', () => ajustarZoom(Number($('zoom-mural').value) / 100));
 $('foto-inteira').addEventListener('click', () => ajustarZoom(zoomDaFotoInteira(escolhida)));
+$('editar-peca').addEventListener('click', abrirEditor);
+previa.addEventListener('dblclick', () => { if (!editando) abrirEditor(); });
+// enquanto se arrasta, o botão sai da frente
+previa.addEventListener('pointerdown', () => $('editar-peca').classList.add('arrastando'));
+for (const fim of ['pointerup', 'pointercancel']) addEventListener(fim, () => $('editar-peca').classList.remove('arrastando'));
+$('concluir-editor').addEventListener('click', fecharEditor);
+$('restaurar-peca').addEventListener('click', restaurar);
+$('cancelar-editor').addEventListener('click', cancelarEdicao);
+for (const botao of document.querySelectorAll('[data-giro]')) botao.addEventListener('click', () => girar(Number(botao.dataset.giro)));
+for (const botao of document.querySelectorAll('[data-espelha]')) botao.addEventListener('click', () => girar(0, true));
+for (const botao of document.querySelectorAll('.abas-editor button')) {
+  botao.addEventListener('click', () => mostrarFerramentas(botao.dataset.aba));
+}
+for (const botao of document.querySelectorAll('[data-escolhe]')) {
+  botao.addEventListener('click', () => {
+    controleDe[botao.dataset.tool] = botao.dataset.escolhe;
+    mostrarFerramentas();
+  });
+}
+for (const botao of document.querySelectorAll('[data-quadro]')) {
+  botao.addEventListener('click', () => mudarQuadro(Number(botao.dataset.quadro)));
+}
+for (const [id, nome] of [['endireitar-mural', 'endireitar'], ['cantos-mural', 'cantos']]) {
+  $(id).addEventListener('input', () => {
+    escolhida[nome] = Number($(id).value);
+    mostrarAjustes();
+    desenharPrevia();
+  });
+}
+// Esc fecha primeiro o painel, depois o mural
+janelaMural.addEventListener('cancel', evento => {
+  if (!editando) return;
+  evento.preventDefault();
+  fecharEditor();
+});
 previa.addEventListener('wheel', evento => {
-  if (!ajustandoFoto) return;
+  if (!editando) return;
   evento.preventDefault();
   ajustarZoom((escolhida.zoom ?? 1) * Math.exp(-evento.deltaY * 0.001));
 }, { passive: false });
 $('remover-peca').addEventListener('click', remover);
-$('frente-peca').addEventListener('click', () => mudarOrdem(1));
-$('tras-peca').addEventListener('click', () => mudarOrdem(-1));
 $('tamanho-mural').addEventListener('input', () => {
   mudarTamanho(Number($('tamanho-mural').value));
   $('numero-mural').value = $('tamanho-mural').value;

@@ -240,49 +240,101 @@
 
     <dialog id="janela-mural" aria-labelledby="titulo-mural">
       <div class="janela">
-        <div class="titulo">
-          <h2 id="titulo-mural">Mural de fotos</h2>
-          <button type="button" id="fechar-mural" aria-label="Fechar">✕</button>
+        <div class="corpo">
+          <div class="coluna">
+            <div class="titulo so-montagem">
+              <h2 id="titulo-mural">Mural de fotos</h2>
+              <select id="formato-mural" aria-label="Formato do mural">
+                <option value="original">Igual à primeira foto</option>
+                <option value="0.8" selected>4:5 (Feed)</option>
+                <option value="0.5625">9:16 (Stories e Reels)</option>
+                <option value="1">Quadrado</option>
+                <option value="1.7778">16:9 (deitado)</option>
+              </select>
+              <button type="button" id="fechar-mural" aria-label="Fechar">✕</button>
+            </div>
+            <div class="palco">
+              <div class="moldura">
+                <canvas id="previa-mural" tabindex="0" aria-label="Mural: arraste as fotos; as setas movem a escolhida"></canvas>
+                <button type="button" id="editar-peca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg>Editar foto</button>
+              </div>
+            </div>
+            <div class="miniaturas so-montagem">
+              <div id="lista-mural" role="group" aria-label="Fotos do mural: arraste ou use as setas para mudar a ordem"></div>
+              <label class="botao" title="Adicionar fotos"><span aria-hidden="true">+</span>
+                <input type="file" id="arquivos-mural" accept="image/*" multiple class="oculto" aria-label="Adicionar fotos">
+              </label>
+            </div>
+            <p class="nota" id="aviso-mural" role="status"></p>
+            <div class="par so-montagem">
+              <button type="button" class="botao" id="grade-mural" disabled>Organizar em grade</button>
+              <button type="button" class="botao principal" id="gerar-mural" disabled>Gerar retrato</button>
+            </div>
+          </div>
+          <section id="editor-mural" aria-labelledby="titulo-editor" data-aba="recorte" hidden>
+            <div class="topo-editor">
+              <button type="button" class="so-celular" id="cancelar-editor">Cancelar</button>
+              <h3 id="titulo-editor">Editar foto</h3>
+              <button type="button" class="botao" id="concluir-editor">Concluir</button>
+            </div>
+            <div class="controles">
+              <h4 class="secao so-desktop">Enquadramento</h4>
+              <div class="controle recorte" data-tool="recorte" data-ctl="quadro">
+                <div class="quadros" role="group" aria-label="Formato do quadro">
+                  <button type="button" class="botao" data-quadro="0">Original</button>
+                  <button type="button" class="botao" data-quadro="1">1:1</button>
+                  <button type="button" class="botao" data-quadro="0.8">4:5</button>
+                  <button type="button" class="botao" data-quadro="1.7778">16:9</button>
+                </div>
+              </div>
+              <div class="controle" data-tool="girar" data-ctl="giro">
+                <div class="giros" role="group" aria-label="Girar e espelhar">
+                  <button type="button" class="botao so-celular" data-giro="270"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M5 3v4h4"/></svg>Esquerda</button>
+                  <button type="button" class="botao" data-giro="90"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M19 3v4h-4"/></svg><span class="so-desktop">Girar</span><span class="so-celular">Direita</span></button>
+                  <button type="button" class="botao" data-espelha aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 7l-5 10h5zM16 7l5 10h-5z"/></svg>Espelhar</button>
+                </div>
+              </div>
+              <label class="controle recorte" data-tool="recorte" data-ctl="zoom">
+                <span>Aproximar</span><output id="valor-zoom-mural"></output>
+                <input type="range" id="zoom-mural" min="100" max="400" value="100">
+              </label>
+              <label class="controle" data-tool="girar" data-ctl="endireitar">
+                <span>Endireitar</span><output id="valor-endireitar"></output>
+                <input type="range" id="endireitar-mural" min="-45" max="45" value="0">
+              </label>
+              <div class="controle" data-tool="recorte" data-ctl="quadro">
+                <button type="button" id="foto-inteira">Mostrar foto inteira</button>
+                <p class="nota so-desktop">Ou arraste a foto para enquadrar.</p>
+              </div>
+              <h4 class="secao so-desktop">Forma</h4>
+              <label class="controle" data-tool="forma" data-ctl="cantos">
+                <span>Cantos</span><output id="valor-cantos"></output>
+                <input type="range" id="cantos-mural" min="0" max="100" value="0">
+              </label>
+              <div class="controle" data-tool="forma" data-ctl="tamanho">
+                <span>Tamanho</span><span><input type="number" id="numero-mural" min="10" max="200" aria-label="Tamanho em porcentagem">%</span>
+                <input type="range" id="tamanho-mural" min="10" max="200" value="50" aria-label="Tamanho">
+              </div>
+            </div>
+            <div class="escolha so-celular" role="group" aria-label="Ajuste">
+              <button type="button" data-tool="recorte" data-escolhe="quadro">Quadro</button>
+              <button type="button" data-tool="recorte" data-escolhe="zoom">Aproximar</button>
+              <button type="button" data-tool="girar" data-escolhe="giro">Girar</button>
+              <button type="button" data-tool="girar" data-escolhe="endireitar">Endireitar</button>
+              <button type="button" data-tool="forma" data-escolhe="cantos">Cantos</button>
+              <button type="button" data-tool="forma" data-escolhe="tamanho">Tamanho</button>
+            </div>
+            <div class="fim">
+              <button type="button" class="botao" id="restaurar-peca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg>Restaurar</button>
+              <button type="button" class="botao" id="remover-peca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>Remover</button>
+            </div>
+            <div class="abas-editor so-celular" role="group" aria-label="Ferramentas">
+              <button type="button" data-aba="recorte" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v15h15M2 7h15v15"/></svg>Recorte</button>
+              <button type="button" data-aba="girar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M19 3v4h-4"/></svg>Girar</button>
+              <button type="button" data-aba="forma" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-9a7 7 0 0 1 7-7h9M20 9v11H9"/></svg>Forma</button>
+            </div>
+          </section>
         </div>
-        <label class="tamanho">Formato
-          <select id="formato-mural">
-            <option value="original">Igual à primeira foto</option>
-            <option value="0.8" selected>4:5 (Feed)</option>
-            <option value="0.5625">9:16 (Stories e Reels)</option>
-            <option value="1">Quadrado</option>
-            <option value="1.7778">16:9 (deitado)</option>
-          </select>
-        </label>
-        <canvas id="previa-mural" tabindex="0" aria-label="Mural: arraste as fotos; as setas movem a escolhida"></canvas>
-        <div class="miniaturas">
-          <label class="botao">+ Fotos
-            <input type="file" id="arquivos-mural" accept="image/*" multiple class="oculto">
-          </label>
-          <div id="lista-mural" role="group" aria-label="Fotos do mural"></div>
-        </div>
-        <div class="tamanho" id="linha-tamanho">Tamanho
-          <input type="range" id="tamanho-mural" min="10" max="200" value="50" aria-label="Tamanho" disabled>
-          <input type="number" id="numero-mural" min="10" max="200" aria-label="Tamanho em porcentagem" disabled>%
-        </div>
-        <label class="tamanho" id="linha-zoom" hidden>Aproximar
-          <input type="range" id="zoom-mural" min="100" max="400" value="100">
-          <output id="valor-zoom-mural"></output>
-        </label>
-        <div class="par" id="linha-recorte" hidden>
-          <button type="button" class="botao" id="foto-inteira">Foto inteira</button>
-          <button type="button" class="botao" id="tirar-recorte">Tirar o recorte</button>
-        </div>
-        <div class="trio" id="linha-ordem">
-          <button type="button" class="botao" id="frente-peca" disabled>Para frente</button>
-          <button type="button" class="botao" id="tras-peca" disabled>Para trás</button>
-          <button type="button" class="botao" id="remover-peca" disabled>Remover</button>
-        </div>
-        <div class="par">
-          <button type="button" class="botao" id="enquadrar-peca" aria-pressed="false" disabled>Enquadrar foto</button>
-          <button type="button" class="botao" id="grade-mural" disabled>Organizar em grade</button>
-        </div>
-        <p class="nota" id="aviso-mural" role="status"></p>
-        <button type="button" class="botao principal" id="gerar-mural" disabled>Gerar retrato</button>
       </div>
     </dialog>
 

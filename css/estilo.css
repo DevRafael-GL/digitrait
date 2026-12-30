@@ -249,24 +249,111 @@ body:has(.com-foto) .escolhas .botao { padding: 8px 4px; font-size: 14px; }
 body:has(.com-foto) .escolhas .botao.principal { background: transparent; border-color: var(--borda); color: var(--texto); font-weight: 400; }
 body:has(.com-foto) .escolhas .botao.principal:hover { border-color: var(--destaque); }
 #janela-mural { width: min(640px, calc(100vw - 24px)); }
-#janela-mural .janela { gap: 10px; }
-#previa-mural { display: block; align-self: center; max-width: 100%; max-height: max(220px, calc(100dvh - 450px)); border: 1px solid var(--borda); cursor: grab; touch-action: none; }
-#tamanho-mural, #zoom-mural { flex: 1; min-width: 0; }
-.par { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-#janela-mural :is(.tamanho, .par, .trio)[hidden] { display: none; }
-#linha-zoom { min-height: 32px; } /* mesma altura da linha do Tamanho */
-#enquadrar-peca[aria-pressed="true"] { border-color: var(--destaque); background: var(--destaque); color: #06201c; }
-#numero-mural { width: 62px; padding: 4px 6px; border: 1px solid var(--borda); border-radius: 8px; background: transparent; color: var(--texto); font: inherit; }
-.miniaturas { display: flex; gap: 8px; align-items: center; }
-.miniaturas > label { width: auto; white-space: nowrap; }
-#lista-mural { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+#janela-mural.editando { width: min(920px, calc(100vw - 24px)); }
+#janela-mural .janela { padding: 0; }
+#janela-mural .corpo { display: flex; }
+#janela-mural .coluna { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+#janela-mural.editando #fechar-mural { display: none; } /* o ✕ que vale é o do painel */
+#janela-mural svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* botões com fundo, para serem reconhecidos; o verde cheio fica só no principal */
+#janela-mural .botao:not(.principal) { display: flex; align-items: center; justify-content: center; gap: 6px; border-color: transparent; background: #ffffff0f; }
+#janela-mural .botao:not(.principal):hover:not(:disabled) { border-color: var(--destaque); }
+#janela-mural .botao[aria-pressed="true"] { background: #6fc2b52e !important; color: var(--destaque); }
+#janela-mural .titulo { gap: 10px; }
+#janela-mural .titulo h2 { margin-right: auto; white-space: nowrap; }
+#formato-mural { field-sizing: content; width: auto; flex: none; min-width: 0; padding: 4px 6px; border: 0; background: transparent; color: var(--suave); font-size: 13px; cursor: pointer; }
+#formato-mural:hover { color: var(--texto); }
+#formato-mural option { background: var(--fundo); color: var(--texto); }
+.palco { display: flex; justify-content: center; align-items: center; }
+.moldura { position: relative; max-width: 100%; }
+#previa-mural { display: block; max-width: 100%; max-height: max(220px, calc(100dvh - 290px)); cursor: grab; touch-action: none; }
+#editar-peca { position: absolute; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border: 1px solid var(--destaque); border-radius: 19px; background: #0b0a0ce6; color: var(--texto); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
+#editar-peca.arrastando { visibility: hidden; }
+#editor-mural { width: 236px; flex: none; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-left: 1px solid var(--borda); background: #ffffff08; }
+.topo-editor { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.topo-editor h3 { margin: 0; font-size: 15px; }
+#cancelar-editor { border: 0; background: none; color: var(--texto); font: inherit; cursor: pointer; padding: 6px 4px; }
+#concluir-editor { width: auto; margin-left: auto; padding: 4px 10px; font-size: 13px; }
+.controles { display: flex; flex-direction: column; gap: 10px; }
+.secao { margin: 0; font-size: 12px; font-weight: 400; color: var(--suave); }
+.controles .secao ~ .secao { margin-top: 2px; padding-top: 12px; border-top: 1px solid var(--borda); }
+.controle { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; font-size: 12.5px; color: var(--texto); }
+.controle output { font-family: inherit; font-size: 12.5px; color: var(--suave); }
+/* barras finas; a área de toque continua alta */
+.controle input[type="range"] { -webkit-appearance: none; appearance: none; height: 20px; background: transparent; cursor: pointer; }
+.controle input[type="range"]::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: #ffffff1f; }
+.controle input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5.5px; border-radius: 50%; background: var(--texto); }
+.controle input[type="range"]::-moz-range-track { height: 3px; border-radius: 2px; background: #ffffff1f; }
+.controle input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--texto); }
+.controle input[type="range"], .controle > div, .controle > p { grid-column: 1 / -1; width: 100%; margin: 0; min-width: 0; }
+.quadros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+#janela-mural .quadros .botao:not(.principal) { padding: 6px 0; font-size: 12.5px; }
+.giros .botao { padding: 7px 4px; font-size: 12.5px; }
+#foto-inteira { grid-column: 1 / -1; justify-self: start; padding: 2px 0; border: 0; background: none; color: var(--destaque); font: inherit; cursor: pointer; }
+#janela-mural #foto-inteira:hover { text-decoration: underline; }
+.giros { display: flex; gap: 8px; }
+.giros .botao { flex: 1; min-width: 0; }
+#numero-mural { width: 44px; padding: 0 2px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--suave); font: inherit; text-align: right; }
+#numero-mural:hover, #numero-mural:focus { border-color: var(--borda); color: var(--texto); }
+#numero-mural::-webkit-inner-spin-button { -webkit-appearance: none; }
+.fim { display: flex; justify-content: space-between; gap: 8px; margin-top: auto; }
+#janela-mural .fim .botao:not(.principal), #janela-mural #grade-mural { width: auto; padding: 8px 6px; font-size: 13px; background: none; color: var(--suave); }
+#janela-mural .fim .botao:hover, #janela-mural #grade-mural:hover:not(:disabled) { background: #ffffff0f; color: var(--texto); }
+#janela-mural .fim #remover-peca { color: #f08a8a; }
+#janela-mural .so-celular, #janela-mural .botao.so-celular:not(.principal) { display: none; }
+#aviso-mural { display: flex; align-items: center; gap: 10px; margin: 0; }
+#aviso-mural .botao { width: auto; padding: 4px 12px; }
+.miniaturas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; align-items: center; }
+.miniaturas > label { flex: none; box-sizing: border-box; width: 44px; height: 44px; padding: 0; font-size: 22px; line-height: 1; }
+#janela-mural .miniaturas > label.botao { border: 1px dashed var(--suave); background: none; }
+#lista-mural { display: contents; }
 #lista-mural button { flex: none; padding: 2px; border: 2px solid transparent; border-radius: 8px; background: none; cursor: grab; touch-action: none; }
 #lista-mural button[aria-pressed="true"] { border-color: var(--destaque); }
 #lista-mural canvas { display: block; width: 40px; height: 40px; border-radius: 4px; cursor: inherit; }
-.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.trio .botao { padding: 7px 4px; font-size: 13px; }
+.par { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#gerar-mural { width: auto; padding: 9px 20px; }
+#grade-mural::before { content: "▦"; font-size: 15px; line-height: 1; }
+#janela-mural [hidden] { display: none !important; }
 #aviso-mural:empty { display: none; }
-@media (max-width: 720px) { #janela-mural { width: 100%; max-height: 100dvh; } }
+/* no celular o mural ocupa a tela toda; ao editar, um controle por vez e as ferramentas junto ao polegar */
+@media (max-width: 720px) {
+  #janela-mural, #janela-mural.editando { width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+  #janela-mural .coluna { padding: 0; }
+  #janela-mural .janela { box-sizing: border-box; height: 100%; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
+  #janela-mural .corpo { flex-direction: column; flex: 1; min-height: 0; gap: 10px; }
+  #janela-mural .coluna { flex: none; }
+  #janela-mural.editando .coluna { flex: 1; min-height: 0; }
+  .controle input[type="range"] { height: 44px; }
+  .controle input[type="range"]::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -9.5px; }
+  .controle input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
+  #janela-mural.editando .so-montagem, #aviso-mural:empty { display: none; }
+  #previa-mural { max-height: calc(100dvh - 330px); }
+  #janela-mural.editando .palco { flex: 1; min-height: 0; }
+  #janela-mural.editando #previa-mural { max-height: calc(100dvh - 370px); }
+  #janela-mural .so-desktop { display: none; }
+  #janela-mural button.so-celular:not(.botao), #janela-mural span.so-celular { display: inline; }
+  #janela-mural .botao.so-celular:not(.principal) { display: flex; }
+  #janela-mural .escolha { display: flex; }
+  #janela-mural .abas-editor { display: grid; }
+  #editor-mural { display: contents; }
+  .topo-editor { order: -1; }
+  .topo-editor h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #concluir-editor { color: var(--destaque); font-weight: 600; }
+  #editor-mural .controle { display: none; }
+  #editor-mural .controle.ativo { display: grid; }
+  #formato-mural { margin-right: auto; }
+  #janela-mural .titulo h2 { margin-right: 0; }
+  .topo-editor, .controles, .escolha, .fim, .abas-editor { flex: none; }
+  .controles { min-height: 100px; justify-content: center; }
+  .escolha { justify-content: center; gap: 4px; }
+  .escolha button { border: 0; background: none; color: var(--suave); font: inherit; font-size: 13px; padding: 0 14px; min-height: 36px; cursor: pointer; }
+  .escolha button[aria-pressed="true"] { color: var(--texto); font-weight: 600; }
+  .fim { justify-content: center; margin-top: 0; }
+  .abas-editor { grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--borda); padding-top: 6px; }
+  .abas-editor button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 48px; border: 0; background: none; color: var(--suave); font: inherit; font-size: 11px; cursor: pointer; }
+  .abas-editor button[aria-pressed="true"] { color: var(--destaque); }
+  #janela-mural .botao, #janela-mural select, #foto-inteira { min-height: 44px; }
+}
 
 /* vídeo sendo gerado em segundo plano */
 .andamento { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }

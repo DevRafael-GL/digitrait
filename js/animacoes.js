@@ -12,5 +12,5 @@ const MOVIMENTOS = [
   { nome: 'Respirar', encolhe: true },
   { nome: 'Reflexo' },
   { nome: 'Relevo 3D', encolhe: true },
-  { nome: 'Onda', encolhe: true },
+  { nome: 'Crista', encolhe: true },
 ];

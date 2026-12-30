@@ -14,29 +14,30 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 | Ação | O que faz |
 |---|---|
 | Enquadrar a foto | Move e redimensiona a foto dentro do retrato; com a seção aberta, arraste e role sobre ele |
-| Caracteres: Pixels | Sem caracteres: cada ponto é um pixel da foto (até 2 milhões) e recebe as animações |
+| Desenhar com: Pixels | Sem caracteres: cada ponto é um pixel da foto (até 2 milhões) e recebe as animações |
 | Detalhe | Quantidade de números por linha, até 720 (480 em telas de toque) |
 | Brilho | Clareia o retrato, principalmente as sombras |
 | Contraste | Separa mais (ou menos) as luzes das sombras |
 | Nitidez | Realça contornos da foto, como olhos e boca |
-| Caracteres | Números, 0 e 1, letras, símbolos, ASCII (o caractere segue o brilho) ou o seu próprio texto |
+| Desenhar com | Números, 0 e 1, letras, símbolos, ASCII (o caractere segue o brilho) ou o seu próprio texto |
 | Mensagem escondida | Frase escrita dentro do retrato; **Revelar** aproxima e a destaca. O botão **⌖** escolhe o local com um clique |
 | Temas | Um toque define todo o visual (cor, caracteres, animações, detalhe, brilho, contraste, nitidez e fundo): Clássico, Terminal, Cinema, Oceano, Retrô ou Rosé |
 | Entrada | Nenhuma (o retrato já aparece formado), redemoinho (padrão), chuva, explosão, espiral, onda, das luzes, digitação ou blocos |
 | Cor | Cores da foto (padrão), rosado, sépia, verde terminal, âmbar, azul gelo ou preto e branco |
 | Fundo colorido | Preenche o preto entre os números com a cor da foto |
-| Esconder os números | Com o fundo colorido, deixa só os quadradinhos de cor |
-| Movimento | Nenhum, bandeira, água, respirar, reflexo, relevo 3D ou onda |
+| Esconder os caracteres | Com o fundo colorido, deixa só os quadradinhos de cor |
+| Movimento | Nenhum, bandeira, água, respirar, reflexo, relevo 3D ou crista |
 | Reagir ao mouse | Os números se afastam do cursor e voltam; ligado, mostra os ajustes |
 | Cortar a música | Escolhe o início e o fim do trecho que toca e vai para o vídeo; o arquivo não é alterado |
+| Aba Música | Mostra o arquivo escolhido, permite tocar, pausar ou remover e reúne os ajustes de som |
 | Escolher música | Aceita áudio ou vídeo (do vídeo, só o som). O retrato reage ao som em três estilos: Pulso, Equalizador ou Anéis (a foto num círculo com a borda dançando; com o movimento Água, ondas no ritmo saem dele) |
 | Alcance e força do mouse | Tamanho e intensidade do efeito |
 | Rolar sobre o retrato | Aproxima e afasta na direção do cursor |
 | Arrastar | Move o retrato ampliado |
 | Clicar no retrato | Aproxima a câmera; outro clique volta |
-| Qualidade da imagem | Tamanho do PNG: padrão, médio ou alto |
-| Copiar texto | Retrato em ASCII para colar num chat (celular, Discord ou grande) |
-| Salvar PNG | Imagem parada, na qualidade escolhida |
+| Qualidade da imagem | Tamanho do PNG: padrão, média ou alta |
+| Copiar texto | Retrato em ASCII para colar num chat (largura para celular, Discord ou grande) |
+| Baixar PNG | Imagem parada, na qualidade escolhida |
 | Baixar GIF | Gera um GIF da animação desde o início (400 px de largura; imagens deitadas saem mais largas, até 960 px) |
 | Baixar vídeo | Grava a animação em MP4 ou WebM, conforme o navegador. Com a música tocando, ela vai junto (15 s, 30 s ou 1 min) |
 
@@ -66,6 +67,7 @@ foto → amostragem → partículas → placa de vídeo
     ├── texto.js        copiar o retrato como texto
     ├── mensagem.js     a mensagem escondida no retrato
     ├── abas.js         as abas do painel
+    ├── menu.js         o que aparece no menu em cada situação
     ├── audio.js        toca e analisa a música
     ├── corte.js        início e fim do trecho da música
     ├── combinacoes.js  os temas prontos

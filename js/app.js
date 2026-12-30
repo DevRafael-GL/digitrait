@@ -57,13 +57,13 @@ async function carregarFoto(arquivo) {
   zerarEnquadramento(); // o da foto anterior não serve para esta
   montar();
   repetir();
+  atualizarMenu();
 }
 
 // Em fotos muito altas, o Detalhe escolhido daria números demais: aí ele é reduzido
 const MAXIMO_DE_NUMEROS = 1500000;
 // telas de toque costumam ser celulares e tablets, com bem menos memória
 const telaDeToque = matchMedia('(pointer: coarse)').matches;
-
 // no modo Pixels cada ponto é um pixel da foto: não há Detalhe para escolher
 const MAXIMO_DE_PIXELS = telaDeToque ? 500000 : 2000000;
 const modoPixel = () => !!CONJUNTOS[$('caracteres').selectedIndex].pixels;
@@ -402,10 +402,6 @@ for (const id of ['contraste', 'nitidez']) {
 for (const id of ['brilho', 'alcance', 'forca', 'intensidade']) $(id).addEventListener('input', mostrarValores);
 $('repetir').addEventListener('click', repetir);
 $('reagir').addEventListener('change', alternarMouse);
-// esconder os números só faz sentido com o fundo colorido
-const mostrarOpcaoDosNumeros = () => { $('opcao-numeros').hidden = !$('fundo').checked; };
-$('fundo').addEventListener('input', mostrarOpcaoDosNumeros);
-mostrarOpcaoDosNumeros();
 for (const id of ['brilho', 'alcance', 'forca', 'fundo', 'sem-numeros', 'movimento']) $(id).addEventListener('input', () => { mudou = true; });
 addEventListener('resize', ajustarTela);
 for (const botao of document.querySelectorAll('input[name="qualidade"]')) botao.addEventListener('change', mostrarTamanho);
@@ -427,9 +423,19 @@ $('estilo-som').addEventListener('input', () => { mudou = true; });
 function escolherAudio(arquivo) {
   if (!arquivo || exportando || gravando) return;
   carregarAudio(arquivo);
+  $('nome-musica').textContent = arquivo.name;
   $('opcoes-audio').hidden = false;
+  abrirAba($('aba-musica')); // o arquivo pode ter sido arrastado com outra aba aberta
   mudou = true;
+  atualizarMenu();
 }
+
+$('remover-musica').addEventListener('click', () => {
+  removerAudio();
+  $('opcoes-audio').hidden = true;
+  mudou = true;
+  atualizarMenu();
+});
 
 $('arquivo-audio').addEventListener('change', e => {
   escolherAudio(e.target.files[0]);
@@ -439,7 +445,7 @@ $('tocar').addEventListener('click', () => (musica.paused ? tocar() : musica.pau
 for (const evento of ['play', 'pause']) {
   musica.addEventListener(evento, () => { $('tocar').textContent = musica.paused ? 'Tocar música' : 'Pausar música'; });
 }
-musica.addEventListener('error', () => aviso('Não consegui tocar esse arquivo. Tente um MP3 ou MP4.'));
+musica.addEventListener('error', () => musica.getAttribute('src') && aviso('Não consegui tocar esse arquivo. Tente um MP3 ou MP4.'));
 
 // ---------- Zoom e arraste ----------
 const ZOOM_MAXIMO = 24; // com o Detalhe no máximo, é preciso aproximar bastante para ler

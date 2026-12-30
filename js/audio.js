@@ -53,6 +53,13 @@ function carregarAudio(arquivo) {
   tocar();
 }
 
+function removerAudio() {
+  musica.pause();
+  if (musica.src) URL.revokeObjectURL(musica.src);
+  musica.removeAttribute('src');
+  musica.load();
+}
+
 function tocar() {
   prepararAnalise();
   musica.play().catch(() => {}); // arquivo inválido: o evento "error" avisa

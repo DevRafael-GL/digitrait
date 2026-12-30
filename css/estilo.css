@@ -139,8 +139,8 @@ canvas { display: none; cursor: zoom-in; touch-action: none; }
 #local.ligado { border-color: var(--destaque); color: var(--destaque); }
 
 /* ---------- Abas ---------- */
-.abas { display: flex; border-bottom: 1px solid var(--borda); }
-.abas button { flex: 1; padding: 6px 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--suave); font: inherit; font-size: 13px; cursor: pointer; }
+.abas { display: flex; gap: 6px; border-bottom: 1px solid var(--borda); }
+.abas button { flex: 1 0 auto; padding: 6px 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--suave); font: inherit; font-size: 12px; cursor: pointer; }
 .abas button[aria-selected="true"] { border-bottom-color: var(--destaque); color: var(--destaque); }
 .aba { display: flex; flex-direction: column; gap: 12px; }
 .aba[hidden] { display: none; }
@@ -200,3 +200,6 @@ body:has(.com-foto) header p { display: none; }
 .ajustes summary { cursor: pointer; }
 .ajustes summary::marker { color: var(--destaque); }
 .ajustes > .controle, .ajustes > .botao { margin-top: 10px; }
+
+/* explicação curta abaixo de um controle */
+.nota { margin: 0; font-size: 0.8rem; opacity: 0.65; overflow-wrap: anywhere; }

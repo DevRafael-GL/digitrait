@@ -22,6 +22,7 @@
     <div class="abas" role="tablist">
       <button role="tab" id="aba-aparencia" aria-controls="painel-aparencia" aria-selected="true">Aparência</button>
       <button role="tab" id="aba-animacao" aria-controls="painel-animacao" aria-selected="false">Animação</button>
+      <button role="tab" id="aba-musica" aria-controls="painel-musica" aria-selected="false">Música</button>
       <button role="tab" id="aba-mensagem" aria-controls="painel-mensagem" aria-selected="false">Mensagem</button>
     </div>
 
@@ -35,7 +36,7 @@
         <legend>Cor <output id="valor-estilo"></output></legend>
       </fieldset>
       <div class="controle">
-        <label for="caracteres">Caracteres</label>
+        <label for="caracteres">Desenhar com</label>
         <div class="linha">
           <select id="caracteres"></select>
           <input type="text" id="texto" maxlength="40" placeholder="Seu texto" aria-label="Meu texto" hidden>
@@ -76,8 +77,8 @@
           <input type="range" id="nitidez" min="0" max="100" step="10" value="0">
         </div>
       </details>
-      <label class="opcao"><input type="checkbox" id="fundo"> Fundo colorido</label>
-      <label class="opcao" id="opcao-numeros" hidden><input type="checkbox" id="sem-numeros"> Esconder os números</label>
+      <label class="opcao" id="opcao-fundo"><input type="checkbox" id="fundo"> Fundo colorido</label>
+      <label class="opcao" id="opcao-numeros" hidden><input type="checkbox" id="sem-numeros"> Esconder os caracteres</label>
     </section>
 
     <section class="aba" id="painel-animacao" role="tabpanel" aria-labelledby="aba-animacao" hidden>
@@ -90,7 +91,7 @@
         <select id="movimento"></select>
       </div>
       <button class="botao" id="repetir" disabled>Repetir animação</button>
-      <label class="opcao"><input type="checkbox" id="reagir"> Reagir ao mouse</label>
+      <label class="opcao" id="opcao-mouse"><input type="checkbox" id="reagir"> Reagir ao mouse</label>
       <div class="grupo" id="opcoes-mouse" hidden>
         <div class="controle">
           <label for="alcance">Alcance <output id="valor-alcance"></output></label>
@@ -101,11 +102,19 @@
           <input type="range" id="forca" min="0.1" max="2" step="0.1" value="0.2">
         </div>
       </div>
+    </section>
+
+    <section class="aba" id="painel-musica" role="tabpanel" aria-labelledby="aba-musica" hidden>
       <label class="botao">Escolher música
         <input type="file" id="arquivo-audio" accept="audio/*,video/mp4,video/webm" class="oculto">
       </label>
+      <p class="nota" id="sem-musica">O retrato se move no ritmo da música. O arquivo não sai do seu computador.</p>
       <div class="grupo" id="opcoes-audio" hidden>
-        <button class="botao" id="tocar">Pausar música</button>
+        <p class="nota" id="nome-musica"></p>
+        <div class="dupla">
+          <button class="botao" id="tocar">Pausar música</button>
+          <button class="botao" id="remover-musica">Remover</button>
+        </div>
         <details class="ajustes" id="corte">
           <summary>Cortar a música</summary>
           <div class="controle">
@@ -127,13 +136,14 @@
         <div class="controle">
           <label for="estilo-som">Estilo da reação</label>
           <select id="estilo-som"></select>
+          <p class="nota" id="dica-aneis" hidden>Para ver ondas no fundo, escolha o movimento Água na aba Animação.</p>
         </div>
         <div class="controle">
-          <label for="intensidade">Reação ao som <output id="valor-intensidade"></output></label>
+          <label for="intensidade">Intensidade <output id="valor-intensidade"></output></label>
           <input type="range" id="intensidade" min="0.2" max="2" step="0.1" value="1">
         </div>
         <div class="controle">
-          <label for="duracao-video">Vídeo com música</label>
+          <label for="duracao-video">Duração do vídeo</label>
           <select id="duracao-video">
             <option value="15" selected>15 segundos</option>
             <option value="30">30 segundos</option>
@@ -149,21 +159,22 @@
         <label for="mensagem">Mensagem escondida <output id="valor-mensagem"></output></label>
         <textarea id="mensagem" rows="4" maxlength="200" placeholder="Escreva algo para aparecer de perto"></textarea>
       </div>
+      <p class="nota" id="sem-mensagem" hidden>A mensagem não funciona com Pixels: não há caracteres onde escrevê-la.</p>
       <button class="botao" id="local" disabled>⌖ Escolher local</button>
       <button class="botao" id="revelar" disabled>Revelar</button>
     </section>
 
     <div class="salvar">
       <details name="salvar">
-        <summary class="botao principal">Salvar imagem</summary>
+        <summary class="botao principal">Baixar imagem</summary>
         <fieldset class="qualidade">
           <legend>Qualidade</legend>
           <label><input type="radio" name="qualidade" value="1" checked><span>Padrão</span></label>
-          <label><input type="radio" name="qualidade" value="2"><span>Médio</span></label>
-          <label><input type="radio" name="qualidade" value="3"><span>Alto</span></label>
+          <label><input type="radio" name="qualidade" value="2"><span>Média</span></label>
+          <label><input type="radio" name="qualidade" value="3"><span>Alta</span></label>
           <p id="dica-qualidade">Escolha uma foto primeiro.</p>
         </fieldset>
-        <button class="botao" id="salvar" disabled>Salvar PNG</button>
+        <button class="botao" id="salvar" disabled>Baixar PNG</button>
       </details>
       <div class="dupla">
         <button class="botao" id="video" disabled>Baixar vídeo</button>
@@ -171,7 +182,7 @@
       </div>
       <details name="salvar">
         <summary class="botao">Copiar texto</summary>
-        <label class="tamanho">Tamanho
+        <label class="tamanho">Largura
           <select id="largura-texto">
             <option value="32">Celular</option>
             <option value="48" selected>Discord</option>
@@ -194,7 +205,7 @@
       <p>Arraste uma foto para cá</p>
       <small>Rosto de perto, fundo escuro e luz lateral funcionam melhor.</small>
     </div>
-    <canvas id="tela" aria-label="Retrato formado por números"></canvas>
+    <canvas id="tela" aria-label="Retrato gerado a partir da foto"></canvas>
     <p id="aviso" role="status"></p>
   </main>
 
@@ -213,6 +224,7 @@
   <script src="js/corte.js"></script>
   <script src="js/enquadrar.js"></script>
   <script src="js/combinacoes.js"></script>
+  <script src="js/menu.js"></script>
   <script src="js/exportar.js"></script>
   <script src="js/texto.js"></script>
 </body>

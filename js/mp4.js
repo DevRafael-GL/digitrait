@@ -2,7 +2,7 @@
 // O MP4 é uma árvore de "caixas": 4 bytes de tamanho, 4 de nome e o conteúdo.
 // Roda dentro do worker (video.js copia estas funções para lá): não use nada de fora daqui.
 
-function criarMp4(video, som) {
+export function criarMp4(video, som) {
   const juntar = partes => {
     const tudo = new Uint8Array(partes.reduce((soma, p) => soma + p.length, 0));
     let onde = 0;

@@ -1,18 +1,25 @@
 // Salvar o retrato como PNG, ou a animação como GIF ou vídeo.
 // Usa o que o app.js define: tela, retrato, desenhar, visaoGeral etc.
+import {
+  retrato, exportando, definirExportando, aviso, ajustarTela, repetir, qualidadeEscolhida, tamanhoDoPng, renderizador, tela, desenhar, visaoGeral, DURACAO, camera, alvo, definirRevelacao, definirGravando, blocoDaMensagem, revelar,
+} from './app.js';
+import { temAudio, musica, analisarTrecho, trilhaDaMusica } from './audio.js';
+import { $ } from './dom.js';
+import { criarPaleta, criarGif } from './gif.js';
+import { trecho, duracaoDoTrecho } from './corte.js';
 
-const TEMPO_FINAL = 1500;  // quanto o retrato formado aparece no fim, em ms
+export const TEMPO_FINAL = 1500;  // quanto o retrato formado aparece no fim, em ms
 const TEMPO_COM_MOVIMENTO = 4000; // no GIF, quando há o que ver depois de formado
 // Tamanho do GIF: imagens deitadas ganham largura, para não saírem baixinhas
 const GIF_PONTOS = 200000;  // total aproximado de pixels (400 × 500)
 const GIF_LARGURA_MINIMA = 400, GIF_LARGURA_MAXIMA = 960;
 const GIF_ATRASO = 8;      // centésimos de segundo por quadro (12,5 por segundo)
-const TEMPO_DA_REVELACAO = 4000; // fim do vídeo, quando há mensagem escondida
+export const TEMPO_DA_REVELACAO = 4000; // fim do vídeo, quando há mensagem escondida
 const LADO_DO_BLOCO = 2048; // o PNG é montado em pedaços deste tamanho
 
-const pausa = ms => new Promise(ok => setTimeout(ok, ms));
+export const pausa = ms => new Promise(ok => setTimeout(ok, ms));
 
-function baixar(blob, nome) {
+export function baixar(blob, nome) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
   link.download = nome;
@@ -21,9 +28,9 @@ function baixar(blob, nome) {
 }
 
 // Trava os controles para nada mudar no meio da exportação
-async function exportar(tarefa, repetirDepois = true) {
+export async function exportar(tarefa, repetirDepois = true) {
   if (!retrato || exportando) return;
-  exportando = true;
+  definirExportando(true);
   // só os que estão ligados: os outros continuam desligados depois
   const controles = [...document.querySelectorAll('.painel :is(input, button, select, textarea):not(:disabled)')];
   controles.forEach(c => { c.disabled = true; });
@@ -35,7 +42,7 @@ async function exportar(tarefa, repetirDepois = true) {
     aviso('Não foi possível gerar o arquivo. Tente uma qualidade ou um Detalhe menor.');
   } finally {
     controles.forEach(c => { c.disabled = false; });
-    exportando = false;
+    definirExportando(false);
     ajustarTela();
     if (repetirDepois) repetir();
   }
@@ -119,7 +126,7 @@ async function salvarGif() {
 }
 
 // Reserva do video.js: grava o canvas em tempo real com o MediaRecorder do navegador
-async function salvarVideo() {
+export async function salvarVideo() {
   // com a música tocando, ela entra no vídeo; pausada, o vídeo sai mudo
   const trilha = trilhaDaMusica();
   const comSom = trilha.length > 0;
@@ -136,14 +143,14 @@ async function salvarVideo() {
 
   repetir();
   Object.assign(camera, alvo); // o vídeo começa da visão completa, sem a mensagem
-  revelacao = 0;
-  exportando = false; // a animação normal precisa desenhar enquanto gravamos
+  definirRevelacao(0);
+  definirExportando(false); // a animação normal precisa desenhar enquanto gravamos
   const fluxo = new MediaStream([...tela.captureStream(30).getVideoTracks(), ...trilha]);
   const gravador = new MediaRecorder(fluxo, { mimeType: tipo, videoBitsPerSecond: 12e6 });
   const pedacos = [];
   gravador.ondataavailable = e => pedacos.push(e.data);
   const parou = new Promise(ok => { gravador.onstop = ok; });
-  gravando = true;
+  definirGravando(true);
   try {
     if (comSom) { // o vídeo começa junto com o trecho escolhido
       musica.currentTime = trecho.inicio;
@@ -166,12 +173,15 @@ async function salvarVideo() {
     gravador.stop();
     await parou;
   } finally {
-    gravando = false;
+    definirGravando(false);
   }
   const extensao = tipo.startsWith('video/mp4') ? 'mp4' : 'webm';
   baixar(new Blob(pedacos, { type: tipo }), `digitrait.${extensao}`);
 }
-
-$('salvar').addEventListener('click', () => exportar(salvarPng, false));
-$('gif').addEventListener('click', () => exportar(salvarGif));
 // o botão de vídeo é ligado em video.js, que só recorre à gravação acima se precisar
+
+// Liga os controles; chamado por principal.js
+export function iniciar() {
+  $('salvar').addEventListener('click', () => exportar(salvarPng, false));
+  $('gif').addEventListener('click', () => exportar(salvarGif));
+}

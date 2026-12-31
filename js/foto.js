@@ -1,13 +1,13 @@
 // Leitura da foto: nada aqui sabe como os números serão desenhados.
 
-const abrirFoto = arquivo => createImageBitmap(arquivo);
+export const abrirFoto = arquivo => createImageBitmap(arquivo);
 
 // como a foto está posicionada dentro do retrato; quem muda é o enquadrar.js
-const enquadramento = { zoom: 1, x: 0, y: 0 };
+export const enquadramento = { zoom: 1, x: 0, y: 0 };
 
 // Reduz a foto até que 1 pixel corresponda a 1 número
 // `nitidez` vai de 0 (como na foto) a 1; `contraste`, de -0.5 a 0.5
-function amostrar(imagem, colunas, nitidez = 0, contraste = 0, { zoom, x, y } = enquadramento) {
+export function amostrar(imagem, colunas, nitidez = 0, contraste = 0, { zoom, x, y } = enquadramento) {
   const linhas = Math.max(1, Math.round(colunas * imagem.height / imagem.width));
   const pequena = document.createElement('canvas');
   pequena.width = colunas;

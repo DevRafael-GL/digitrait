@@ -1,6 +1,8 @@
 // Tela cheia: o retrato ocupa a janela toda, sem o menu.
 // O visual vem da classe "cheia" (CSS), que funciona em qualquer navegador. Onde dá,
 // também pedimos a tela cheia de verdade, que esconde as barras (o Safari do iPhone não deixa).
+import { $ } from './dom.js';
+import { ajustarTela } from './app.js';
 
 let telaCheiaDoNavegador = false;
 
@@ -21,15 +23,18 @@ function alternarTelaCheia() {
   else if (document.fullscreenElement) document.exitFullscreen();
 }
 
-$('tela-cheia').addEventListener('click', alternarTelaCheia);
-addEventListener('keydown', e => {
-  if (e.key === 'Escape' && document.body.classList.contains('cheia')) alternarTelaCheia();
-});
-// sair pelo próprio navegador (Esc ou o "voltar" do Android) também traz o menu de volta
-document.addEventListener('fullscreenchange', () => {
-  if (document.fullscreenElement) telaCheiaDoNavegador = true;
-  else if (telaCheiaDoNavegador) {
-    telaCheiaDoNavegador = false;
-    mostrarTelaCheia(false);
-  }
-});
+// Liga os controles; chamado por principal.js
+export function iniciar() {
+  $('tela-cheia').addEventListener('click', alternarTelaCheia);
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.body.classList.contains('cheia')) alternarTelaCheia();
+  });
+  // sair pelo próprio navegador (Esc ou o "voltar" do Android) também traz o menu de volta
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement) telaCheiaDoNavegador = true;
+    else if (telaCheiaDoNavegador) {
+      telaCheiaDoNavegador = false;
+      mostrarTelaCheia(false);
+    }
+  });
+}

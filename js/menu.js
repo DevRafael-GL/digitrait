@@ -1,7 +1,11 @@
 // O que aparece no menu conforme as escolhas. As regras ficam juntas aqui, para
 // nenhuma opção aparecer onde não tem efeito.
+import { modoPixel, foto } from './app.js';
+import { $, telaDeToque } from './dom.js';
+import { EFEITOS_DE_CARACTERES } from './animacoes.js';
+import { temAudio, ESTILOS_DE_SOM } from './audio.js';
 
-function atualizarMenu() {
+export function atualizarMenu() {
   const pixels = modoPixel();
   const comFoto = !!foto;
 
@@ -29,7 +33,10 @@ function atualizarMenu() {
   $('dica-aneis').hidden = !aneis || $('movimento').value === 'Água';
 }
 
-// direto nos controles (e não no painel), porque os temas disparam os eventos neles
-for (const id of ['caracteres', 'animacao']) $(id).addEventListener('change', atualizarMenu);
-for (const id of ['fundo', 'movimento', 'estilo-som']) $(id).addEventListener('input', atualizarMenu);
-atualizarMenu();
+// Liga os controles; chamado por principal.js
+export function iniciar() {
+  // direto nos controles (e não no painel), porque os temas disparam os eventos neles
+  for (const id of ['caracteres', 'animacao']) $(id).addEventListener('change', atualizarMenu);
+  for (const id of ['fundo', 'movimento', 'estilo-som']) $(id).addEventListener('input', atualizarMenu);
+  atualizarMenu();
+}

@@ -1,5 +1,6 @@
 // Combinações prontas: um toque escolhe cor, caracteres e animações de uma vez.
 // Para criar uma nova, basta acrescentar uma linha.
+import { $ } from './dom.js';
 
 // Todo tema parte destes ajustes, para dar o mesmo resultado não importa o que foi mexido antes.
 // Se um tema precisar de outro valor, é só escrever na linha dele.
@@ -58,14 +59,17 @@ function marcarTema() {
   [...$('combinacoes').children].forEach((botao, i) => botao.setAttribute('aria-pressed', temaEmUso(COMBINACOES[i])));
 }
 
-for (const combinacao of COMBINACOES) {
-  const botao = document.createElement('button');
-  botao.className = 'botao';
-  botao.textContent = combinacao.nome;
-  botao.addEventListener('click', () => usarCombinacao(combinacao));
-  $('combinacoes').append(botao);
-}
+// Liga os controles; chamado por principal.js
+export function iniciar() {
+  for (const combinacao of COMBINACOES) {
+    const botao = document.createElement('button');
+    botao.className = 'botao';
+    botao.textContent = combinacao.nome;
+    botao.addEventListener('click', () => usarCombinacao(combinacao));
+    $('combinacoes').append(botao);
+  }
 
-// qualquer ajuste feito à mão no painel atualiza a marca
-for (const evento of ['input', 'change']) document.querySelector('.painel').addEventListener(evento, marcarTema);
-marcarTema();
+  // qualquer ajuste feito à mão no painel atualiza a marca
+  for (const evento of ['input', 'change']) document.querySelector('.painel').addEventListener(evento, marcarTema);
+  marcarTema();
+}

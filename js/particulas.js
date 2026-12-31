@@ -1,15 +1,15 @@
 // Transforma os pixels lidos em partículas (os dados de cada número).
 
-const CELULA = 8; // espaço de cada número, nas unidades do retrato
+export const CELULA = 8; // espaço de cada número, nas unidades do retrato
 
 // Copia as cores da foto (0 a 255, com transparência) para as partículas (0 a 1, sem ela)
-function pintarParticulas(corFoto, pixels) {
+export function pintarParticulas(corFoto, pixels) {
   for (let i = 0; i < corFoto.length / 3; i++) {
     for (let c = 0; c < 3; c++) corFoto[i * 3 + c] = pixels[i * 4 + c] / 255;
   }
 }
 
-function criarParticulas({ colunas, linhas, pixels }) {
+export function criarParticulas({ colunas, linhas, pixels }) {
   const total = colunas * linhas;
   const destino = new Float32Array(total * 2); // posição final
   const corFoto = new Float32Array(total * 3); // cor do pixel
@@ -41,7 +41,7 @@ function criarParticulas({ colunas, linhas, pixels }) {
 
 // Escolhe o caractere de cada partícula: sorteado, em sequência para
 // formar um texto, ou pelo brilho do ponto (ASCII)
-function distribuirCaracteres({ atributos, largura }, quantos, { emOrdem, porBrilho }) {
+export function distribuirCaracteres({ atributos, largura }, quantos, { emOrdem, porBrilho }) {
   const [cores] = atributos.corFoto;
   const [digito] = atributos.digito;
   const colunas = largura / CELULA;

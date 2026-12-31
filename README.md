@@ -74,6 +74,8 @@ foto → amostragem → partículas → placa de vídeo
 ├── vite.config.js      compilação
 ├── css/estilo.css      aparência
 └── js/
+    ├── principal.js    ponto de entrada: liga os módulos
+    ├── dom.js          atalhos da página
     ├── foto.js         abre e amostra a imagem
     ├── enquadrar.js    posiciona a foto dentro do retrato
     ├── particulas.js   gera os dados de cada número
@@ -88,7 +90,8 @@ foto → amostragem → partículas → placa de vídeo
     ├── baixar.js       a janela Baixar, com as opções de cada formato
     ├── mural.js        montagem e edição de várias fotos numa imagem só
     ├── menu.js         o que aparece no menu em cada situação
-    ├── video.js        gera o vídeo num Web Worker
+    ├── video.js        pede o vídeo ao Web Worker
+    ├── trabalhador.js  o worker: desenha e comprime o vídeo
     ├── mp4.js          monta o arquivo MP4
     ├── audio.js        toca e analisa a música
     ├── corte.js        início e fim do trecho da música
@@ -99,5 +102,7 @@ foto → amostragem → partículas → placa de vídeo
     └── exportar.js     salva o PNG, gera o GIF e grava o vídeo
 ```
 
-Os scripts ainda são clássicos, não módulos ES: dividem o mesmo escopo global, e a ordem
-deles no `index.html` importa.
+Cada arquivo é um módulo ES: declara com `import` o que usa e expõe com `export` só o que os
+outros precisam. O `index.html` carrega apenas o `principal.js`, que chama o `iniciar()` de cada
+módulo numa ordem fixa, pois ela decide a ordem em que os eventos são tratados. Por serem
+módulos, a página precisa de um servidor (`npm run dev`) e não abre com duplo clique.

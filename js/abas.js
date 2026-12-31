@@ -2,7 +2,7 @@
 
 const ABAS = [...document.querySelectorAll('[role="tab"]')];
 
-function abrirAba(escolhida) {
+export function abrirAba(escolhida) {
   for (const aba of ABAS) {
     const aberta = aba === escolhida;
     aba.setAttribute('aria-selected', aberta);
@@ -10,4 +10,7 @@ function abrirAba(escolhida) {
   }
 }
 
-for (const aba of ABAS) aba.addEventListener('click', () => abrirAba(aba));
+// Liga os controles; chamado por principal.js
+export function iniciar() {
+  for (const aba of ABAS) aba.addEventListener('click', () => abrirAba(aba));
+}

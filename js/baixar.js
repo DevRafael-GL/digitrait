@@ -1,5 +1,8 @@
 // A janela "Baixar": escolhe-se o formato e só aparecem as opções dele.
 // Quem gera os arquivos continua sendo exportar.js, video.js e texto.js.
+import { $ } from './dom.js';
+import { tempoDoVideo, QUALIDADES_DO_VIDEO, trabalho } from './video.js';
+import { temAudio } from './audio.js';
 
 const janelaBaixar = $('janela-baixar');
 
@@ -17,13 +20,16 @@ function atualizarJanela() {
     + (trabalho ? ' Há um vídeo sendo gerado.' : '');
 }
 
-$('abrir-baixar').addEventListener('click', () => {
-  atualizarJanela();
-  janelaBaixar.showModal();
-});
-janelaBaixar.addEventListener('change', atualizarJanela);
-$('fechar-baixar').addEventListener('click', () => janelaBaixar.close());
-// um toque fora da janela também fecha
-janelaBaixar.addEventListener('click', e => { if (e.target === janelaBaixar) janelaBaixar.close(); });
-// escolhido o arquivo, a janela sai da frente para o retrato e o andamento aparecerem
-for (const id of ['salvar', 'video', 'gif', 'copiar']) $(id).addEventListener('click', () => janelaBaixar.close());
+// Liga os controles; chamado por principal.js
+export function iniciar() {
+  $('abrir-baixar').addEventListener('click', () => {
+    atualizarJanela();
+    janelaBaixar.showModal();
+  });
+  janelaBaixar.addEventListener('change', atualizarJanela);
+  $('fechar-baixar').addEventListener('click', () => janelaBaixar.close());
+  // um toque fora da janela também fecha
+  janelaBaixar.addEventListener('click', e => { if (e.target === janelaBaixar) janelaBaixar.close(); });
+  // escolhido o arquivo, a janela sai da frente para o retrato e o andamento aparecerem
+  for (const id of ['salvar', 'video', 'gif', 'copiar']) $(id).addEventListener('click', () => janelaBaixar.close());
+}

@@ -1,7 +1,7 @@
 // Shaders: programas em GLSL que rodam na placa de vídeo.
 
 // Calcula onde cada número está em cada instante
-const SHADER_VERTICE = `#version 300 es
+export const SHADER_VERTICE = `#version 300 es
 in vec2 destino;     // posição final no retrato
 in vec3 corFoto;     // cor do pixel naquela posição
 in vec4 acaso;       // 4 sorteios, para cada número se mover de um jeito
@@ -324,7 +324,7 @@ void main() {
 }`;
 
 // Pinta cada número, recortando o desenho dele numa tira de caracteres
-const SHADER_PIXEL = `#version 300 es
+export const SHADER_PIXEL = `#version 300 es
 precision mediump float;
 uniform sampler2D tira;
 uniform float fundo;  // 0 = preto entre os números
@@ -346,7 +346,7 @@ void main() {
 // redução por conta do navegador criava manchas (efeito moiré).
 
 // Um único triângulo que cobre a tela inteira
-const SHADER_TELA_VERTICE = `#version 300 es
+export const SHADER_TELA_VERTICE = `#version 300 es
 out vec2 uv;
 void main() {
   uv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
@@ -354,7 +354,7 @@ void main() {
 }`;
 
 // Cada pixel da tela é a média de uma área da imagem grande
-const SHADER_TELA_PIXEL = `#version 300 es
+export const SHADER_TELA_PIXEL = `#version 300 es
 precision highp float;
 uniform sampler2D imagem;
 uniform vec2 area;   // tamanho da área, em fração da imagem
@@ -375,7 +375,7 @@ void main() {
 
 // ---------- Granulado ----------
 // Ruído fino e sem cor, como o dos editores de foto. É parado: depende só do lugar.
-const SHADER_GRAO = `#version 300 es
+export const SHADER_GRAO = `#version 300 es
 precision highp float;
 uniform vec2 canto;    // onde este bloco começa na imagem inteira (PNG grande)
 uniform float altura;  // altura da área de desenho

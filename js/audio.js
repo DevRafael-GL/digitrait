@@ -1,8 +1,9 @@
 // Faz o retrato reagir a uma música. Este arquivo só toca e "escuta" o som:
 // devolve três níveis de 0 a 1 (grave, médio e agudo). Quem desenha não sabe de onde eles vêm.
+import { manterNoTrecho, trecho } from './corte.js';
 
 // A posição na lista é o número que o shader recebe
-const ESTILOS_DE_SOM = ['Pulso', 'Equalizador', 'Anéis'];
+export const ESTILOS_DE_SOM = ['Pulso', 'Equalizador', 'Anéis'];
 
 const BARRAS = 16;      // faixas do equalizador, dos graves aos agudos
 const ANEIS = 4;        // quantos anéis podem estar abertos ao mesmo tempo
@@ -11,8 +12,7 @@ const VIDA_DO_ANEL = 2; // segundos
 // faixas de frequência, em hertz
 const FAIXAS = [[40, 160], [300, 2000], [4000, 10000]];
 
-const musica = new Audio();
-musica.loop = true;
+export const musica = new Audio();
 
 // o que já foi ouvido: há um para a música tocando e outro a cada análise para o GIF
 const criarEscuta = () => ({
@@ -26,7 +26,7 @@ const criarEscuta = () => ({
 });
 
 const aoVivo = criarEscuta();
-let arquivoDaMusica = null;
+export let arquivoDaMusica = null;
 let analisador = null;
 let saidaParaGravar = null; // cópia do som que vai para o vídeo
 
@@ -37,7 +37,7 @@ function criarAnalisador(contexto) {
   return novo;
 }
 
-const temAudio = () => !!musica.src;
+export const temAudio = () => !!musica.src;
 
 // Só pode ser criado depois de um clique: é uma regra dos navegadores
 function prepararAnalise() {
@@ -53,7 +53,7 @@ function prepararAnalise() {
   analisador.context.resume();
 }
 
-function carregarAudio(arquivo) {
+export function carregarAudio(arquivo) {
   if (!arquivo) return;
   prepararAnalise();
   if (musica.src) URL.revokeObjectURL(musica.src);
@@ -63,7 +63,7 @@ function carregarAudio(arquivo) {
   tocar();
 }
 
-function removerAudio() {
+export function removerAudio() {
   musica.pause();
   if (musica.src) URL.revokeObjectURL(musica.src);
   musica.removeAttribute('src');
@@ -71,13 +71,13 @@ function removerAudio() {
   musica.load();
 }
 
-function tocar() {
+export function tocar() {
   prepararAnalise();
   musica.play().catch(() => {}); // arquivo inválido: o evento "error" avisa
 }
 
 // A faixa de som a gravar no vídeo. Lista vazia se não há música tocando
-const trilhaDaMusica = () => (saidaParaGravar && !musica.paused ? saidaParaGravar.stream.getAudioTracks() : []);
+export const trilhaDaMusica = () => (saidaParaGravar && !musica.paused ? saidaParaGravar.stream.getAudioTracks() : []);
 
 // volume de 0 a 1 entre duas frequências
 function volumeDaFaixa(amostras, taxa, de, ate) {
@@ -136,10 +136,10 @@ const fotografarEscuta = (escuta, agora) => ({
   presenca: escuta.presenca,
 });
 
-const escutaAoVivo = () => fotografarEscuta(aoVivo, performance.now() / 1000);
+export const escutaAoVivo = () => fotografarEscuta(aoVivo, performance.now() / 1000);
 
 // Lê o som deste instante. Devolve true enquanto o retrato precisar ser redesenhado
-function atualizarSom() {
+export function atualizarSom() {
   if (!analisador) return false;
   manterNoTrecho(); // definido em corte.js; aqui é conferido a cada quadro, sem atraso
   const agora = performance.now() / 1000;
@@ -150,7 +150,7 @@ function atualizarSom() {
 
 // Ouve o trecho sem tocar, mais rápido que o tempo real, e anota o som a cada 1/60 s
 // (o mesmo ritmo da tela). Devolve uma função: instante em segundos → o que se ouve
-async function analisarTrecho(segundos, arquivo = arquivoDaMusica, parte = { ...trecho }) {
+export async function analisarTrecho(segundos, arquivo = arquivoDaMusica, parte = { ...trecho }) {
   const PASSO = 1 / 60;
   const contexto = new OfflineAudioContext(1, Math.ceil(segundos * 44100), 44100);
   const fonte = contexto.createBufferSource();
@@ -176,7 +176,7 @@ async function analisarTrecho(segundos, arquivo = arquivoDaMusica, parte = { ...
 }
 
 // O som do trecho, repetido até completar `segundos`: os dois canais, para a trilha do vídeo
-async function cortarSom(arquivo, parte, segundos, taxa) {
+export async function cortarSom(arquivo, parte, segundos, taxa) {
   const som = await new OfflineAudioContext(2, 1, taxa).decodeAudioData(await arquivo.arrayBuffer());
   const inicio = Math.round(parte.inicio * taxa);
   const tamanho = Math.max(Math.min(Math.round(parte.fim * taxa), som.length) - inicio, 1);
@@ -188,4 +188,9 @@ async function cortarSom(arquivo, parte, segundos, taxa) {
     }
     return canal;
   });
+}
+
+// Liga os controles; chamado por principal.js
+export function iniciar() {
+  musica.loop = true;
 }

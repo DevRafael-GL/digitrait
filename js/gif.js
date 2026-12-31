@@ -3,7 +3,7 @@
 
 // ---------- 1. Escolher as 256 cores (corte pela mediana) ----------
 // Começa com um grupo com todos os pixels e vai partindo o grupo mais variado ao meio.
-function criarPaleta(amostras) {
+export function criarPaleta(amostras) {
   const pixels = [];
   for (const dados of amostras) {
     for (let i = 0; i < dados.length; i += 4 * 7) pixels.push([dados[i], dados[i + 1], dados[i + 2]]);
@@ -104,7 +104,7 @@ function comprimir(indices) {
 
 // ---------- 4. Montar o arquivo ----------
 // `atraso` é o tempo de cada quadro em centésimos de segundo.
-function criarGif(largura, altura, paleta, atraso) {
+export function criarGif(largura, altura, paleta, atraso) {
   const partes = [];
   const memoria = new Int16Array(32768).fill(-1);
   const bytes = lista => partes.push(Uint8Array.from(lista));

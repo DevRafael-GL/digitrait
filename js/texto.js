@@ -1,5 +1,8 @@
 // Copiar o retrato como texto, para colar num chat.
 // Usa o que o app.js define: foto, $, aviso. Texto não tem cor.
+import { amostrar } from './foto.js';
+import { foto, aviso } from './app.js';
+import { $ } from './dom.js';
 
 const RAMPA = ' .:-=+*#%@'; // do mais vazio (sombra) ao mais cheio (luz)
 
@@ -42,14 +45,17 @@ async function copiar(texto) {
   }
 }
 
-$('copiar').addEventListener('click', async () => {
-  // as três crases fazem WhatsApp, Discord e outros usarem letras de mesma largura
-  const texto = '```\n' + montarTexto(Number($('largura-texto').value)) + '\n```';
-  try {
-    await copiar(texto);
-    aviso(`Texto copiado (${texto.length.toLocaleString('pt-BR')} caracteres). Cole no chat.`);
-  } catch (erro) {
-    console.error(erro);
-    aviso('Não consegui copiar o texto neste navegador.');
-  }
-});
+// Liga os controles; chamado por principal.js
+export function iniciar() {
+  $('copiar').addEventListener('click', async () => {
+    // as três crases fazem WhatsApp, Discord e outros usarem letras de mesma largura
+    const texto = '```\n' + montarTexto(Number($('largura-texto').value)) + '\n```';
+    try {
+      await copiar(texto);
+      aviso(`Texto copiado (${texto.length.toLocaleString('pt-BR')} caracteres). Cole no chat.`);
+    } catch (erro) {
+      console.error(erro);
+      aviso('Não consegui copiar o texto neste navegador.');
+    }
+  });
+}

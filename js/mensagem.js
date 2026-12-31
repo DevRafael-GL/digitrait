@@ -1,5 +1,7 @@
 // Mensagem escondida: escrita no meio dos caracteres do retrato, só aparece
 // para quem aproxima, ou quando é revelada.
+import { separarCaracteres } from './caracteres.js';
+import { CELULA } from './particulas.js';
 
 const LUZ_DA_CELULA = [0.299, 0.587, 0.114];
 
@@ -44,7 +46,7 @@ function acharLugar(cores, colunas, linhas, largura, altura) {
 // Escreve a mensagem no retrato. Os caracteres dela entram no fim da tira.
 // Devolve a tira completa e o bloco ocupado (em células), ou null se não há mensagem.
 // `lugar` é o ponto escolhido (de 0 a 1 na largura e na altura); sem ele, é automático
-function esconderMensagem(retrato, letras, texto, lugar) {
+export function esconderMensagem(retrato, letras, texto, lugar) {
   const [destaque] = retrato.atributos.destaque;
   destaque.fill(0);
   const colunas = retrato.largura / CELULA;

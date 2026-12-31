@@ -1,12 +1,17 @@
 // Tudo o que fala com a placa de vídeo (WebGL 2) fica aqui.
+import {
+  SHADER_VERTICE, SHADER_PIXEL, SHADER_TELA_VERTICE, SHADER_TELA_PIXEL, SHADER_GRAO,
+} from './shaders.js';
+import { CELULA } from './particulas.js';
+import { MOVIMENTOS } from './animacoes.js';
 
 // tamanho do retrato nos movimentos que o deformam, para as bordas não serem cortadas
-const MARGEM_DA_ONDA = 0.95;
+export const MARGEM_DA_ONDA = 0.95;
 
 const SEM_BARRAS = new Float32Array(16);
 const SEM_ANEIS = [9, 9, 9, 9]; // anéis velhos demais para aparecer
 
-function criarRenderizador(tela) {
+export function criarRenderizador(tela) {
   const gl = tela.getContext('webgl2', { alpha: false, antialias: false });
   if (!gl) return null;
 

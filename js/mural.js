@@ -140,6 +140,67 @@ function zoomDaFotoInteira(peca) {
 }
 
 // a mesma função desenha a prévia e a imagem final
+// cantos: de 0 (retos) a 100 (o lado menor vira um semicírculo; num quadro quadrado, um círculo)
+const raioDosCantos = (peca, largura, altura) => (peca.cantos ?? 0) / 100 * Math.min(largura, altura) / 2;
+
+// a foto dentro do quadro, já recortada pelos cantos
+function pintarFoto(ctx, peca, esquerda, topo, largura, altura, completa) {
+  const angulo = (peca.endireitar ?? 0) * Math.PI / 180;
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(esquerda, topo, largura, altura, raioDosCantos(peca, largura, altura));
+  ctx.clip();
+  ctx.imageSmoothingQuality = 'high';
+  ctx.fillStyle = '#000';
+  if ((peca.zoom ?? 1) < 1) ctx.fillRect(esquerda, topo, largura, altura); // preto onde a foto não alcança
+  ctx.translate(esquerda + largura / 2, topo + altura / 2);
+  ctx.rotate(angulo);
+  // girada, a foto precisa crescer um pouco para os cantos do quadro não ficarem vazios
+  const folga = Math.cos(angulo) + Math.abs(Math.sin(angulo)) * Math.max(largura / altura, altura / largura);
+  ctx.scale(folga, folga);
+  const dentro = fotoNoQuadro(peca, largura, altura);
+  ctx.drawImage(fonteDaPeca(peca, completa), dentro.x - largura / 2, dentro.y - altura / 2, dentro.w, dentro.h);
+  ctx.restore();
+}
+
+// Bordas esfumadas: a foto é desenhada à parte e apagada aos poucos perto da beirada.
+// A máscara é a sombra borrada de um retângulo menor (o ctx.filter não é confiável no Safari).
+const camada = document.createElement('canvas');
+const mascara = document.createElement('canvas');
+function pintarEsfumada(ctx, peca, esquerda, topo, largura, altura, completa) {
+  camada.width = mascara.width = largura;
+  camada.height = mascara.height = altura;
+  const c = camada.getContext('2d');
+  pintarFoto(c, peca, 0, 0, largura, altura, completa);
+  const faixa = peca.esfumado / 100 * 0.25 * Math.min(largura, altura);
+  const m = mascara.getContext('2d');
+  const longe = largura * 2; // o retângulo fica fora do canvas; só a sombra cai dentro
+  m.shadowColor = '#000';
+  m.shadowBlur = faixa;
+  m.shadowOffsetX = longe;
+  m.beginPath();
+  m.roundRect(faixa - longe, faixa, largura - 2 * faixa, altura - 2 * faixa,
+    Math.max(0, raioDosCantos(peca, largura, altura) - faixa));
+  m.fill();
+  c.globalCompositeOperation = 'destination-in';
+  c.drawImage(mascara, 0, 0);
+  c.globalCompositeOperation = 'source-over';
+  ctx.drawImage(camada, esquerda, topo);
+}
+
+// a espessura acompanha o mural, e não a foto: todas as bordas iguais ficam iguais
+function pintarBorda(ctx, peca, esquerda, topo, largura, altura, ladoDoMural) {
+  const espessura = peca.borda / 100 * 0.05 * ladoDoMural;
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(esquerda, topo, largura, altura, raioDosCantos(peca, largura, altura));
+  ctx.clip();
+  ctx.lineWidth = 2 * espessura; // a metade de fora é cortada
+  ctx.strokeStyle = peca.corBorda ?? '#ffffff';
+  ctx.stroke();
+  ctx.restore();
+}
+
 function pintarMural(ctx, l, a, completa = false) {
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, l, a);
@@ -148,22 +209,9 @@ function pintarMural(ctx, l, a, completa = false) {
     const { x, y, w, h } = caixa(peca, l, a);
     // bordas em pixels inteiros: peças encostadas não deixam um risco entre elas
     const esquerda = Math.round(x), topo = Math.round(y);
-    const largura = Math.round(x + w) - esquerda, altura = Math.round(y + h) - topo;
-    const angulo = (peca.endireitar ?? 0) * Math.PI / 180;
-    ctx.save();
-    ctx.beginPath();
-    // cantos: de 0 (retos) a 100 (o lado menor vira um semicírculo; num quadro quadrado, um círculo)
-    ctx.roundRect(esquerda, topo, largura, altura, (peca.cantos ?? 0) / 100 * Math.min(largura, altura) / 2);
-    ctx.clip();
-    if ((peca.zoom ?? 1) < 1) ctx.fillRect(esquerda, topo, largura, altura); // preto onde a foto não alcança
-    ctx.translate(esquerda + largura / 2, topo + altura / 2);
-    ctx.rotate(angulo);
-    // girada, a foto precisa crescer um pouco para os cantos do quadro não ficarem vazios
-    const folga = Math.cos(angulo) + Math.abs(Math.sin(angulo)) * Math.max(largura / altura, altura / largura);
-    ctx.scale(folga, folga);
-    const dentro = fotoNoQuadro(peca, largura, altura);
-    ctx.drawImage(fonteDaPeca(peca, completa), dentro.x - largura / 2, dentro.y - altura / 2, dentro.w, dentro.h);
-    ctx.restore();
+    const largura = Math.max(1, Math.round(x + w) - esquerda), altura = Math.max(1, Math.round(y + h) - topo);
+    (peca.esfumado ? pintarEsfumada : pintarFoto)(ctx, peca, esquerda, topo, largura, altura, completa);
+    if (peca.borda) pintarBorda(ctx, peca, esquerda, topo, largura, altura, Math.min(l, a));
   }
 }
 
@@ -247,6 +295,13 @@ function mostrarAjustes() {
   $('valor-endireitar').textContent = `${escolhida.endireitar ?? 0}°`;
   $('cantos-mural').value = escolhida.cantos ?? 0;
   $('valor-cantos').textContent = `${escolhida.cantos ?? 0}%`;
+  for (const nome of ['borda', 'esfumado']) {
+    $(`${nome}-mural`).value = escolhida[nome] ?? 0;
+    $(`valor-${nome}`).textContent = `${escolhida[nome] ?? 0}%`;
+  }
+  const cor = escolhida.corBorda ?? '#ffffff';
+  $('cor-borda-mural').value = cor;
+  for (const botao of document.querySelectorAll('[data-cor-borda]')) botao.setAttribute('aria-pressed', botao.dataset.corBorda === cor);
   for (const botao of document.querySelectorAll('[data-espelha]')) botao.setAttribute('aria-pressed', !!escolhida.espelho);
   for (const botao of document.querySelectorAll('[data-quadro]')) {
     botao.setAttribute('aria-pressed', Number(botao.dataset.quadro) === (escolhida.formato ?? 0));
@@ -412,7 +467,7 @@ function restaurar() {
   const peca = escolhida;
   const antes = proporcaoDaPeca(peca);
   trocarImagem(peca, peca.original);
-  for (const nome of ['zoom', 'focoX', 'focoY', 'endireitar', 'cantos', 'espelho', 'formato', ...CORES]) delete peca[nome];
+  for (const nome of ['zoom', 'focoX', 'focoY', 'endireitar', 'cantos', 'borda', 'corBorda', 'esfumado', 'espelho', 'formato', ...CORES]) delete peca[nome];
   if (!antesDaGrade) {
     delete peca.corte;
     manterArea(peca, antes);
@@ -779,7 +834,7 @@ for (const botao of document.querySelectorAll('[data-escolhe]')) {
 for (const botao of document.querySelectorAll('[data-quadro]')) {
   botao.addEventListener('click', () => mudarQuadro(Number(botao.dataset.quadro)));
 }
-for (const [id, nome] of [['endireitar-mural', 'endireitar'], ['cantos-mural', 'cantos']]) {
+for (const [id, nome] of [['endireitar-mural', 'endireitar'], ['cantos-mural', 'cantos'], ['borda-mural', 'borda'], ['esfumado-mural', 'esfumado']]) {
   $(id).addEventListener('input', () => {
     escolhida[nome] = Number($(id).value);
     mostrarAjustes();
@@ -787,6 +842,15 @@ for (const [id, nome] of [['endireitar-mural', 'endireitar'], ['cantos-mural', '
   });
 }
 for (const nome of CORES) $(`${nome}-mural`).addEventListener('input', evento => mudarCor(nome, Number(evento.target.value)));
+// escolher uma cor sem ter borda liga uma fina, para a escolha aparecer
+function corDaBorda(cor) {
+  escolhida.corBorda = cor;
+  escolhida.borda ||= 20;
+  mostrarAjustes();
+  desenharPrevia();
+}
+for (const botao of document.querySelectorAll('[data-cor-borda]')) botao.addEventListener('click', () => corDaBorda(botao.dataset.corBorda));
+$('cor-borda-mural').addEventListener('input', evento => corDaBorda(evento.target.value));
 // Esc fecha primeiro o painel, depois o mural
 janelaMural.addEventListener('cancel', evento => {
   if (!editando) return;

@@ -278,6 +278,10 @@
               <button type="button" class="botao" id="concluir-editor">Concluir</button>
             </div>
             <div class="controles">
+              <div class="controle" data-tool="forma" data-ctl="tamanho">
+                <span>Tamanho</span><span><input type="number" id="numero-mural" min="10" max="200" aria-label="Tamanho em porcentagem">%</span>
+                <input type="range" id="tamanho-mural" min="10" max="200" value="50" aria-label="Tamanho">
+              </div>
               <h4 class="secao so-desktop">Enquadramento</h4>
               <div class="controle recorte" data-tool="recorte" data-ctl="quadro">
                 <div class="quadros" role="group" aria-label="Formato do quadro">
@@ -306,16 +310,30 @@
                 <button type="button" id="foto-inteira">Mostrar foto inteira</button>
                 <p class="nota so-desktop">Ou arraste a foto para enquadrar.</p>
               </div>
-              <h4 class="secao so-desktop">Forma</h4>
+              <h4 class="secao so-desktop">Contorno</h4>
               <label class="controle" data-tool="forma" data-ctl="cantos">
                 <span>Cantos</span><output id="valor-cantos"></output>
                 <input type="range" id="cantos-mural" min="0" max="100" value="0">
               </label>
-              <div class="controle" data-tool="forma" data-ctl="tamanho">
-                <span>Tamanho</span><span><input type="number" id="numero-mural" min="10" max="200" aria-label="Tamanho em porcentagem">%</span>
-                <input type="range" id="tamanho-mural" min="10" max="200" value="50" aria-label="Tamanho">
+              <label class="controle" data-tool="forma" data-ctl="borda">
+                <span>Borda</span><output id="valor-borda"></output>
+                <input type="range" id="borda-mural" min="0" max="100" value="0">
+              </label>
+              <div class="controle" data-tool="forma" data-ctl="borda">
+                <div class="amostras" role="group" aria-label="Cor da borda">
+                  <button type="button" data-cor-borda="#ffffff" style="--amostra:#ffffff" aria-label="Borda branca" aria-pressed="false"></button>
+                  <button type="button" data-cor-borda="#000000" style="--amostra:#000000" aria-label="Borda preta" aria-pressed="false"></button>
+                  <button type="button" data-cor-borda="#6fc2b5" style="--amostra:#6fc2b5" aria-label="Borda verde-água" aria-pressed="false"></button>
+                  <button type="button" data-cor-borda="#f08aa8" style="--amostra:#f08aa8" aria-label="Borda rosa" aria-pressed="false"></button>
+                  <button type="button" data-cor-borda="#e8c37a" style="--amostra:#e8c37a" aria-label="Borda dourada" aria-pressed="false"></button>
+                  <input type="color" id="cor-borda-mural" value="#ffffff" aria-label="Outra cor para a borda" title="Outra cor">
+                </div>
               </div>
-              <h4 class="secao so-desktop">Cor</h4>
+              <label class="controle" data-tool="forma" data-ctl="esfumado">
+                <span>Esfumar</span><output id="valor-esfumado"></output>
+                <input type="range" id="esfumado-mural" min="0" max="100" value="0">
+              </label>
+              <h4 class="secao so-desktop">Ajustes de cor</h4>
               <label class="controle" data-tool="cor" data-ctl="brilho">
                 <span>Brilho</span><output id="valor-brilho-mural"></output>
                 <input type="range" id="brilho-mural" min="-100" max="100" value="0">
@@ -339,6 +357,8 @@
               <button type="button" data-tool="girar" data-escolhe="giro">Girar</button>
               <button type="button" data-tool="girar" data-escolhe="endireitar">Endireitar</button>
               <button type="button" data-tool="forma" data-escolhe="cantos">Cantos</button>
+              <button type="button" data-tool="forma" data-escolhe="borda">Borda</button>
+              <button type="button" data-tool="forma" data-escolhe="esfumado">Esfumar</button>
               <button type="button" data-tool="forma" data-escolhe="tamanho">Tamanho</button>
               <button type="button" data-tool="cor" data-escolhe="brilho">Brilho</button>
               <button type="button" data-tool="cor" data-escolhe="contraste">Contraste</button>
@@ -352,7 +372,7 @@
             <div class="abas-editor so-celular" role="group" aria-label="Ferramentas">
               <button type="button" data-aba="recorte" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v15h15M2 7h15v15"/></svg>Recorte</button>
               <button type="button" data-aba="girar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M19 3v4h-4"/></svg>Girar</button>
-              <button type="button" data-aba="forma" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-9a7 7 0 0 1 7-7h9M20 9v11H9"/></svg>Forma</button>
+              <button type="button" data-aba="forma" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-9a7 7 0 0 1 7-7h9M20 9v11H9"/></svg>Contorno</button>
               <button type="button" data-aba="cor" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6"/></svg>Ajustes</button>
             </div>
           </section>

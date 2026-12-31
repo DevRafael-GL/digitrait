@@ -170,14 +170,17 @@ const aparencia = () => ({
   movimento: $('movimento').selectedIndex,
 });
 
-// O que se ouve num instante, com o estilo e a intensidade escolhidos
-const somParaDesenho = (ouvido, estiloSom = $('estilo-som').selectedIndex, intensidade = Number($('intensidade').value)) => ouvido && {
+const tamanhoDoCirculo = () => Number($('circulo').value) / 100;
+
+// O que se ouve num instante, com o estilo, a intensidade e o círculo escolhidos
+const somParaDesenho = (ouvido, estiloSom = $('estilo-som').selectedIndex, intensidade = Number($('intensidade').value), circulo = tamanhoDoCirculo()) => ouvido && {
   estilo: estiloSom,
   niveis: ouvido.som.map(nivel => nivel * intensidade),
   barras: ouvido.barras,
   aneis: ouvido.aneis,
   presenca: ouvido.presenca,
   intensidade,
+  circulo,
 };
 
 // `escutado` é o som de um instante já analisado (GIF); sem ele vale o que está tocando
@@ -356,6 +359,7 @@ function mostrarValores() {
   $('valor-brilho').textContent = Number($('brilho').value).toFixed(1);
   $('valor-alcance').textContent = `${$('alcance').value}%`;
   $('valor-intensidade').textContent = Number($('intensidade').value).toFixed(1);
+  $('valor-circulo').textContent = `${$('circulo').value}%`;
   $('valor-forca').textContent = Number($('forca').value).toFixed(1);
   $('valor-mensagem').textContent = `${$('mensagem').value.length}/200`;
 }
@@ -423,7 +427,7 @@ for (const id of ['contraste', 'nitidez']) {
     requestAnimationFrame(() => { coresPendentes = false; atualizarCores(); });
   });
 }
-for (const id of ['brilho', 'granulado', 'alcance', 'forca', 'intensidade']) $(id).addEventListener('input', mostrarValores);
+for (const id of ['brilho', 'granulado', 'alcance', 'forca', 'intensidade', 'circulo']) $(id).addEventListener('input', mostrarValores);
 $('repetir').addEventListener('click', repetir);
 $('reagir').addEventListener('change', alternarMouse);
 for (const id of ['brilho', 'granulado', 'alcance', 'forca', 'fundo', 'sem-numeros', 'movimento']) $(id).addEventListener('input', () => { mudou = true; });
@@ -443,7 +447,7 @@ addEventListener('drop', e => {
 
 // ---------- Música ----------
 for (const nome of ESTILOS_DE_SOM) $('estilo-som').add(new Option(nome));
-$('estilo-som').addEventListener('input', () => { mudou = true; });
+for (const id of ['estilo-som', 'circulo']) $(id).addEventListener('input', () => { mudou = true; });
 function escolherAudio(arquivo) {
   if (!arquivo || exportando || gravando) return;
   carregarAudio(arquivo);

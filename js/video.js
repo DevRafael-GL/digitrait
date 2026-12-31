@@ -176,7 +176,7 @@ function anotarPedido() {
     tira: [...argumentosDaTira],
     musica: comSom ? {
       arquivo: arquivoDaMusica, parte: { ...trecho }, segundos: duracao / 1000,
-      estilo: $('estilo-som').selectedIndex, intensidade: Number($('intensidade').value),
+      estilo: $('estilo-som').selectedIndex, intensidade: Number($('intensidade').value), circulo: tamanhoDoCirculo(),
     } : null,
   };
 }
@@ -225,10 +225,10 @@ async function gerarVideo() {
     let pcm = null;
     if (pedido.musica) {
       mostrarAndamento('Analisando a música...');
-      const { arquivo, parte, segundos, estilo, intensidade } = pedido.musica;
+      const { arquivo, parte, segundos, estilo, intensidade, circulo } = pedido.musica;
       const escutado = await analisarTrecho(segundos, arquivo, parte);
       pcm = await cortarSom(arquivo, parte, segundos, FORMATO_DO_SOM.sampleRate);
-      for (const quadro of pedido.quadros) quadro.musica = somParaDesenho(escutado(quadro.tempo), estilo, intensidade);
+      for (const quadro of pedido.quadros) quadro.musica = somParaDesenho(escutado(quadro.tempo), estilo, intensidade, circulo);
     }
     if (cancelado()) return;
     mostrarAndamento('Gerando o vídeo: 0%', 0);

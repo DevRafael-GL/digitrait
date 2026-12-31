@@ -28,6 +28,7 @@ uniform float barras[16]; // equalizador: volume de cada faixa, de 0 a 1
 uniform float aneis[4];   // idade de cada anel, em segundos
 uniform float presenca;   // 0 = sem música, 1 = tocando
 uniform float forcaSom;   // controle "Reação ao som"
+uniform float circulo;    // anéis: tamanho do círculo (1 = o padrão)
 out vec3 vCor;
 flat out float vDigito;
 out float vChegada;  // 0 voando, 1 no lugar
@@ -241,7 +242,7 @@ void main() {
     float altura = mix(barras[i], barras[min(i + 1, 15)], smoothstep(0.0, 1.0, fract(faixa)));
     float giro = atan(doCentro.x, -doCentro.y); // com voltas inteiras, a borda fecha sem emenda
     float ondulado = max(0.65 + 0.3 * sin(giro * 7.0 + tempo * 2.1) * sin(giro * 3.0 - tempo * 1.3) + 0.2 * sin(giro * 19.0 - tempo * 4.0), 0.2);
-    float raio = 0.36 * (1.0 + som.x * 0.04);
+    float raio = 0.36 * circulo * (1.0 + som.x * 0.04);
     float borda = raio + 0.014 + (altura * 0.075 + som.x * 0.012) * ondulado * forcaSom;
 
     float dentro = 1.0 - step(raio, longe);

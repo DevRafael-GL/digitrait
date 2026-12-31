@@ -15,7 +15,7 @@ function criarRenderizador(tela) {
   gl.useProgram(programa);
 
   const uniforme = {};
-  for (const nome of ['progresso', 'brilho', 'usarCor', 'animacao', 'tom', 'fundo', 'semNumeros', 'tempo', 'movimento', 'revelar', 'tamanhoPonto', 'tamanho', 'centro', 'escala', 'mouse', 'raioMouse', 'som', 'estiloSom', 'barras', 'aneis', 'presenca', 'forcaSom', 'pixel', 'folga']) {
+  for (const nome of ['progresso', 'brilho', 'usarCor', 'animacao', 'tom', 'fundo', 'semNumeros', 'tempo', 'movimento', 'revelar', 'tamanhoPonto', 'tamanho', 'centro', 'escala', 'mouse', 'raioMouse', 'som', 'estiloSom', 'barras', 'aneis', 'presenca', 'forcaSom', 'circulo', 'pixel', 'folga']) {
     uniforme[nome] = gl.getUniformLocation(programa, nome);
   }
 
@@ -199,6 +199,7 @@ function criarRenderizador(tela) {
     gl.uniform1fv(uniforme.aneis, musica?.aneis ?? SEM_ANEIS);
     gl.uniform1f(uniforme.presenca, musica?.presenca ?? 0);
     gl.uniform1f(uniforme.forcaSom, musica?.intensidade ?? 0);
+    gl.uniform1f(uniforme.circulo, musica?.circulo ?? 1);
     gl.drawArrays(gl.POINTS, 0, total);
     if (!direto) reduzirParaTela(w, celula * zoom, fundoColorido, pixels);
     // o grão acompanha o tamanho da imagem inteira, para a tela e os arquivos parecerem iguais

@@ -33,7 +33,7 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 | Reagir ao mouse | Os números se afastam do cursor e voltam; ligado, mostra os ajustes |
 | Cortar a música | Escolhe o início e o fim do trecho que toca e vai para o vídeo; o arquivo não é alterado |
 | Aba Música | Mostra o arquivo escolhido, permite tocar, pausar ou remover e reúne os ajustes de som |
-| Escolher música | Aceita áudio ou vídeo (do vídeo, só o som). O retrato reage ao som em três estilos: Pulso, Equalizador ou Anéis (a foto num círculo com a borda dançando; com o movimento Água, ondas no ritmo saem dele) |
+| Escolher música | Aceita áudio ou vídeo (do vídeo, só o som). O retrato reage ao som em três estilos: Pulso, Equalizador ou Anéis (a foto num círculo com a borda dançando; o tamanho do círculo é ajustável; com o movimento Água, ondas no ritmo saem dele) |
 | Alcance e força do mouse | Tamanho e intensidade do efeito |
 | Rolar sobre o retrato | Aproxima e afasta na direção do cursor |
 | Arrastar | Move o retrato ampliado |

@@ -24,7 +24,9 @@ function atualizarMenu() {
 
   const comMusica = temAudio();
   $('sem-musica').hidden = comMusica;
-  $('dica-aneis').hidden = ESTILOS_DE_SOM[$('estilo-som').selectedIndex] !== 'Anéis' || $('movimento').value === 'Água';
+  const aneis = ESTILOS_DE_SOM[$('estilo-som').selectedIndex] === 'Anéis';
+  $('controle-circulo').hidden = !aneis;
+  $('dica-aneis').hidden = !aneis || $('movimento').value === 'Água';
 }
 
 // direto nos controles (e não no painel), porque os temas disparam os eventos neles

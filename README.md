@@ -1,13 +1,12 @@
 # Digitrait
 
 Transforma uma foto em um retrato animado feito de milhares de dígitos, direto no navegador.
-Feito com HTML, CSS, JavaScript e WebGL 2, **sem bibliotecas**.
+Feito com HTML, CSS, JavaScript e WebGL 2, **sem bibliotecas** no app (o Vite é usado só para desenvolver e publicar).
 
 ## Como usar
 
-1. Baixe ou clone este repositório.
-2. Abra o `index.html` no navegador.
-3. Escolha uma foto, ou arraste uma para a página.
+1. Abra https://devrafael-gl.github.io/digitrait/
+2. Escolha uma foto, ou arraste uma para a página.
 
 A foto é processada no seu computador e não é enviada a lugar nenhum.
 
@@ -45,6 +44,19 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 | Baixar GIF | Gera um GIF da animação desde o início, com 4 s de movimento depois de formado; com a música tocando, o retrato reage a ela, sem som (400 px de largura; imagens deitadas saem mais largas, até 960 px) |
 | Baixar vídeo | Gera um MP4 (1080, 1440 ou 2160 px no lado menor, conforme a **Qualidade do vídeo**) em segundo plano, com barra de progresso, sem travar o uso. Com a música tocando, ela vai junto (15 s, 30 s, 1 min ou o trecho inteiro). Em navegadores sem esse recurso, grava a animação da tela |
 
+## Como rodar no computador
+
+Precisa do [Node.js](https://nodejs.org) 22.12 ou mais novo.
+
+```bash
+npm install     # só na primeira vez
+npm run dev     # abre um servidor local que atualiza ao salvar
+npm run build   # gera a pasta dist/, a mesma que é publicada
+```
+
+A publicação no GitHub Pages é automática a cada push na `master`
+(veja [publicar.yml](.github/workflows/publicar.yml)).
+
 ## Como funciona
 
 ```
@@ -59,6 +71,7 @@ foto → amostragem → partículas → placa de vídeo
 
 ```
 ├── index.html          estrutura da página
+├── vite.config.js      compilação
 ├── css/estilo.css      aparência
 └── js/
     ├── foto.js         abre e amostra a imagem
@@ -86,5 +99,5 @@ foto → amostragem → partículas → placa de vídeo
     └── exportar.js     salva o PNG, gera o GIF e grava o vídeo
 ```
 
-Os scripts são clássicos, não módulos ES, para que a página funcione abrindo o arquivo direto,
-sem servidor. Por isso a ordem deles no `index.html` importa.
+Os scripts ainda são clássicos, não módulos ES: dividem o mesmo escopo global, e a ordem
+deles no `index.html` importa.

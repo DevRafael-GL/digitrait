@@ -21,3 +21,7 @@ Thumbs.db
 
 # anotações pessoais
 PENDENCIAS.md
+
+# dependências e resultado da compilação
+node_modules/
+dist/

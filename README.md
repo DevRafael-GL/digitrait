@@ -44,6 +44,19 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 | Baixar GIF | Gera um GIF da animação desde o início, com 4 s de movimento depois de formado; com a música tocando, o retrato reage a ela, sem som (400 px de largura; imagens deitadas saem mais largas, até 960 px) |
 | Baixar vídeo | Gera um MP4 (1080, 1440 ou 2160 px no lado menor, conforme a **Qualidade do vídeo**) em segundo plano, com barra de progresso, sem travar o uso. Com a música tocando, ela vai junto (15 s, 30 s, 1 min ou o trecho inteiro). Em navegadores sem esse recurso, grava a animação da tela |
 
+## Navegadores testados
+
+Testado no Windows:
+
+| Navegador | O que foi testado | Som do vídeo |
+|---|---|---|
+| Chrome | o app e a geração dos arquivos | AAC |
+| Edge | o vídeo com música | AAC |
+| Firefox 162 | o vídeo, com e sem música | Opus |
+
+Safari, celulares, Linux e macOS ainda não foram testados: o app pode funcionar neles, mas sem garantia.
+Vídeos com som em Opus, como os gerados no Firefox, podem ficar sem som em aparelhos da Apple.
+
 ## Como rodar no computador
 
 Precisa do [Node.js](https://nodejs.org) 22.18 ou mais novo.
@@ -166,3 +179,8 @@ Cada arquivo é um módulo ES: declara com `import` o que usa e expõe com `expo
 outros precisam. O `index.html` carrega apenas o `main.ts`, que chama o `init()` de cada
 módulo numa ordem fixa, pois ela decide a ordem em que os eventos são tratados. Por serem
 módulos, a página precisa de um servidor (`npm run dev`) e não abre com duplo clique.
+
+## Como foi feito
+
+Desenvolvido com o apoio do Claude Code. As decisões, os testes e a revisão de cada etapa foram
+acompanhados por mim, como projeto de estudo de arquitetura de software.

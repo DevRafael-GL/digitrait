@@ -158,6 +158,7 @@ Os arquivos ficam em pastas por assunto:
 A regra principal: `core/` não importa nada das outras pastas. Assim a base pode ser usada em
 qualquer lugar sem criar dependências circulares, e um teste impede que a regra seja quebrada.
 Na outra ponta, só o `main.ts` importa o `app.ts`, e o `portrait/` não conhece a interface.
+As relações entre as pastas e os motivos das decisões estão em [docs/arquitetura.md](docs/arquitetura.md).
 
 Cada arquivo é um módulo ES: declara com `import` o que usa e expõe com `export` só o que os
 outros precisam. O `index.html` carrega apenas o `main.ts`, que chama o `init()` de cada

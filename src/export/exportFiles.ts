@@ -1,18 +1,10 @@
 // Salvar o retrato como PNG, ou a animação como GIF ou vídeo.
-// Usa o que o app.ts define: tela, retrato, desenhar, overview etc.
+// Usa o canvas e o desenho de portrait/, e o replay e a revelação do app.ts.
 import type { SoundFrame } from '../core/types.ts';
-import {
-  fitCanvas,
-  replay,
-  selectedQuality,
-  pngSize,
-  renderer,
-  canvas,
-  draw,
-  overview,
-  DURATION,
-  revealMessage,
-} from '../app.ts';
+import { fitCanvas, renderer, canvas } from '../portrait/stage.ts';
+import { replay, selectedQuality, pngSize, revealMessage } from '../app.ts';
+import { draw, DURATION } from '../portrait/draw.ts';
+import { overview } from '../portrait/camera.ts';
 import { hasAudio, analyzeClip, musicTrack } from '../audio/soundReaction.ts';
 import { $ } from '../core/dom.ts';
 import { createPalette, createGif } from './gifEncoder.ts';

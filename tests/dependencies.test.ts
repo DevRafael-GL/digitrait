@@ -60,3 +60,17 @@ test('a pasta core não importa nada das outras pastas', () => {
   assert.ok(modules.some(moduleName => moduleName.startsWith('core/')));
   assert.deepEqual(outside, []);
 });
+
+test('a pasta portrait só conhece a si mesma, o core e o audio', () => {
+  const allowed = ['portrait/', 'core/', 'audio/'];
+  const portraitModules = modules.filter(moduleName => moduleName.startsWith('portrait/'));
+  const outside = portraitModules.flatMap(moduleName => {
+    const code = readFileSync(path.join(root, moduleName), 'utf8');
+    return [...code.matchAll(/(?:from|^import)\s+'(\.[^']+)'/gm)]
+      .map(match => path.posix.join('portrait', match[1]!))
+      .filter(destination => !allowed.some(folder => destination.startsWith(folder)))
+      .map(destination => `${moduleName} -> ${destination}`);
+  });
+  assert.ok(portraitModules.length);
+  assert.deepEqual(outside, []);
+});

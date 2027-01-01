@@ -2,7 +2,8 @@
 // (uma segunda linha de execução, com o próprio canvas), sem depender do relógio.
 // Onde o navegador não der conta, vale a gravação da tela (recordScreen, em exportFiles.ts).
 import type { Frame, Strip } from '../core/types.ts';
-import { DURATION, overview, messageView, appearance, circleSize, soundForDrawing } from '../app.ts';
+import { DURATION, appearance, circleSize, soundForDrawing } from '../portrait/draw.ts';
+import { overview, messageView } from '../portrait/camera.ts';
 import { hasAudio, musicFile, analyzeClip, cutAudio } from '../audio/soundReaction.ts';
 import { $ } from '../core/dom.ts';
 import { HOLD_TIME, REVEAL_TIME, exportFile, recordScreen, download } from './exportFiles.ts';

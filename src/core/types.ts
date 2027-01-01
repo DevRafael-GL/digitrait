@@ -166,3 +166,9 @@ export interface Piece {
   saturation?: number;
   temperature?: number;
 }
+
+// um ponto da janela, como vem nos eventos do mouse e do toque
+export interface ClientPoint {
+  clientX: number;
+  clientY: number;
+}

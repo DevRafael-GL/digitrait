@@ -3,7 +3,9 @@
 // Com a seção aberta, arrastar e rolar sobre o retrato ajustam a foto em vez da câmera.
 import type { Point } from '../core/types.ts';
 import { $ } from '../core/dom.ts';
-import { updateColors, overview, stage, canvas } from '../app.ts';
+import { updateColors } from '../app.ts';
+import { overview } from '../portrait/camera.ts';
+import { stage, canvas } from '../portrait/stage.ts';
 import { framing } from '../portrait/photo.ts';
 import { session } from '../core/state.ts';
 import { showFraming } from './framingControls.ts';

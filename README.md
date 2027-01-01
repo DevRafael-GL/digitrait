@@ -88,7 +88,7 @@ Os arquivos ficam em pastas por assunto:
 │   └── compare/          compara a versão nova com o site publicado
 └── src/
     ├── main.ts           ponto de entrada: liga os módulos
-    ├── app.ts            controles, câmera e animação
+    ├── app.ts            liga os controles, monta o retrato e anima
     ├── core/             a base, usada por todas as outras pastas
     │   ├── dom.ts          atalhos da página
     │   ├── state.ts        o que várias partes compartilham (a foto, o retrato, a câmera)
@@ -103,7 +103,10 @@ Os arquivos ficam em pastas por assunto:
     │   ├── particles.ts      gera os dados de cada número
     │   ├── hiddenMessage.ts  a mensagem escondida no retrato
     │   ├── shaders.ts        programas GLSL (movimento e cor)
-    │   └── renderer.ts       conversa com o WebGL
+    │   ├── renderer.ts       conversa com o WebGL
+    │   ├── stage.ts          o canvas e o ajuste ao tamanho da janela
+    │   ├── camera.ts         zoom e posição do cursor no retrato
+    │   └── draw.ts           desenha um quadro com as escolhas do menu
     ├── audio/            a música
     │   ├── soundReaction.ts  toca e analisa o som
     │   ├── musicPlayer.ts    o elemento de música e o trecho escolhido

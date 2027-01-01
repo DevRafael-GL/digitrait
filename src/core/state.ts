@@ -1,7 +1,8 @@
 // O que várias partes do programa precisam saber. Não importa quem o usa, para não criar círculos.
 import { $ } from './dom.ts';
 import { CHARSETS } from './charsets.ts';
-import type { Block, Particles, Strip } from './types.ts';
+import { STYLES } from './colorStyles.ts';
+import type { Block, ClientPoint, Particles, Strip } from './types.ts';
 
 export interface VideoJob {
   worker: Worker | null;
@@ -17,6 +18,9 @@ export const session = {
   stripArguments: null as Strip | null, // últimos caracteres desenhados (o vídeo repete)
   reveal: 0, // vai suavemente de 0 a 1
   needsRedraw: true, // só redesenha quando algo mudou
+  style: STYLES[0], // o estilo de cor escolhido
+  pointer: null as ClientPoint | null, // posição do cursor na janela, ou null fora do retrato
+  mouse: { x: 0, y: 0, strength: 0 }, // o mesmo, no retrato e suavizado
   isExporting: false, // gerando GIF: a animação normal fica parada
   isRecording: false, // gravando vídeo: o tamanho do canvas não pode mudar
   videoJob: null as VideoJob | null, // o vídeo sendo gerado agora (um por vez)

@@ -2,7 +2,7 @@
 // O visual vem da classe "fullscreen" (CSS), que funciona em qualquer navegador. Onde dá,
 // também pedimos a tela cheia de verdade, que esconde as barras (o Safari do iPhone não deixa).
 import { $ } from '../core/dom.ts';
-import { fitCanvas } from '../app.ts';
+import { fitCanvas } from '../portrait/stage.ts';
 
 let browserFullscreen = false;
 

@@ -1,14 +1,13 @@
-// Liga a interface às outras partes: controles, câmera e animação.
-import type { Appearance, PngTile, ColorStyle, Point, SoundFrame, View } from './core/types.ts';
+// Coordena o app: recebe a foto, monta o retrato, liga os controles e roda a animação.
+import type { ClientPoint, ColorStyle, Point } from './core/types.ts';
 import { $, isTouchScreen } from './core/dom.ts';
-import { createRenderer, WAVE_MARGIN } from './portrait/renderer.ts';
 import { STYLES } from './core/colorStyles.ts';
 import { openPhoto, samplePhoto } from './portrait/photo.ts';
 import { updateMenu } from './ui/menu.ts';
 import { CHARSETS, readCharacters } from './core/charsets.ts';
 import { paintParticles, createParticles, distributeCharacters, CELL } from './portrait/particles.ts';
 import { embedMessage } from './portrait/hiddenMessage.ts';
-import { hasAudio, liveSound, updateSound, SOUND_STYLES, loadAudio, removeAudio, play } from './audio/soundReaction.ts';
+import { updateSound, SOUND_STYLES, loadAudio, removeAudio, play } from './audio/soundReaction.ts';
 import { MOVEMENTS, ANIMATIONS } from './core/animations.ts';
 import { openTab } from './ui/tabs.ts';
 import { wait } from './core/utils.ts';
@@ -16,27 +15,14 @@ import { session, isPixelMode } from './core/state.ts';
 import { resetFraming } from './ui/framingControls.ts';
 import { music } from './audio/musicPlayer.ts';
 import { showNotice, showUsageHint } from './core/notice.ts';
-
-// um ponto da janela, como vem nos eventos do mouse e do toque
-interface ClientPoint {
-  clientX: number;
-  clientY: number;
-}
-
-export const DURATION = 5000; // tempo da formação, em milissegundos
-export const canvas = $<HTMLCanvasElement>('canvas');
-export const stage = $<HTMLElement>('stage');
-export const renderer = createRenderer(canvas);
+import { canvas, stage, renderer, fitCanvas } from './portrait/stage.ts';
+import { MAX_ZOOM, overview, clampView, toPortraitPoint, moveMouse, messageView } from './portrait/camera.ts';
+import { DURATION, draw } from './portrait/draw.ts';
 
 let start = 0;
-let style = STYLES[0];
 let isRevealed = false;
 let messageSpot: Point | null = null; // ponto escolhido no retrato; null = automático
 let isPickingSpot = false; // o próximo clique no retrato marca o local
-let pointer: ClientPoint | null = null; // posição do cursor na janela, ou null fora do retrato
-const mouse = { x: 0, y: 0, strength: 0 }; // o mesmo, no retrato e suavizado
-
-export const overview = () => ({ x: session.portrait!.width / 2, y: session.portrait!.height / 2, zoom: 1 });
 
 // os ajustes do mouse só aparecem com o efeito ligado
 function toggleMouseEffect() {
@@ -147,111 +133,6 @@ function applyCharacters() {
     `${session.portrait!.total.toLocaleString('pt-BR')} ${charset.pixels ? 'pixels' : onlyDigits ? 'números' : 'caracteres'}`;
 }
 
-// Faz o retrato caber no palco, sem perder nitidez
-export function fitCanvas() {
-  if (!session.portrait || session.isExporting || session.isRecording) return;
-  const margin = document.body.classList.contains('fullscreen') ? 0 : 32; // em tela cheia, até a borda
-  const scale = Math.min(
-    (stage.clientWidth - margin) / session.portrait!.width,
-    (stage.clientHeight - margin) / session.portrait!.height,
-  );
-  // o canvas tem exatamente os pixels que aparecem, para o navegador não redimensionar
-  canvas.width = Math.round(session.portrait!.width * scale * devicePixelRatio);
-  canvas.height = Math.round(session.portrait!.height * scale * devicePixelRatio);
-  canvas.style.width = canvas.width / devicePixelRatio + 'px';
-  canvas.style.height = canvas.height / devicePixelRatio + 'px';
-  session.needsRedraw = true;
-}
-
-// com música, o retrato fica um pouco menor para as bordas não serem cortadas na batida
-const needsSoundMargin = () => hasAudio() && !session.isExporting;
-
-// Como o retrato está configurado: vale para a tela e para o vídeo
-export const appearance = (): Appearance => ({
-  brightness: Number($('brightness').value),
-  grain: Number($('grain').value) / 100,
-  usesPhotoColor: !!style.usesPhotoColors,
-  tint: style.tint,
-  animation: $<HTMLSelectElement>('animation').selectedIndex,
-  pixels: session.portrait!.pixels,
-  hasColoredBackground: session.portrait!.pixels || $('colored-background').checked,
-  hideNumbers: session.portrait!.pixels || ($('colored-background').checked && $('hide-characters').checked),
-  movement: $<HTMLSelectElement>('movement').selectedIndex,
-});
-
-export const circleSize = () => Number($('circle-size').value) / 100;
-
-// O que se ouve num instante, com o estilo, a intensidade e o círculo escolhidos
-export const soundForDrawing = (
-  heard: SoundFrame | null | undefined,
-  soundStyle = $<HTMLSelectElement>('sound-style').selectedIndex,
-  intensity = Number($('sound-intensity').value),
-  circle = circleSize(),
-) =>
-  heard && {
-    style: soundStyle,
-    levels: heard.sound.map(level => level * intensity),
-    bars: heard.bars,
-    rings: heard.rings,
-    presence: heard.presence,
-    intensity,
-    circle,
-  };
-
-// `analyzedSound` é o som de um instante já analisado (GIF); sem ele vale o que está tocando
-export function draw(
-  progress: number,
-  view: View,
-  isDirect = false,
-  time?: number,
-  png?: PngTile,
-  analyzedSound?: SoundFrame,
-) {
-  // o PNG não tem som; na exportação, só entra o som que ela mesma passar
-  const heard = isDirect ? null : (analyzedSound ?? (session.isExporting ? null : liveSound()));
-  renderer!.draw({
-    ...appearance(),
-    music: soundForDrawing(heard),
-    margin: !isDirect && (!!analyzedSound || needsSoundMargin()),
-    isDirect,
-    png,
-    time,
-    progress,
-    camera: view,
-    revealMessage: session.isExporting ? 0 : session.reveal,
-    mouse: session.isExporting ? null : mouse, // o GIF não registra o cursor
-    mouseRadius: Number($('mouse-radius').value) / 100, // fração da largura
-    mouseStrength: $('react-to-mouse').checked ? Number($('mouse-strength').value) : 0,
-  });
-}
-
-// Converte um ponto da janela em um ponto do retrato, considerando a câmera
-function toPortraitPoint({ clientX, clientY }: ClientPoint, view: View) {
-  const r = canvas.getBoundingClientRect();
-  const zoom =
-    view.zoom *
-    (MOVEMENTS[$<HTMLSelectElement>('movement').selectedIndex].shrinks || needsSoundMargin() ? WAVE_MARGIN : 1);
-  return {
-    x: view.x + (((clientX - r.left) / r.width - 0.5) * session.portrait!.width) / zoom,
-    y: view.y + (((clientY - r.top) / r.height - 0.5) * session.portrait!.height) / zoom,
-  };
-}
-
-// Aproxima o cursor suave do cursor real; devolve true enquanto houver mudança
-function moveMouse() {
-  const targetStrength = pointer ? 1 : 0;
-  const before = { ...mouse };
-  if (pointer) {
-    const destination = toPortraitPoint(pointer, session.camera);
-    const step = mouse.strength < 0.01 ? 1 : 0.2; // ao entrar, começa já no lugar
-    mouse.x += (destination.x - mouse.x) * step;
-    mouse.y += (destination.y - mouse.y) * step;
-  }
-  mouse.strength += (targetStrength - mouse.strength) * 0.08;
-  if (Math.abs(targetStrength - mouse.strength) < 0.001) mouse.strength = targetStrength;
-  return Math.abs(mouse.x - before.x) + Math.abs(mouse.y - before.y) > 0.01 || mouse.strength !== before.strength;
-}
-
 function frame(now: number) {
   if (session.portrait && !session.isExporting) {
     let isMoving = false;
@@ -290,20 +171,6 @@ export function replay() {
   Object.assign(session.targetView, overview());
   canvas.style.cursor = 'zoom-in';
   start = performance.now();
-}
-
-// Onde a câmera fica para mostrar a mensagem
-export function messageView() {
-  const { x, y, width, height } = session.messageBlock!;
-  const zoom = Math.min(
-    session.portrait!.width / CELL / (width * 1.3),
-    session.portrait!.height / CELL / (height * 1.5),
-  );
-  return clampView({
-    x: (x + width / 2) * CELL,
-    y: (y + height / 2) * CELL,
-    zoom: Math.min(Math.max(zoom, 1), MAX_ZOOM),
-  });
 }
 
 // Leva a câmera até a mensagem e a destaca
@@ -431,7 +298,7 @@ function createStyleButtons() {
 }
 
 function chooseStyle(option: ColorStyle) {
-  style = option;
+  session.style = option;
   $('color-style-value').textContent = option.name;
   session.needsRedraw = true;
 }
@@ -446,22 +313,8 @@ function chooseAudio(file?: File) {
   session.needsRedraw = true;
   updateMenu();
 }
-
-// ---------- Zoom e arraste ----------
-const MAX_ZOOM = 24; // com o Detalhe no máximo, é preciso aproximar bastante para ler
-let drag: (ClientPoint & { hasMoved: boolean }) | null = null; // onde o botão foi apertado e se o cursor já se hasMoved
+let drag: (ClientPoint & { hasMoved: boolean }) | null = null; // onde o botão foi apertado e se o cursor já se moveu
 let hasDragged = false; // para o fim de um arraste não contar como clique
-
-// Mantém a vista dentro do retrato; sem zoom, ela fica centralizada
-function clampView(view: View) {
-  const clamp = (value: number, total: number) => {
-    const middle = total / view.zoom / 2;
-    return Math.min(Math.max(value, middle), total - middle);
-  };
-  view.x = clamp(view.x, session.portrait!.width);
-  view.y = clamp(view.y, session.portrait!.height);
-  return view;
-}
 
 function updateCursor() {
   canvas.style.cursor = isPickingSpot
@@ -646,11 +499,11 @@ export function init() {
   });
 
   canvas.addEventListener('pointermove', e => {
-    pointer = { clientX: e.clientX, clientY: e.clientY };
+    session.pointer = { clientX: e.clientX, clientY: e.clientY };
   });
   for (const end of ['pointerleave', 'pointercancel'])
     canvas.addEventListener(end, () => {
-      pointer = null;
+      session.pointer = null;
     });
 
   showValues();

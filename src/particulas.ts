@@ -5,18 +5,18 @@ import type { Sample, Characters, Particles } from './tipos.ts';
 export const CELL = 8; // espaço de cada número, nas unidades do retrato
 
 // Copia as cores da foto (0 a 255, com transparência) para as partículas (0 a 1, sem ela)
-export function paintParticles(corFoto: Float32Array, pixels: Uint8ClampedArray) {
-  for (let i = 0; i < corFoto.length / 3; i++) {
-    for (let c = 0; c < 3; c++) corFoto[i * 3 + c] = pixels[i * 4 + c] / 255;
+export function paintParticles(photoColor: Float32Array, pixels: Uint8ClampedArray) {
+  for (let i = 0; i < photoColor.length / 3; i++) {
+    for (let c = 0; c < 3; c++) photoColor[i * 3 + c] = pixels[i * 4 + c] / 255;
   }
 }
 
 export function createParticles({ columns, lines, pixels }: Sample): Particles {
   const total = columns * lines;
   const destination = new Float32Array(total * 2); // posição final
-  const corFoto = new Float32Array(total * 3); // cor do pixel
+  const photoColor = new Float32Array(total * 3); // cor do pixel
   const randomness = new Float32Array(total * 4); // sorteios do movimento
-  const digit = new Float32Array(total); // qual caractere (preenchido por distribuirCaracteres)
+  const digit = new Float32Array(total); // qual caractere (preenchido por distributeCharacters)
   const highlight = new Float32Array(total); // 1 = letra da mensagem escondida
 
   for (let i = 0; i < total; i++) {
@@ -25,18 +25,18 @@ export function createParticles({ columns, lines, pixels }: Sample): Particles {
     for (let c = 0; c < 4; c++) randomness[i * 4 + c] = Math.random();
   }
 
-  paintParticles(corFoto, pixels);
+  paintParticles(photoColor, pixels);
 
   return {
     total,
     width: columns * CELL,
     height: lines * CELL,
     attributes: {
-      destino: [destination, 2],
-      corFoto: [corFoto, 3],
-      acaso: [randomness, 4],
-      digito: [digit, 1],
-      destaque: [highlight, 1],
+      destination: [destination, 2],
+      photoColor: [photoColor, 3],
+      randomness: [randomness, 4],
+      digit: [digit, 1],
+      highlight: [highlight, 1],
     },
   };
 }
@@ -48,8 +48,8 @@ export function distributeCharacters(
   count: number,
   { inOrder, byBrightness }: Pick<Characters, 'inOrder' | 'byBrightness'>,
 ) {
-  const [colors] = attributes.corFoto;
-  const [digit] = attributes.digito;
+  const [colors] = attributes.photoColor;
+  const [digit] = attributes.digit;
   const columns = width / CELL;
   let lineStart = 0;
   for (let i = 0; i < digit.length; i++) {

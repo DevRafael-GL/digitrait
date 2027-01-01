@@ -62,7 +62,7 @@ export interface Particles {
   total: number;
   width: number;
   height: number;
-  attributes: Record<'destino' | 'corFoto' | 'acaso' | 'digito' | 'destaque', Attribute>;
+  attributes: Record<'destination' | 'photoColor' | 'randomness' | 'digit' | 'highlight', Attribute>;
   pixels?: boolean;
 }
 

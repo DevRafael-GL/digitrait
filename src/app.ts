@@ -108,7 +108,7 @@ const currentSample = () =>
 
 // Contraste e nitidez só mudam as cores: o zoom e os caracteres sorteados continuam
 export function updateColors() {
-  paintParticles(portrait!.attributes.corFoto[0], currentSample().pixels);
+  paintParticles(portrait!.attributes.photoColor[0], currentSample().pixels);
   // no ASCII o caractere depende do brilho, então precisa ser escolhido de novo
   if (!CHARSETS[$<HTMLSelectElement>('caracteres').selectedIndex].byBrightness) {
     renderer!.load(portrait!);

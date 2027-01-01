@@ -1,6 +1,6 @@
 // Baixar vídeo sem travar o uso: os quadros são desenhados e comprimidos num Web Worker
 // (uma segunda linha de execução, com o próprio canvas), sem depender do relógio.
-// Onde o navegador não der conta, vale a gravação da tela (salvarVideo, em exportar.ts).
+// Onde o navegador não der conta, vale a gravação da tela (recordScreen, em exportar.ts).
 import type { Frame, Strip } from './tipos.ts';
 import {
   portrait,

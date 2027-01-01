@@ -24,54 +24,53 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
   const downscaleProgram = link(SCREEN_VERTEX_SHADER, SCREEN_FRAGMENT_SHADER); // reduz para a tela
   gl!.useProgram(program);
 
-  const uniforms = {} as Record<string, WebGLUniformLocation | null>;
-  for (const name of [
-    'progresso',
-    'brilho',
-    'usarCor',
-    'animacao',
-    'tom',
-    'fundo',
-    'semNumeros',
-    'tempo',
-    'movimento',
-    'revelar',
-    'tamanhoPonto',
-    'tamanho',
-    'centro',
-    'escala',
+  const uniformNames = [
+    'progress',
+    'brightness',
+    'usePhotoColor',
+    'animation',
+    'tint',
+    'backgroundStrength',
+    'hideNumbers',
+    'time',
+    'movement',
+    'reveal',
+    'pointSize',
+    'portraitSize',
+    'cameraCenter',
+    'viewScale',
     'mouse',
-    'raioMouse',
-    'som',
-    'estiloSom',
-    'barras',
-    'aneis',
-    'presenca',
-    'forcaSom',
-    'circulo',
-    'pixel',
-    'folga',
-  ]) {
-    uniforms[name] = gl!.getUniformLocation(program, name);
-  }
+    'mouseRadius',
+    'soundLevels',
+    'soundStyle',
+    'bars',
+    'ringAges',
+    'presence',
+    'soundIntensity',
+    'circleSize',
+    'isPixelMode',
+    'overlap',
+  ] as const;
+  const uniforms = {} as Record<(typeof uniformNames)[number], WebGLUniformLocation | null>;
+  for (const name of uniformNames) uniforms[name] = gl!.getUniformLocation(program, name);
 
   gl!.useProgram(downscaleProgram);
-  gl!.uniform1i(gl!.getUniformLocation(downscaleProgram, 'imagem'), 1); // usa a textura 1
-  const downscaleArea = gl!.getUniformLocation(downscaleProgram, 'area');
-  const downscaleGain = gl!.getUniformLocation(downscaleProgram, 'ganho');
+  gl!.uniform1i(gl!.getUniformLocation(downscaleProgram, 'image'), 1); // usa a textura 1
+  const downscaleArea = gl!.getUniformLocation(downscaleProgram, 'sampleArea');
+  const downscaleGain = gl!.getUniformLocation(downscaleProgram, 'gain');
 
   const grainProgram = link(SCREEN_VERTEX_SHADER, GRAIN_SHADER); // granulado por cima de tudo
-  const grainLocations = {} as Record<string, WebGLUniformLocation | null>;
-  for (const name of ['canto', 'altura', 'celula', 'forca'])
-    grainLocations[name] = gl!.getUniformLocation(grainProgram, name);
+  const grainNames = ['tileCorner', 'canvasHeight', 'grainSize', 'strength'] as const;
+  const grainLocations = {} as Record<(typeof grainNames)[number], WebGLUniformLocation | null>;
+  for (const name of grainNames) grainLocations[name] = gl!.getUniformLocation(grainProgram, name);
 
   const characterStrip = gl!.createTexture()!;
   let digitInk: number | undefined;
   let compensation = 1;
   let current: { letters: string[]; byBrightness: boolean; base: number };
-  const byBrightnessLocation = gl!.getUniformLocation(program, 'porBrilho');
-  const stripCountLocation = gl!.getUniformLocation(program, 'quantos');
-  const portraitCountLocation = gl!.getUniformLocation(program, 'quantosBase');
+  const byBrightnessLocation = gl!.getUniformLocation(program, 'byBrightness');
+  const stripCountLocation = gl!.getUniformLocation(program, 'stripCharCount');
+  const portraitCountLocation = gl!.getUniformLocation(program, 'portraitCharCount');
   const particleArray = gl!.createVertexArray()!;
   const emptyArray = gl!.createVertexArray()!;
 
@@ -231,42 +230,42 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
     gl!.enable(gl!.BLEND);
     gl!.clearColor(0, 0, 0, 1);
     gl!.clear(gl!.COLOR_BUFFER_BIT);
-    gl!.uniform1f(uniforms.progresso, progress);
-    gl!.uniform1f(uniforms.brilho, brilho);
-    gl!.uniform1f(uniforms.usarCor, usesPhotoColor ? 1 : 0);
-    gl!.uniform3fv(uniforms.tom, tint);
-    gl!.uniform1i(uniforms.animacao, animation);
-    gl!.uniform1f(uniforms.fundo, hasColoredBackground ? 0.55 : 0);
-    gl!.uniform1f(uniforms.semNumeros, hideNumbers ? 1 : 0);
-    gl!.uniform1f(uniforms.tamanhoPonto, cell * zoom);
-    gl!.uniform1f(uniforms.pixel, pixels ? 1 : 0);
+    gl!.uniform1f(uniforms.progress, progress);
+    gl!.uniform1f(uniforms.brightness, brilho);
+    gl!.uniform1f(uniforms.usePhotoColor, usesPhotoColor ? 1 : 0);
+    gl!.uniform3fv(uniforms.tint, tint);
+    gl!.uniform1i(uniforms.animation, animation);
+    gl!.uniform1f(uniforms.backgroundStrength, hasColoredBackground ? 0.55 : 0);
+    gl!.uniform1f(uniforms.hideNumbers, hideNumbers ? 1 : 0);
+    gl!.uniform1f(uniforms.pointSize, cell * zoom);
+    gl!.uniform1f(uniforms.isPixelMode, pixels ? 1 : 0);
     // quadrados cheios ganham sobra para não abrir frestas quando se mexem;
     // um pixel parado fica do tamanho exato, senão a imagem sairia deslocada
     const isStill =
       isDirect ||
       (!effect && !((music?.presence ?? 0) > 0) && progress >= 1 && !((mouse?.strength ?? 0) * mouseStrength > 0));
-    gl!.uniform1f(uniforms.folga, pixels && isStill ? 1 : 1.18);
-    gl!.uniform1f(uniforms.tempo, time);
-    gl!.uniform1i(uniforms.movimento, effect);
-    gl!.uniform1f(uniforms.revelar, isDirect ? 0 : revealMessage); // o PNG nunca entrega a mensagem
-    gl!.uniform2f(uniforms.tamanho, width, height);
-    gl!.uniform2f(uniforms.centro, camera.x, camera.y);
-    gl!.uniform2f(uniforms.escala, (2 * zoom) / width, (-2 * zoom) / height);
+    gl!.uniform1f(uniforms.overlap, pixels && isStill ? 1 : 1.18);
+    gl!.uniform1f(uniforms.time, time);
+    gl!.uniform1i(uniforms.movement, effect);
+    gl!.uniform1f(uniforms.reveal, isDirect ? 0 : revealMessage); // o PNG nunca entrega a mensagem
+    gl!.uniform2f(uniforms.portraitSize, width, height);
+    gl!.uniform2f(uniforms.cameraCenter, camera.x, camera.y);
+    gl!.uniform2f(uniforms.viewScale, (2 * zoom) / width, (-2 * zoom) / height);
     gl!.uniform3f(
       uniforms.mouse,
       mouse?.x ?? 0,
       mouse?.y ?? 0,
       mouse && !isDirect ? mouse.strength * mouseStrength : 0,
     );
-    gl!.uniform1f(uniforms.raioMouse, (mouseRadius * width) / camera.zoom); // mesmo tamanho na tela, com ou sem zoom
+    gl!.uniform1f(uniforms.mouseRadius, (mouseRadius * width) / camera.zoom); // mesmo tamanho na tela, com ou sem zoom
     // sem música (null), tudo zerado e o estilo Pulso, que parado não faz nada
-    gl!.uniform1i(uniforms.estiloSom, music?.style ?? 0);
-    gl!.uniform3fv(uniforms.som, music?.levels ?? [0, 0, 0]);
-    gl!.uniform1fv(uniforms.barras, music?.bars ?? NO_BARS);
-    gl!.uniform1fv(uniforms.aneis, music?.rings ?? NO_RINGS);
-    gl!.uniform1f(uniforms.presenca, music?.presence ?? 0);
-    gl!.uniform1f(uniforms.forcaSom, music?.intensity ?? 0);
-    gl!.uniform1f(uniforms.circulo, music?.circle ?? 1);
+    gl!.uniform1i(uniforms.soundStyle, music?.style ?? 0);
+    gl!.uniform3fv(uniforms.soundLevels, music?.levels ?? [0, 0, 0]);
+    gl!.uniform1fv(uniforms.bars, music?.bars ?? NO_BARS);
+    gl!.uniform1fv(uniforms.ringAges, music?.rings ?? NO_RINGS);
+    gl!.uniform1f(uniforms.presence, music?.presence ?? 0);
+    gl!.uniform1f(uniforms.soundIntensity, music?.intensity ?? 0);
+    gl!.uniform1f(uniforms.circleSize, music?.circle ?? 1);
     gl!.drawArrays(gl!.POINTS, 0, total);
     if (!isDirect) downscaleToScreen(w, cell * zoom, hasColoredBackground, pixels);
     // o grão acompanha o tamanho da imagem inteira, para a tela e os arquivos parecerem iguais
@@ -284,9 +283,9 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
     gl!.viewport(0, 0, canvas.width, canvas.height);
     gl!.useProgram(grainProgram);
     gl!.bindVertexArray(emptyArray);
-    gl!.uniform2f(grainLocations.canto, corner.x, corner.y);
-    gl!.uniform1f(grainLocations.altura, canvas.height);
-    gl!.uniform1f(grainLocations.celula, Math.max(longestSide / 900, 1));
+    gl!.uniform2f(grainLocations.tileCorner, corner.x, corner.y);
+    gl!.uniform1f(grainLocations.canvasHeight, canvas.height);
+    gl!.uniform1f(grainLocations.grainSize, Math.max(longestSide / 900, 1));
     gl!.enable(gl!.BLEND);
     gl!.blendFunc(gl!.ONE, gl!.ONE);
     for (const [equation, sign] of [
@@ -294,7 +293,7 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
       [gl!.FUNC_REVERSE_SUBTRACT, -1],
     ]) {
       gl!.blendEquation(equation);
-      gl!.uniform1f(grainLocations.forca, sign * amount * 0.22);
+      gl!.uniform1f(grainLocations.strength, sign * amount * 0.22);
       gl!.drawArrays(gl!.TRIANGLES, 0, 3);
     }
     // volta à mistura usada pelos números

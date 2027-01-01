@@ -1,5 +1,5 @@
 // Salvar o retrato como PNG, ou a animação como GIF ou vídeo.
-// Usa o que o app.ts define: tela, retrato, desenhar, visaoGeral etc.
+// Usa o que o app.ts define: tela, retrato, desenhar, overview etc.
 import type { SoundFrame } from './tipos.ts';
 import {
   portrait,

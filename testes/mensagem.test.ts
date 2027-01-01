@@ -12,14 +12,14 @@ const ROWS = 30;
 function createPortrait() {
   const cells = COLUMNS * ROWS;
   const attributes = {
-    destaque: [new Float32Array(cells).fill(1)],
-    digito: [new Float32Array(cells)],
-    corFoto: [new Float32Array(cells * 3)],
+    highlight: [new Float32Array(cells).fill(1)],
+    digit: [new Float32Array(cells)],
+    photoColor: [new Float32Array(cells * 3)],
   };
   return { width: COLUMNS * CELL, height: ROWS * CELL, attributes } as unknown as Particles;
 }
 
-const highlighted = (portrait: Particles) => portrait.attributes.destaque[0].reduce((sum, value) => sum + value, 0);
+const highlighted = (portrait: Particles) => portrait.attributes.highlight[0].reduce((sum, value) => sum + value, 0);
 
 test('sem mensagem, a tira não muda e nada fica destacado', () => {
   const portrait = createPortrait();
@@ -35,7 +35,7 @@ test('a mensagem entra no ponto escolhido e as letras vão para o fim da tira', 
   assert.deepEqual(strip, [...DIGITS, 'o', 'i']);
   assert.deepEqual(block, { x: 14, y: 15, width: 12, height: 1 });
   const first = 15 * COLUMNS + 14 + 5; // linha, coluna do bloco e a folga para centralizar
-  assert.deepEqual([...portrait.attributes.digito[0].slice(first, first + 2)], [10, 11]);
+  assert.deepEqual([...portrait.attributes.digit[0].slice(first, first + 2)], [10, 11]);
   assert.equal(highlighted(portrait), 2);
 });
 
@@ -56,7 +56,7 @@ test('uma palavra maior que a linha é cortada sem perder letras', () => {
 
 test('no local automático, a mensagem procura a área clara', () => {
   const portrait = createPortrait();
-  const [colors] = portrait.attributes.corFoto;
+  const [colors] = portrait.attributes.photoColor;
   for (let y = 0; y < ROWS; y++) colors.fill(1, y * COLUMNS * 3, (y * COLUMNS + 14) * 3);
   assert.equal(embedMessage(portrait, DIGITS, 'oi', null).block!.x, 2);
 });

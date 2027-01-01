@@ -55,7 +55,7 @@ function findSpot(colors: Float32Array, columns: number, lines: number, width: n
 // Devolve a tira completa e o bloco ocupado (em células), ou null se não há mensagem.
 // `spot` é o ponto escolhido (de 0 a 1 na largura e na altura); sem ele, é automático
 export function embedMessage(portrait: Particles, letters: string[], text: string, spot: Point | null) {
-  const [highlight] = portrait.attributes.destaque;
+  const [highlight] = portrait.attributes.highlight;
   highlight.fill(0);
   const columns = portrait.width / CELL;
   const lines = portrait.height / CELL;
@@ -73,12 +73,12 @@ export function embedMessage(portrait: Particles, letters: string[], text: strin
         x: clamp(spot.x * columns - width / 2, columns - width),
         y: clamp(spot.y * lines - height / 2, lines - height),
       }
-    : findSpot(portrait.attributes.corFoto[0], columns, lines, width, height);
+    : findSpot(portrait.attributes.photoColor[0], columns, lines, width, height);
   const block = { ...blockPosition, width, height };
 
   const strip = [...letters];
   const position = new Map<string, number>();
-  const [digit] = portrait.attributes.digito;
+  const [digit] = portrait.attributes.digit;
   writtenLines.forEach((line, n) => {
     const leftover = Math.floor((width - line.length) / 2); // centraliza
     for (let i = 0; i < line.length; i++) {

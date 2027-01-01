@@ -1,6 +1,6 @@
 // Compara o site publicado com o que está na pasta agora. Precisa do Chrome (ou da variável CHROME).
-// Uso: npm run comparar          (contra origin/master)
-//      npm run comparar -- HEAD  (contra outro commit ou branch)
+// Uso: npm run compare          (contra origin/master)
+//      npm run compare -- HEAD  (contra outro commit ou branch)
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';

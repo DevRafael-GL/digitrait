@@ -51,16 +51,17 @@ Precisa do [Node.js](https://nodejs.org) 22.18 ou mais novo.
 ```bash
 npm install               # só na primeira vez
 npm run dev               # abre um servidor local que atualiza ao salvar
-npm run tipos             # confere os tipos do app e dos testes
+npm run typecheck         # confere os tipos do app e dos testes
 npm run build             # confere os tipos e gera a pasta dist/, a mesma que é publicada
 npm run lint              # procura erros comuns (ESLint)
-npm run formatar          # formata o código em src/ e tests/ (Prettier)
-npm run conferir-formato  # avisa o que está fora do formato
+npm run format            # formata o código em src/ e tests/ (Prettier)
+npm run format:check      # avisa o que está fora do formato
 npm test                  # testa as contas e as regras de dependência
-npm run comparar          # compara com o site publicado (usa o Chrome)
+npm run compare           # compara com o site publicado (usa o Chrome)
 ```
 
-A publicação no GitHub Pages é automática a cada push na `master`
+A publicação no GitHub Pages é automática a cada push na `master`, e só acontece se os tipos,
+o lint, a formatação e os testes passarem
 (veja [publicar.yml](.github/workflows/publicar.yml)).
 
 ## Como funciona

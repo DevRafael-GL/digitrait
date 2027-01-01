@@ -1,0 +1,14 @@
+# Regras que o editor aplica enquanto você escreve (o Prettier cuida do resto)
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.md]
+# dois espaços no fim de uma linha são uma quebra de linha
+trim_trailing_whitespace = false

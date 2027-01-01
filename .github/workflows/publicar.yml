@@ -1,4 +1,4 @@
-# Compila o projeto e publica no GitHub Pages a cada push na master
+# Verifica, compila e publica no GitHub Pages a cada push na master
 name: Publicar
 
 on:
@@ -22,9 +22,14 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # se qualquer verificação falhar, nada é publicado
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         with:

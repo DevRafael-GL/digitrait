@@ -1,12 +1,9 @@
-// Tudo o que fala com a placa de vídeo (WebGL 2) fica aqui.
-import type { Particles, Point, Frame } from '../core/types.ts';
-import {
-  VERTEX_SHADER,
-  FRAGMENT_SHADER,
-  SCREEN_VERTEX_SHADER,
-  SCREEN_FRAGMENT_SHADER,
-  GRAIN_SHADER,
-} from './shaders.ts';
+// Desenha o retrato na placa de vídeo (WebGL 2): os números, um ponto para cada um.
+import type { Particles, Frame } from '../core/types.ts';
+import { drawCharacterStrip } from './characterStrip.ts';
+import { createScreenPasses } from './screenPasses.ts';
+import { FRAGMENT_SHADER, VERTEX_SHADER } from './shaders.ts';
+import { link } from './webgl.ts';
 import { CELL } from './particles.ts';
 import { MOVEMENTS } from '../core/animations.ts';
 
@@ -20,8 +17,7 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false }) as WebGL2RenderingContext | null;
   if (!gl) return null;
 
-  const program = link(VERTEX_SHADER, FRAGMENT_SHADER); // desenha os números
-  const downscaleProgram = link(SCREEN_VERTEX_SHADER, SCREEN_FRAGMENT_SHADER); // reduz para a tela
+  const program = link(gl, VERTEX_SHADER, FRAGMENT_SHADER); // desenha os números
   gl!.useProgram(program);
 
   const uniformNames = [
@@ -54,15 +50,7 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
   const uniforms = {} as Record<(typeof uniformNames)[number], WebGLUniformLocation | null>;
   for (const name of uniformNames) uniforms[name] = gl!.getUniformLocation(program, name);
 
-  gl!.useProgram(downscaleProgram);
-  gl!.uniform1i(gl!.getUniformLocation(downscaleProgram, 'image'), 1); // usa a textura 1
-  const downscaleArea = gl!.getUniformLocation(downscaleProgram, 'sampleArea');
-  const downscaleGain = gl!.getUniformLocation(downscaleProgram, 'gain');
-
-  const grainProgram = link(SCREEN_VERTEX_SHADER, GRAIN_SHADER); // granulado por cima de tudo
-  const grainNames = ['tileCorner', 'canvasHeight', 'grainSize', 'strength'] as const;
-  const grainLocations = {} as Record<(typeof grainNames)[number], WebGLUniformLocation | null>;
-  for (const name of grainNames) grainLocations[name] = gl!.getUniformLocation(grainProgram, name);
+  const { largeFrame, prepareLargeImage, downscaleToScreen, applyGrain } = createScreenPasses(gl, canvas);
 
   const characterStrip = gl!.createTexture()!;
   let digitInk: number | undefined;
@@ -72,91 +60,25 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
   const stripCountLocation = gl!.getUniformLocation(program, 'stripCharCount');
   const portraitCountLocation = gl!.getUniformLocation(program, 'portraitCharCount');
   const particleArray = gl!.createVertexArray()!;
-  const emptyArray = gl!.createVertexArray()!;
-
-  // imagem grande, fora da tela, onde os números são desenhados primeiro
-  const largeImage = gl!.createTexture()!;
-  const largeFrame = gl!.createFramebuffer()!;
-  const large = { width: 0, height: 0 };
 
   gl!.blendFunc(gl!.SRC_ALPHA, gl!.ONE_MINUS_SRC_ALPHA);
 
   const buffers: Record<string, WebGLBuffer> = {};
   let particles: Particles | null = null;
 
-  function link(vertex: string, pixel: string) {
-    const next = gl!.createProgram()!;
-    gl!.attachShader(next, compile(gl!.VERTEX_SHADER, vertex));
-    gl!.attachShader(next, compile(gl!.FRAGMENT_SHADER, pixel));
-    gl!.linkProgram(next);
-    if (!gl!.getProgramParameter(next, gl!.LINK_STATUS)) throw new Error(gl!.getProgramInfoLog(next)!);
-    return next;
-  }
-
-  function prepareLargeImage(width: number, height: number) {
-    if (large.width === width && large.height === height) return;
-    Object.assign(large, { width, height });
-    gl!.activeTexture(gl!.TEXTURE1);
-    gl!.bindTexture(gl!.TEXTURE_2D, largeImage);
-    gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, width, height, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, null);
-    gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.LINEAR);
-    gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_S, gl!.CLAMP_TO_EDGE);
-    gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_T, gl!.CLAMP_TO_EDGE);
-    gl!.bindFramebuffer(gl!.FRAMEBUFFER, largeFrame);
-    gl!.framebufferTexture2D(gl!.FRAMEBUFFER, gl!.COLOR_ATTACHMENT0, gl!.TEXTURE_2D, largeImage, 0);
-    gl!.activeTexture(gl!.TEXTURE0);
-  }
-
-  function compile(type: number, code: string) {
-    const shader = gl!.createShader(type)!;
-    gl!.shaderSource(shader, code);
-    gl!.compileShader(shader);
-    if (!gl!.getShaderParameter(shader, gl!.COMPILE_STATUS)) throw new Error(gl!.getShaderInfoLog(shader)!);
-    return shader;
-  }
-
-  // Quanto da tira é tinta, contando a opacidade como o shader conta
-  function measureInk(ctx: CanvasRenderingContext2D, { width, height }: { width: number; height: number }) {
-    const { data } = ctx.getImageData(0, 0, width, height);
-    let sum = 0;
-    for (let i = 3; i < data.length; i += 4) sum += Math.min(data[i] * 2, 255);
-    return sum / (width * height * 255);
-  }
-
   // Desenha cada caractere uma vez, lado a lado numa tira; a placa reaproveita
   // `base` é quantos são do retrato; o que vem depois é da mensagem escondida
   function setCharacters(letters: string[], byBrightness = false, outline = 3, base = letters.length) {
     current = { letters, byBrightness, base };
-    // no worker do vídeo não há página (document)
-    const strip = typeof document === 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
-    strip.width = 64 * letters.length;
-    strip.height = 64;
-    const ctx = strip.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#fff';
-    // largos e grossos, quase encostando nos vizinhos, para sobrar pouco preto
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = outline;
-    letters.forEach((letter, i) => {
-      // o resto é um pouco menor, para as "pernas" do g e os acentos caberem
-      ctx.font = `bold ${/[0-9A-Z]/.test(letter) ? 78 : 64}px monospace`;
-      ctx.save();
-      ctx.translate(i * 64 + 32, 35);
-      ctx.scale(Math.min(1.3, 60 / ctx.measureText(letter).width), 1); // M e W não invadem o vizinho
-      ctx.fillText(letter, 0, 0);
-      ctx.strokeText(letter, 0, 0);
-      ctx.restore();
-    });
+    const { image, ink } = drawCharacterStrip(letters, outline, base);
 
     // caracteres com menos tinta que os números ganham mais luz quando vistos de longe
-    const ink = measureInk(ctx, { width: 64 * base, height: 64 });
     digitInk ??= ink; // a primeira tira desenhada é a dos números
     // no ASCII os caracteres vazios são as sombras: não há o que compensar
     if (outline === 3) compensation = byBrightness ? 1.35 : digitInk! / ink;
 
     gl!.bindTexture(gl!.TEXTURE_2D, characterStrip);
-    gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, gl!.RGBA, gl!.UNSIGNED_BYTE, strip);
+    gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, gl!.RGBA, gl!.UNSIGNED_BYTE, image);
     gl!.generateMipmap(gl!.TEXTURE_2D);
     gl!.useProgram(program);
     gl!.uniform1f(stripCountLocation, letters.length);
@@ -267,7 +189,7 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
     gl!.uniform1f(uniforms.soundIntensity, music?.intensity ?? 0);
     gl!.uniform1f(uniforms.circleSize, music?.circle ?? 1);
     gl!.drawArrays(gl!.POINTS, 0, total);
-    if (!isDirect) downscaleToScreen(w, cell * zoom, hasColoredBackground, pixels);
+    if (!isDirect) downscaleToScreen(w, cell * zoom, hasColoredBackground, pixels, compensation);
     // o grão acompanha o tamanho da imagem inteira, para a tela e os arquivos parecerem iguais
     if (grain > 0)
       applyGrain(
@@ -275,54 +197,6 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
         isDirect ? Math.max(w, h) : Math.max(canvas.width, canvas.height),
         isDirect ? png : { x: 0, y: 0 },
       );
-  }
-
-  // Soma o ruído à imagem pronta: uma passada clareia, a outra escurece
-  function applyGrain(amount: number, longestSide: number, corner: Point) {
-    gl!.bindFramebuffer(gl!.FRAMEBUFFER, null);
-    gl!.viewport(0, 0, canvas.width, canvas.height);
-    gl!.useProgram(grainProgram);
-    gl!.bindVertexArray(emptyArray);
-    gl!.uniform2f(grainLocations.tileCorner, corner.x, corner.y);
-    gl!.uniform1f(grainLocations.canvasHeight, canvas.height);
-    gl!.uniform1f(grainLocations.grainSize, Math.max(longestSide / 900, 1));
-    gl!.enable(gl!.BLEND);
-    gl!.blendFunc(gl!.ONE, gl!.ONE);
-    for (const [equation, sign] of [
-      [gl!.FUNC_ADD, 1],
-      [gl!.FUNC_REVERSE_SUBTRACT, -1],
-    ]) {
-      gl!.blendEquation(equation);
-      gl!.uniform1f(grainLocations.strength, sign * amount * 0.22);
-      gl!.drawArrays(gl!.TRIANGLES, 0, 3);
-    }
-    // volta à mistura usada pelos números
-    gl!.blendEquation(gl!.FUNC_ADD);
-    gl!.blendFunc(gl!.SRC_ALPHA, gl!.ONE_MINUS_SRC_ALPHA);
-  }
-
-  function downscaleToScreen(
-    largeWidth: number,
-    imageNumber: number,
-    hasColoredBackground?: boolean,
-    pixels?: boolean,
-  ) {
-    const ratio = largeWidth / canvas.width;
-    // Se o número fica com menos de 4 pixels na tela, tira-se a média de um número
-    // inteiro: não dá para lê-lo mesmo, e assim a grade não gera manchas.
-    const side = !pixels && imageNumber / ratio < 4 ? imageNumber : ratio;
-
-    gl!.bindFramebuffer(gl!.FRAMEBUFFER, null);
-    gl!.viewport(0, 0, canvas.width, canvas.height);
-    gl!.useProgram(downscaleProgram);
-    gl!.bindVertexArray(emptyArray);
-    gl!.disable(gl!.BLEND);
-    // Sem fundo, números minúsculos viram uma média com o preto: clareamos essa
-    // média. Quando já dá para ler (perto de 10 pixels), a compensação some.
-    const isReadable = Math.min(Math.max((imageNumber / ratio - 3) / 7, 0), 1);
-    gl!.uniform1f(downscaleGain, hasColoredBackground ? 1 : 1.7 * compensation * (1 - isReadable) + isReadable);
-    gl!.uniform2f(downscaleArea, side / large.width, side / large.height);
-    gl!.drawArrays(gl!.TRIANGLES, 0, 3);
   }
 
   setCharacters(Array.from('0123456789'));

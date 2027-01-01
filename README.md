@@ -103,7 +103,10 @@ Os arquivos ficam em pastas por assunto:
     │   ├── particles.ts      gera os dados de cada número
     │   ├── hiddenMessage.ts  a mensagem escondida no retrato
     │   ├── shaders.ts        programas GLSL (movimento e cor)
-    │   ├── renderer.ts       conversa com o WebGL
+    │   ├── renderer.ts       desenha os números com o WebGL
+    │   ├── webgl.ts          compila e liga os shaders
+    │   ├── characterStrip.ts desenha a tira de caracteres
+    │   ├── screenPasses.ts   reduz para a tela e aplica o granulado
     │   ├── stage.ts          o canvas e o ajuste ao tamanho da janela
     │   ├── camera.ts         zoom e posição do cursor no retrato
     │   ├── draw.ts           desenha um quadro com as escolhas do menu

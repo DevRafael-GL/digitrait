@@ -5,7 +5,9 @@ import { test } from 'node:test';
 import { FRAGMENT_SHADER, GRAIN_SHADER, SCREEN_FRAGMENT_SHADER, VERTEX_SHADER } from '../src/portrait/shaders.ts';
 import { createParticles } from '../src/portrait/particles.ts';
 
-const renderer = readFileSync(new URL('../src/portrait/renderer.ts', import.meta.url), 'utf8');
+const source = (file: string) => readFileSync(new URL('../src/portrait/' + file, import.meta.url), 'utf8');
+// o código que manda valores para os shaders
+const code = source('renderer.ts') + source('screenPasses.ts');
 
 const declared = (shader: string, qualifier: 'uniform' | 'in') =>
   [...shader.matchAll(new RegExp(`^${qualifier} \\w+ ([^;]+);`, 'gm'))]
@@ -14,10 +16,10 @@ const declared = (shader: string, qualifier: 'uniform' | 'in') =>
     .sort();
 
 const listed = (list: string) =>
-  [...renderer.match(new RegExp(`const ${list} = \\[([^\\]]*)\\]`))![1]!.matchAll(/'(\w+)'/g)].map(match => match[1]!);
+  [...code.match(new RegExp(`const ${list} = \\[([^\\]]*)\\]`))![1]!.matchAll(/'(\w+)'/g)].map(match => match[1]!);
 
 const requested = (program: string) =>
-  [...renderer.matchAll(new RegExp(`getUniformLocation\\(${program}, '(\\w+)'\\)`, 'g'))].map(match => match[1]!);
+  [...code.matchAll(new RegExp(`getUniformLocation\\(${program}, '(\\w+)'\\)`, 'g'))].map(match => match[1]!);
 
 test('o programa dos números recebe todos os uniforms que declara', () => {
   const both = new Set([...declared(VERTEX_SHADER, 'uniform'), ...declared(FRAGMENT_SHADER, 'uniform')]);

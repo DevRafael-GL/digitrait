@@ -25,6 +25,13 @@ interface Escuta {
   presenca: number;
 }
 
+// o que `ouvir` precisa de um analisador: serve o do navegador e o de reserva
+interface Analisador {
+  readonly context: BaseAudioContext;
+  readonly frequencyBinCount: number;
+  getByteFrequencyData(destino: Uint8Array<ArrayBuffer>): void;
+}
+
 // o que já foi ouvido: há um para a música tocando e outro a cada análise para o GIF
 const criarEscuta = (): Escuta => ({
   som: [0, 0, 0],   // o que o desenho usa
@@ -104,7 +111,7 @@ function volumeDaFaixa(amostras: Uint8Array, taxa: number, de: number, ate: numb
 const idadesDosAneis = (escuta: Escuta, agora: number) => escuta.inicioDosAneis.map(inicio => Math.min(agora - inicio, VIDA_DO_ANEL));
 
 // Atualiza o estado com o som do instante `agora` (em segundos)
-function ouvir(escuta: Escuta, fonte: AnalyserNode, agora: number, tocando: boolean) {
+function ouvir(escuta: Escuta, fonte: Analisador, agora: number, tocando: boolean) {
   const amostras = new Uint8Array(fonte.frequencyBinCount);
   fonte.getByteFrequencyData(amostras);
   const volumeEntre = (de: number, ate: number) => (tocando ? volumeDaFaixa(amostras, fonte.context.sampleRate, de, ate) : 0);
@@ -159,6 +166,76 @@ export function atualizarSom() {
     || idadesDosAneis(aoVivo, agora).some(idade => idade < VIDA_DO_ANEL);
 }
 
+// O Firefox não sabe pausar a análise sem tocar (OfflineAudioContext.suspend). Para ele, este
+// analisador faz as contas do AnalyserNode direto nas amostras do som, como a especificação
+// do Web Audio descreve: janela de Blackman, FFT, suavização e decibéis convertidos em bytes.
+function criarAnalisadorDeReserva(
+  contexto: BaseAudioContext, som: AudioBuffer, parte: Trecho,
+  { fftSize, smoothingTimeConstant, minDecibels, maxDecibels }: AnalyserNode,
+) {
+  const taxa = som.sampleRate;
+  const canais = Array.from({ length: som.numberOfChannels }, (_, c) => som.getChannelData(c));
+  const inicio = Math.round(parte.inicio * taxa);
+  const tamanho = Math.max(Math.min(Math.round(parte.fim * taxa), som.length) - inicio, 1);
+  const janela = Float32Array.from({ length: fftSize },
+    (_, i) => 0.42 - 0.5 * Math.cos(2 * Math.PI * i / fftSize) + 0.08 * Math.cos(4 * Math.PI * i / fftSize));
+  const suave = new Float32Array(fftSize / 2);
+  const real = new Float32Array(fftSize), imaginario = new Float32Array(fftSize);
+  let fim = 0; // até qual amostra já foi ouvido
+
+  return {
+    context: contexto,
+    frequencyBinCount: fftSize / 2,
+    ouvirAte(amostra: number) { fim = amostra; },
+    getByteFrequencyData(destino: Uint8Array) {
+      // as últimas `fftSize` amostras, em mono; antes do começo é silêncio, e o trecho se repete
+      for (let i = 0; i < fftSize; i++) {
+        const n = fim - fftSize + i;
+        let valor = 0;
+        if (n >= 0) for (const canal of canais) valor += canal[inicio + n % tamanho];
+        real[i] = valor / canais.length * janela[i];
+        imaginario[i] = 0;
+      }
+      transformarFourier(real, imaginario);
+      for (let k = 0; k < fftSize / 2; k++) {
+        const forca = Math.hypot(real[k], imaginario[k]) / fftSize;
+        suave[k] = smoothingTimeConstant * suave[k] + (1 - smoothingTimeConstant) * forca;
+        const decibeis = 20 * Math.log10(suave[k]);
+        destino[k] = Math.min(Math.max(255 / (maxDecibels - minDecibels) * (decibeis - minDecibels), 0), 255);
+      }
+    },
+  };
+}
+
+// Transformada rápida de Fourier, no próprio lugar (o tamanho precisa ser uma potência de 2)
+function transformarFourier(real: Float32Array, imaginario: Float32Array) {
+  const total = real.length;
+  for (let i = 1, j = 0; i < total; i++) { // reordena as amostras pelos bits invertidos
+    let bit = total >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [real[i], real[j]] = [real[j], real[i]];
+      [imaginario[i], imaginario[j]] = [imaginario[j], imaginario[i]];
+    }
+  }
+  for (let bloco = 2; bloco <= total; bloco *= 2) {
+    const angulo = -2 * Math.PI / bloco;
+    for (let i = 0; i < total; i += bloco) {
+      for (let k = 0; k < bloco / 2; k++) {
+        const cos = Math.cos(angulo * k), sen = Math.sin(angulo * k);
+        const a = i + k, b = a + bloco / 2;
+        const r = real[b] * cos - imaginario[b] * sen;
+        const m = real[b] * sen + imaginario[b] * cos;
+        real[b] = real[a] - r;
+        imaginario[b] = imaginario[a] - m;
+        real[a] += r;
+        imaginario[a] += m;
+      }
+    }
+  }
+}
+
 // Ouve o trecho sem tocar, mais rápido que o tempo real, e anota o som a cada 1/60 s
 // (o mesmo ritmo da tela). Devolve uma função: instante em segundos → o que se ouve
 export async function analisarTrecho(segundos: number, arquivo = arquivoDaMusica, parte: Trecho = { ...trecho }) {
@@ -174,15 +251,27 @@ export async function analisarTrecho(segundos: number, arquivo = arquivoDaMusica
 
   const escuta = criarEscuta();
   const quadros: Som[] = [];
-  for (let n = 1; n * PASSO < segundos; n++) {
-    contexto.suspend(n * PASSO).then(() => {
-      ouvir(escuta, leitor, n * PASSO, true);
-      quadros.push(fotografarEscuta(escuta, n * PASSO));
-      contexto.resume();
-    });
+  const anotar = (n: number, analisado: Analisador) => {
+    ouvir(escuta, analisado, n * PASSO, true);
+    quadros.push(fotografarEscuta(escuta, n * PASSO));
+  };
+  if (contexto.suspend) {
+    for (let n = 1; n * PASSO < segundos; n++) {
+      contexto.suspend(n * PASSO).then(() => {
+        anotar(n, leitor);
+        contexto.resume();
+      });
+    }
+    fonte.start(0, parte.inicio);
+    await contexto.startRendering();
+  } else {
+    const reserva = criarAnalisadorDeReserva(contexto, fonte.buffer, { inicio: parte.inicio, fim: fonte.loopEnd }, leitor);
+    for (let n = 1; n * PASSO < segundos; n++) {
+      // o navegador pausa em blocos de 128 amostras: paramos nos mesmos pontos que ele
+      reserva.ouvirAte(Math.ceil(Math.floor(n * PASSO * contexto.sampleRate) / 128) * 128);
+      anotar(n, reserva);
+    }
   }
-  fonte.start(0, parte.inicio);
-  await contexto.startRendering();
   return (instante: number) => quadros[Math.min(Math.floor(instante / PASSO), quadros.length - 1)];
 }
 

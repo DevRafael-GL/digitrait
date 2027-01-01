@@ -1,15 +1,21 @@
 // Copiar o retrato como texto, para colar num chat.
-// Usa a foto de state.ts e o aviso de app.ts. Texto não tem cor.
+// Usa a foto de state.ts e o aviso de notice.ts. Texto não tem cor.
 import { samplePhoto } from '../portrait/photo.ts';
-import { showNotice } from '../app.ts';
+
 import { $ } from '../core/dom.ts';
-import { photo } from '../core/state.ts';
+import { session } from '../core/state.ts';
+import { showNotice } from '../core/notice.ts';
 
 const RAMP = ' .:-=+*#%@'; // do mais vazio (sombra) ao mais cheio (luz)
 
 // Monta o retrato em linhas de texto, com a largura pedida
 function buildText(columns: number) {
-  const sample = samplePhoto(photo!, columns, Number($('sharpness').value) / 100, Number($('contrast').value) / 100);
+  const sample = samplePhoto(
+    session.photo!,
+    columns,
+    Number($('sharpness').value) / 100,
+    Number($('contrast').value) / 100,
+  );
   const brightness = Number($('brightness').value);
   const lines: string[] = [];
   // uma letra é mais ou menos duas vezes mais alta que larga: cada uma vale 2 linhas

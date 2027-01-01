@@ -91,7 +91,8 @@ Os arquivos ficam em pastas por assunto:
     ├── app.ts            controles, câmera e animação
     ├── core/             a base, usada por todas as outras pastas
     │   ├── dom.ts          atalhos da página
-    │   ├── state.ts        o que várias partes precisam saber (a foto, o vídeo em andamento)
+    │   ├── state.ts        o que várias partes compartilham (a foto, o retrato, a câmera)
+    │   ├── notice.ts       os avisos curtos na tela
     │   ├── types.ts        formato dos dados trocados entre os módulos
     │   ├── utils.ts        funções pequenas de uso geral
     │   ├── animations.ts   listas de entradas e movimentos

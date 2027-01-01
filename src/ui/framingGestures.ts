@@ -3,37 +3,29 @@
 // Com a seção aberta, arrastar e rolar sobre o retrato ajustam a foto em vez da câmera.
 import type { Point } from '../core/types.ts';
 import { $ } from '../core/dom.ts';
-import {
-  isExporting,
-  isRecording,
-  updateColors,
-  showUsageHint,
-  targetView,
-  overview,
-  showNotice,
-  stage,
-  canvas,
-} from '../app.ts';
+import { updateColors, overview, stage, canvas } from '../app.ts';
 import { framing } from '../portrait/photo.ts';
-import { photo } from '../core/state.ts';
+import { session } from '../core/state.ts';
 import { showFraming } from './framingControls.ts';
+import { showUsageHint, showNotice } from '../core/notice.ts';
 
 const FRAMING_CONTROLS = ['framing-zoom', 'framing-x', 'framing-y'];
 let photoDrag: Point | null = null; // último ponto do cursor enquanto a foto é arrastada
 let isFramePending = false;
 
-const isFraming = () => $<HTMLDetailsElement>('framing').open && !!photo && !isExporting && !isRecording;
+const isFraming = () =>
+  $<HTMLDetailsElement>('framing').open && !!session.photo && !session.isExporting && !session.isRecording;
 
 // Guarda o enquadramento, mostra nos controles e redesenha uma vez por quadro de tela
 function applyFraming({ zoom = framing.zoom, x = framing.x, y = framing.y }: Partial<typeof framing>) {
   const clamp = (value: number, minimum: number, maximum: number) => Math.min(Math.max(value, minimum), maximum);
   Object.assign(framing, { zoom: clamp(zoom, 0.5, 3), x: clamp(x, -1, 1), y: clamp(y, -1, 1) });
   showFraming();
-  if (!photo || isFramePending) return;
+  if (!session.photo || isFramePending) return;
   isFramePending = true;
   requestAnimationFrame(() => {
     isFramePending = false;
-    if (!isExporting && !isRecording) updateColors();
+    if (!session.isExporting && !session.isRecording) updateColors();
   });
 }
 
@@ -64,9 +56,9 @@ export function init() {
   $('center-photo').addEventListener('click', () => applyFraming({ zoom: 1, x: 0, y: 0 }));
 
   $('framing').addEventListener('toggle', () => {
-    if (!photo) return;
+    if (!session.photo) return;
     if (!$<HTMLDetailsElement>('framing').open) return showUsageHint();
-    Object.assign(targetView, overview()); // enquadrar se faz vendo o retrato inteiro
+    Object.assign(session.targetView, overview()); // enquadrar se faz vendo o retrato inteiro
     showNotice('Arraste o retrato para mover a foto e role para mudar o tamanho.');
   });
 

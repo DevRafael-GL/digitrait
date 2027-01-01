@@ -2,26 +2,14 @@
 // (uma segunda linha de execução, com o próprio canvas), sem depender do relógio.
 // Onde o navegador não der conta, vale a gravação da tela (recordScreen, em exportFiles.ts).
 import type { Frame, Strip } from '../core/types.ts';
-import {
-  portrait,
-  DURATION,
-  messageBlock,
-  overview,
-  messageView,
-  appearance,
-  stripArguments,
-  circleSize,
-  showNotice,
-  isExporting,
-  isRecording,
-  soundForDrawing,
-} from '../app.ts';
+import { DURATION, overview, messageView, appearance, circleSize, soundForDrawing } from '../app.ts';
 import { hasAudio, musicFile, analyzeClip, cutAudio } from '../audio/soundReaction.ts';
 import { $ } from '../core/dom.ts';
 import { HOLD_TIME, REVEAL_TIME, exportFile, recordScreen, download } from './exportFiles.ts';
 import { clipDuration } from '../audio/musicClip.ts';
 import { music, clip } from '../audio/musicPlayer.ts';
-import { videoJob, setVideoJob, type VideoJob } from '../core/state.ts';
+import { session, type VideoJob } from '../core/state.ts';
+import { showNotice } from '../core/notice.ts';
 
 const FRAMES_PER_SECOND = 30;
 export type Quality = 'standard' | 'high' | 'maximum';
@@ -54,7 +42,7 @@ const videoFormat = (width: number, height: number, { codec, bitrate }: { codec:
 // ---------- Na página ----------
 // Tamanho do vídeo: o lado menor como a qualidade pede, sem o maior passar do teto (sempre pares)
 function videoSize({ side: smallest, largest }: { side: number; largest: number }) {
-  const { width, height } = portrait!;
+  const { width, height } = session.portrait!;
   const scale = Math.min(smallest / Math.min(width, height), largest / Math.max(width, height));
   const even = (side: number) => Math.round((side * scale) / 2) * 2;
   return [even(width), even(height)];
@@ -65,7 +53,7 @@ export function videoDuration() {
   const hasSound = hasAudio() && !music.paused;
   const selected = $<HTMLSelectElement>('video-duration').value;
   const withoutSound = DURATION + HOLD_TIME;
-  const revealAtEnd = messageBlock ? REVEAL_TIME : 0;
+  const revealAtEnd = session.messageBlock ? REVEAL_TIME : 0;
   const seconds = selected === 'clip' ? clipDuration() : Number(selected);
   const beforeEnd = hasSound ? Math.max(seconds * 1000 - revealAtEnd, withoutSound) : withoutSound;
   return { hasSound, beforeEnd, duration: beforeEnd + revealAtEnd };
@@ -77,7 +65,7 @@ function recordRequest() {
 
   // a câmera e a revelação andam como na tela, que dá dois passos para cada quadro do vídeo
   const camera = overview();
-  const destination = messageBlock && messageView();
+  const destination = session.messageBlock && messageView();
   let revealMessage = 0;
   const base = { ...appearance(), margin: hasAudio(), mouseRadius: 0, mouseStrength: 0 };
   const frames: Frame[] = [];
@@ -105,12 +93,12 @@ function recordRequest() {
     aspect: videoFormat(width, height, quality),
     isAboveDefault: quality !== VIDEO_QUALITIES.standard,
     particles: {
-      width: portrait!.width,
-      height: portrait!.height,
-      total: portrait!.total,
-      attributes: structuredClone(portrait!.attributes),
+      width: session.portrait!.width,
+      height: session.portrait!.height,
+      total: session.portrait!.total,
+      attributes: structuredClone(session.portrait!.attributes),
     },
-    strip: [...stripArguments!] as Strip,
+    strip: [...session.stripArguments!] as Strip,
     music: hasSound
       ? {
           file: musicFile,
@@ -141,18 +129,18 @@ function showProgress(stage: string, done?: number) {
 }
 
 function finishVideoJob(message: string) {
-  videoJob!.worker?.terminate();
-  setVideoJob(null);
+  session.videoJob!.worker?.terminate();
+  session.videoJob = null;
   $('video-status').hidden = true;
   $('save-video').disabled = false;
   showNotice(message);
 }
 
 async function generateVideo() {
-  if (!portrait || videoJob || isExporting || isRecording) return;
+  if (!session.portrait || session.videoJob || session.isExporting || session.isRecording) return;
   const current: VideoJob = { worker: null };
-  setVideoJob(current);
-  const isCancelled = () => videoJob !== current;
+  session.videoJob = current;
+  const isCancelled = () => session.videoJob !== current;
   $('save-video').disabled = true;
   try {
     const request = recordRequest();
@@ -203,6 +191,6 @@ async function generateVideo() {
 export function init() {
   $('save-video').addEventListener('click', generateVideo);
   $('video-cancel').addEventListener('click', () => {
-    if (videoJob) finishVideoJob('Vídeo cancelado.');
+    if (session.videoJob) finishVideoJob('Vídeo cancelado.');
   });
 }

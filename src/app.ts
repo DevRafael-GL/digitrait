@@ -1,15 +1,5 @@
 // Liga a interface às outras partes: controles, câmera e animação.
-import type {
-  Appearance,
-  Block,
-  PngTile,
-  ColorStyle,
-  Particles,
-  Point,
-  SoundFrame,
-  Strip,
-  View,
-} from './core/types.ts';
+import type { Appearance, PngTile, ColorStyle, Point, SoundFrame, View } from './core/types.ts';
 import { $, isTouchScreen } from './core/dom.ts';
 import { createRenderer, WAVE_MARGIN } from './portrait/renderer.ts';
 import { STYLES } from './core/colorStyles.ts';
@@ -22,9 +12,10 @@ import { hasAudio, liveSound, updateSound, SOUND_STYLES, loadAudio, removeAudio,
 import { MOVEMENTS, ANIMATIONS } from './core/animations.ts';
 import { openTab } from './ui/tabs.ts';
 import { wait } from './core/utils.ts';
-import { videoJob, photo, setPhoto, isPixelMode } from './core/state.ts';
+import { session, isPixelMode } from './core/state.ts';
 import { resetFraming } from './ui/framingControls.ts';
 import { music } from './audio/musicPlayer.ts';
+import { showNotice, showUsageHint } from './core/notice.ts';
 
 // um ponto da janela, como vem nos eventos do mouse e do toque
 interface ClientPoint {
@@ -37,44 +28,25 @@ export const canvas = $<HTMLCanvasElement>('canvas');
 export const stage = $<HTMLElement>('stage');
 export const renderer = createRenderer(canvas);
 
-export let portrait: Particles | null = null;
 let start = 0;
 let style = STYLES[0];
-export let messageBlock: Block | null = null; // onde a mensagem está, em células
 let isRevealed = false;
-export let stripArguments: Strip | null = null; // últimos caracteres desenhados (o vídeo repete)
 let messageSpot: Point | null = null; // ponto escolhido no retrato; null = automático
 let isPickingSpot = false; // o próximo clique no retrato marca o local
-let reveal = 0; // vai suavemente de 0 a 1
-export let isExporting = false; // gerando GIF: a animação normal fica parada
-export let isRecording = false; // gravando vídeo: o tamanho do canvas não pode mudar
-let needsRedraw = true; // só redesenha quando algo mudou
-export const camera = { x: 0, y: 0, zoom: 1 };
-export const targetView = { x: 0, y: 0, zoom: 1 };
 let pointer: ClientPoint | null = null; // posição do cursor na janela, ou null fora do retrato
 const mouse = { x: 0, y: 0, strength: 0 }; // o mesmo, no retrato e suavizado
 
-export const showNotice = (text: string) => {
-  $('notice').textContent = text;
-};
-export const overview = () => ({ x: portrait!.width / 2, y: portrait!.height / 2, zoom: 1 });
-
-export const showUsageHint = () =>
-  showNotice(
-    $('react-to-mouse').checked
-      ? 'Passe o mouse para afastar os números. Role para aproximar e arraste para mover.'
-      : 'Role ou clique para aproximar. Arraste para mover e clique para voltar.',
-  );
+export const overview = () => ({ x: session.portrait!.width / 2, y: session.portrait!.height / 2, zoom: 1 });
 
 // os ajustes do mouse só aparecem com o efeito ligado
 function toggleMouseEffect() {
   $('mouse-settings').hidden = !$('react-to-mouse').checked;
-  if (portrait) showUsageHint();
-  needsRedraw = true;
+  if (session.portrait) showUsageHint();
+  session.needsRedraw = true;
 }
 
 async function loadPhoto(file?: File) {
-  if (!file || !renderer || isExporting || isRecording) return;
+  if (!file || !renderer || session.isExporting || session.isRecording) return;
   let newImage;
   try {
     newImage = await openPhoto(file);
@@ -88,14 +60,14 @@ async function loadPhoto(file?: File) {
 // Recebe a imagem já aberta: de um arquivo ou montada no mural (mural/)
 export async function usePhoto(newImage: ImageBitmap) {
   // uma exportação pode ter começado enquanto a foto abria: espera ela terminar
-  while (isExporting || isRecording) await wait(200);
-  setPhoto(newImage);
+  while (session.isExporting || session.isRecording) await wait(200);
+  session.photo = newImage;
   stage.classList.add('has-photo');
   messageSpot = null; // o local escolhido valia para a foto anterior
   stopPicking();
   for (const id of ['replay', 'open-download', 'save-png', 'save-gif', 'save-video', 'copy-text'])
     $(id).disabled = false;
-  if (videoJob) $('save-video').disabled = true; // um vídeo por vez (videoExport.ts)
+  if (session.videoJob) $('save-video').disabled = true; // um vídeo por vez (videoExport.ts)
   showUsageHint();
   resetFraming(); // o da foto anterior não serve para esta
   buildPortrait();
@@ -110,36 +82,38 @@ const MAX_DIGITS = 1500000;
 const MAX_PIXELS = isTouchScreen ? 500000 : 2000000;
 
 function photoColumns() {
-  const [requested, maximum] = isPixelMode() ? [photo!.width, MAX_PIXELS] : [Number($('columns').value), MAX_DIGITS];
-  return Math.min(requested, Math.floor(Math.sqrt((maximum * photo!.width) / photo!.height)));
+  const [requested, maximum] = isPixelMode()
+    ? [session.photo!.width, MAX_PIXELS]
+    : [Number($('columns').value), MAX_DIGITS];
+  return Math.min(requested, Math.floor(Math.sqrt((maximum * session.photo!.width) / session.photo!.height)));
 }
 
 const currentSample = () =>
-  samplePhoto(photo!, photoColumns(), Number($('sharpness').value) / 100, Number($('contrast').value) / 100);
+  samplePhoto(session.photo!, photoColumns(), Number($('sharpness').value) / 100, Number($('contrast').value) / 100);
 
 // Contraste e nitidez só mudam as cores: o zoom e os caracteres sorteados continuam
 export function updateColors() {
-  paintParticles(portrait!.attributes.photoColor[0], currentSample().pixels);
+  paintParticles(session.portrait!.attributes.photoColor[0], currentSample().pixels);
   // no ASCII o caractere depende do brilho, então precisa ser escolhido de novo
   if (!CHARSETS[$<HTMLSelectElement>('charset').selectedIndex].byBrightness) {
-    renderer!.load(portrait!);
-    needsRedraw = true;
+    renderer!.load(session.portrait!);
+    session.needsRedraw = true;
     return;
   }
-  const before = messageBlock;
+  const before = session.messageBlock;
   applyCharacters();
   // no local automático a mensagem pode ter mudado de lugar: se está revelada, a câmera vai junto
-  const after = messageBlock;
+  const after = session.messageBlock;
   if (isRevealed && after && (after.x !== before!.x || after.y !== before!.y)) revealMessage();
 }
 
 function buildPortrait() {
-  portrait = createParticles(currentSample());
-  portrait!.pixels = isPixelMode();
+  session.portrait = createParticles(currentSample());
+  session.portrait!.pixels = isPixelMode();
   hideMessage();
   applyCharacters();
-  Object.assign(targetView, overview());
-  Object.assign(camera, targetView);
+  Object.assign(session.targetView, overview());
+  Object.assign(session.camera, session.targetView);
   fitCanvas();
   showExportSize();
 }
@@ -149,48 +123,48 @@ function applyCharacters() {
   const charset = CHARSETS[$<HTMLSelectElement>('charset').selectedIndex];
   $('custom-text').hidden = !charset.isCustom;
   // entrar ou sair do modo Pixels muda a quantidade de pontos: a foto é lida de novo
-  if (portrait && portrait!.pixels !== !!charset.pixels) return buildPortrait();
+  if (session.portrait && session.portrait!.pixels !== !!charset.pixels) return buildPortrait();
   const characters = readCharacters(charset, $('custom-text').value);
   const { letters } = characters;
-  needsRedraw = true;
-  if (!portrait) {
+  session.needsRedraw = true;
+  if (!session.portrait) {
     renderer?.setCharacters(letters, characters.byBrightness);
     return;
   }
-  distributeCharacters(portrait, letters.length, characters);
+  distributeCharacters(session.portrait, letters.length, characters);
   // sem caracteres não há onde escrever a mensagem
   const { strip, block } = charset.pixels
     ? { strip: letters, block: null }
-    : embedMessage(portrait, letters, $('message').value, messageSpot);
-  messageBlock = block;
+    : embedMessage(session.portrait, letters, $('message').value, messageSpot);
+  session.messageBlock = block;
   $('reveal').disabled = !block;
   $('pick-spot').disabled = !block;
-  stripArguments = [strip, characters.byBrightness, 3, letters.length];
-  renderer!.setCharacters(...stripArguments);
-  renderer!.load(portrait!);
+  session.stripArguments = [strip, characters.byBrightness, 3, letters.length];
+  renderer!.setCharacters(...session.stripArguments);
+  renderer!.load(session.portrait!);
   const onlyDigits = letters.every(letter => /\d/.test(letter));
   $('total').textContent =
-    `${portrait!.total.toLocaleString('pt-BR')} ${charset.pixels ? 'pixels' : onlyDigits ? 'números' : 'caracteres'}`;
+    `${session.portrait!.total.toLocaleString('pt-BR')} ${charset.pixels ? 'pixels' : onlyDigits ? 'números' : 'caracteres'}`;
 }
 
 // Faz o retrato caber no palco, sem perder nitidez
 export function fitCanvas() {
-  if (!portrait || isExporting || isRecording) return;
+  if (!session.portrait || session.isExporting || session.isRecording) return;
   const margin = document.body.classList.contains('fullscreen') ? 0 : 32; // em tela cheia, até a borda
   const scale = Math.min(
-    (stage.clientWidth - margin) / portrait!.width,
-    (stage.clientHeight - margin) / portrait!.height,
+    (stage.clientWidth - margin) / session.portrait!.width,
+    (stage.clientHeight - margin) / session.portrait!.height,
   );
   // o canvas tem exatamente os pixels que aparecem, para o navegador não redimensionar
-  canvas.width = Math.round(portrait!.width * scale * devicePixelRatio);
-  canvas.height = Math.round(portrait!.height * scale * devicePixelRatio);
+  canvas.width = Math.round(session.portrait!.width * scale * devicePixelRatio);
+  canvas.height = Math.round(session.portrait!.height * scale * devicePixelRatio);
   canvas.style.width = canvas.width / devicePixelRatio + 'px';
   canvas.style.height = canvas.height / devicePixelRatio + 'px';
-  needsRedraw = true;
+  session.needsRedraw = true;
 }
 
 // com música, o retrato fica um pouco menor para as bordas não serem cortadas na batida
-const needsSoundMargin = () => hasAudio() && !isExporting;
+const needsSoundMargin = () => hasAudio() && !session.isExporting;
 
 // Como o retrato está configurado: vale para a tela e para o vídeo
 export const appearance = (): Appearance => ({
@@ -199,9 +173,9 @@ export const appearance = (): Appearance => ({
   usesPhotoColor: !!style.usesPhotoColors,
   tint: style.tint,
   animation: $<HTMLSelectElement>('animation').selectedIndex,
-  pixels: portrait!.pixels,
-  hasColoredBackground: portrait!.pixels || $('colored-background').checked,
-  hideNumbers: portrait!.pixels || ($('colored-background').checked && $('hide-characters').checked),
+  pixels: session.portrait!.pixels,
+  hasColoredBackground: session.portrait!.pixels || $('colored-background').checked,
+  hideNumbers: session.portrait!.pixels || ($('colored-background').checked && $('hide-characters').checked),
   movement: $<HTMLSelectElement>('movement').selectedIndex,
 });
 
@@ -234,7 +208,7 @@ export function draw(
   analyzedSound?: SoundFrame,
 ) {
   // o PNG não tem som; na exportação, só entra o som que ela mesma passar
-  const heard = isDirect ? null : (analyzedSound ?? (isExporting ? null : liveSound()));
+  const heard = isDirect ? null : (analyzedSound ?? (session.isExporting ? null : liveSound()));
   renderer!.draw({
     ...appearance(),
     music: soundForDrawing(heard),
@@ -244,8 +218,8 @@ export function draw(
     time,
     progress,
     camera: view,
-    revealMessage: isExporting ? 0 : reveal,
-    mouse: isExporting ? null : mouse, // o GIF não registra o cursor
+    revealMessage: session.isExporting ? 0 : session.reveal,
+    mouse: session.isExporting ? null : mouse, // o GIF não registra o cursor
     mouseRadius: Number($('mouse-radius').value) / 100, // fração da largura
     mouseStrength: $('react-to-mouse').checked ? Number($('mouse-strength').value) : 0,
   });
@@ -258,8 +232,8 @@ function toPortraitPoint({ clientX, clientY }: ClientPoint, view: View) {
     view.zoom *
     (MOVEMENTS[$<HTMLSelectElement>('movement').selectedIndex].shrinks || needsSoundMargin() ? WAVE_MARGIN : 1);
   return {
-    x: view.x + (((clientX - r.left) / r.width - 0.5) * portrait!.width) / zoom,
-    y: view.y + (((clientY - r.top) / r.height - 0.5) * portrait!.height) / zoom,
+    x: view.x + (((clientX - r.left) / r.width - 0.5) * session.portrait!.width) / zoom,
+    y: view.y + (((clientY - r.top) / r.height - 0.5) * session.portrait!.height) / zoom,
   };
 }
 
@@ -268,7 +242,7 @@ function moveMouse() {
   const targetStrength = pointer ? 1 : 0;
   const before = { ...mouse };
   if (pointer) {
-    const destination = toPortraitPoint(pointer, camera);
+    const destination = toPortraitPoint(pointer, session.camera);
     const step = mouse.strength < 0.01 ? 1 : 0.2; // ao entrar, começa já no lugar
     mouse.x += (destination.x - mouse.x) * step;
     mouse.y += (destination.y - mouse.y) * step;
@@ -279,33 +253,33 @@ function moveMouse() {
 }
 
 function frame(now: number) {
-  if (portrait && !isExporting) {
+  if (session.portrait && !session.isExporting) {
     let isMoving = false;
     for (const k of ['x', 'y', 'zoom'] as const) {
-      const remaining = targetView[k] - camera[k];
+      const remaining = session.targetView[k] - session.camera[k];
       if (!remaining) continue;
       // no fim, encaixa no valor exato: uma sobra de 0,001 no zoom já deixa a imagem xadrez
-      camera[k] = Math.abs(remaining) > 0.001 ? camera[k] + remaining * 0.06 : targetView[k];
+      session.camera[k] = Math.abs(remaining) > 0.001 ? session.camera[k] + remaining * 0.06 : session.targetView[k];
       isMoving = true;
     }
     if (moveMouse()) isMoving = true;
     if (updateSound()) isMoving = true;
-    const remaining = Number(isRevealed) - reveal;
+    const remaining = Number(isRevealed) - session.reveal;
     if (remaining) {
-      reveal = Math.abs(remaining) > 0.01 ? reveal + remaining * 0.05 : Number(isRevealed);
+      session.reveal = Math.abs(remaining) > 0.01 ? session.reveal + remaining * 0.05 : Number(isRevealed);
       isMoving = true;
     }
     // sem movimento e já formado, não há por que redesenhar centenas de milhares de números
     // gravando, desenha sempre: sem quadros novos o vídeo perde o tempo parado do fim
     if (
-      isRecording ||
+      session.isRecording ||
       $<HTMLSelectElement>('movement').selectedIndex > 0 ||
-      needsRedraw ||
+      session.needsRedraw ||
       isMoving ||
       now - start < DURATION + 100
     ) {
-      draw(Math.min((now - start) / DURATION, 1), camera);
-      needsRedraw = false;
+      draw(Math.min((now - start) / DURATION, 1), session.camera);
+      session.needsRedraw = false;
     }
   }
   requestAnimationFrame(frame);
@@ -313,15 +287,18 @@ function frame(now: number) {
 
 export function replay() {
   hideMessage();
-  Object.assign(targetView, overview());
+  Object.assign(session.targetView, overview());
   canvas.style.cursor = 'zoom-in';
   start = performance.now();
 }
 
 // Onde a câmera fica para mostrar a mensagem
 export function messageView() {
-  const { x, y, width, height } = messageBlock!;
-  const zoom = Math.min(portrait!.width / CELL / (width * 1.3), portrait!.height / CELL / (height * 1.5));
+  const { x, y, width, height } = session.messageBlock!;
+  const zoom = Math.min(
+    session.portrait!.width / CELL / (width * 1.3),
+    session.portrait!.height / CELL / (height * 1.5),
+  );
   return clampView({
     x: (x + width / 2) * CELL,
     y: (y + height / 2) * CELL,
@@ -331,8 +308,8 @@ export function messageView() {
 
 // Leva a câmera até a mensagem e a destaca
 export function revealMessage() {
-  if (!messageBlock) return;
-  Object.assign(targetView, messageView());
+  if (!session.messageBlock) return;
+  Object.assign(session.targetView, messageView());
   isRevealed = true;
   $('reveal').textContent = 'Esconder';
   updateCursor();
@@ -352,7 +329,7 @@ function pickSpot() {
   $('pick-spot').classList.add('switched-on');
   $('pick-spot').textContent = 'Usar local automático';
   hideMessage();
-  Object.assign(targetView, overview());
+  Object.assign(session.targetView, overview());
   canvas.style.cursor = 'crosshair';
   showNotice('Clique no retrato onde a mensagem deve ficar. Ou toque em Usar local automático.');
 }
@@ -367,8 +344,8 @@ function stopPicking() {
 }
 
 function markSpot(event: ClientPoint) {
-  const point = toPortraitPoint(event, camera);
-  messageSpot = { x: point.x / portrait!.width, y: point.y / portrait!.height };
+  const point = toPortraitPoint(event, session.camera);
+  messageSpot = { x: point.x / session.portrait!.width, y: point.y / session.portrait!.height };
   stopPicking();
   applyCharacters();
   revealMessage(); // mostra como ficou
@@ -387,13 +364,13 @@ const PNG_PIXEL_LIMIT = 268435456;
 
 // tamanho do PNG na qualidade 1×: 8 pontos por número, ou 1 por pixel
 export function pngSize() {
-  const side = portrait!.pixels ? 1 : CELL;
-  return { side, width: (portrait!.width / CELL) * side, height: (portrait!.height / CELL) * side };
+  const side = session.portrait!.pixels ? 1 : CELL;
+  return { side, width: (session.portrait!.width / CELL) * side, height: (session.portrait!.height / CELL) * side };
 }
 
 // Diz o tamanho que o PNG vai ter na qualidade escolhida
 function showExportSize() {
-  if (!portrait) return;
+  if (!session.portrait) return;
   // desliga as qualidades que não cabem; se a escolhida for uma delas, passa para a maior que cabe
   const buttons = [...document.querySelectorAll<HTMLInputElement>('input[name="quality"]')];
   const base = pngSize();
@@ -409,7 +386,7 @@ function showExportSize() {
   $('quality-hint').textContent =
     `Imprime até ${cm(width)} × ${cm(height)} cm (${width} × ${height} px)` +
     (buttons.some(button => button.disabled)
-      ? portrait!.pixels
+      ? session.portrait!.pixels
         ? '. Qualidade maior não cabe nesta foto.'
         : '. Para qualidade maior, reduza o Detalhe.'
       : '');
@@ -456,17 +433,17 @@ function createStyleButtons() {
 function chooseStyle(option: ColorStyle) {
   style = option;
   $('color-style-value').textContent = option.name;
-  needsRedraw = true;
+  session.needsRedraw = true;
 }
 // arrastar o controle gera dezenas de eventos: as cores são refeitas no máximo uma vez por quadro
 let isColorUpdatePending = false;
 function chooseAudio(file?: File) {
-  if (!file || isExporting || isRecording) return;
+  if (!file || session.isExporting || session.isRecording) return;
   loadAudio(file);
   $('music-name').textContent = file.name;
   $('music-settings').hidden = false;
   openTab($('tab-music')); // o arquivo pode ter sido arrastado com outra aba aberta
-  needsRedraw = true;
+  session.needsRedraw = true;
   updateMenu();
 }
 
@@ -481,8 +458,8 @@ function clampView(view: View) {
     const middle = total / view.zoom / 2;
     return Math.min(Math.max(value, middle), total - middle);
   };
-  view.x = clamp(view.x, portrait!.width);
-  view.y = clamp(view.y, portrait!.height);
+  view.x = clamp(view.x, session.portrait!.width);
+  view.y = clamp(view.y, session.portrait!.height);
   return view;
 }
 
@@ -491,20 +468,9 @@ function updateCursor() {
     ? 'crosshair'
     : drag?.hasMoved
       ? 'grabbing'
-      : targetView.zoom > 1
+      : session.targetView.zoom > 1
         ? 'grab'
         : 'zoom-in';
-}
-
-// Outros módulos podem ler estas variáveis, mas só este pode alterá-las
-export function setExporting(value: boolean) {
-  isExporting = value;
-}
-export function setRecording(value: boolean) {
-  isRecording = value;
-}
-export function setReveal(value: number) {
-  reveal = value;
 }
 
 // Liga os controles; chamado por main.ts
@@ -517,7 +483,7 @@ export function init() {
     $<HTMLSelectElement>('animation').add(new Option(label, id, id === 'swirl', id === 'swirl'));
   for (const { id, label } of MOVEMENTS) $<HTMLSelectElement>('movement').add(new Option(label, id));
   $<HTMLSelectElement>('animation').addEventListener('change', () => {
-    if (portrait) replay();
+    if (session.portrait) replay();
   });
   for (const { id, label } of CHARSETS) $<HTMLSelectElement>('charset').add(new Option(label, id));
   $<HTMLSelectElement>('charset').addEventListener('change', applyCharacters);
@@ -526,7 +492,7 @@ export function init() {
     showValues();
     stopPicking();
     hideMessage();
-    if (portrait) Object.assign(targetView, overview());
+    if (session.portrait) Object.assign(session.targetView, overview());
     applyCharacters();
   });
   $('pick-spot').addEventListener('click', pickSpot);
@@ -534,18 +500,18 @@ export function init() {
     stopPicking();
     if (!isRevealed) return revealMessage();
     hideMessage();
-    Object.assign(targetView, overview());
+    Object.assign(session.targetView, overview());
     updateCursor();
   });
   $('photo-input').addEventListener('change', e => loadPhoto((e.target as HTMLInputElement).files![0]));
   $('columns').addEventListener('input', () => {
     showValues();
-    if (photo) buildPortrait();
+    if (session.photo) buildPortrait();
   });
   for (const id of ['contrast', 'sharpness']) {
     $(id).addEventListener('input', () => {
       showValues();
-      if (!photo || isColorUpdatePending) return;
+      if (!session.photo || isColorUpdatePending) return;
       isColorUpdatePending = true;
       requestAnimationFrame(() => {
         isColorUpdatePending = false;
@@ -567,7 +533,7 @@ export function init() {
     'movement',
   ])
     $(id).addEventListener('input', () => {
-      needsRedraw = true;
+      session.needsRedraw = true;
     });
   addEventListener('resize', fitCanvas);
   for (const button of document.querySelectorAll<HTMLInputElement>('input[name="quality"]'))
@@ -594,13 +560,13 @@ export function init() {
   for (const { id, label } of SOUND_STYLES) $<HTMLSelectElement>('sound-style').add(new Option(label, id));
   for (const id of ['sound-style', 'circle-size'])
     $(id).addEventListener('input', () => {
-      needsRedraw = true;
+      session.needsRedraw = true;
     });
 
   $('remove-music').addEventListener('click', () => {
     removeAudio();
     $('music-settings').hidden = true;
-    needsRedraw = true;
+    session.needsRedraw = true;
     updateMenu();
   });
 
@@ -623,15 +589,15 @@ export function init() {
   canvas.addEventListener(
     'wheel',
     e => {
-      if (!portrait || isExporting || isRecording) return;
+      if (!session.portrait || session.isExporting || session.isRecording) return;
       e.preventDefault();
       const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; // alguns navegadores contam em linhas
-      const zoom = Math.min(Math.max(targetView.zoom * Math.exp(-delta * 0.0015), 1), MAX_ZOOM);
-      const point = toPortraitPoint(e, targetView);
-      targetView.x = point.x - ((point.x - targetView.x) * targetView.zoom) / zoom;
-      targetView.y = point.y - ((point.y - targetView.y) * targetView.zoom) / zoom;
-      targetView.zoom = zoom;
-      clampView(targetView);
+      const zoom = Math.min(Math.max(session.targetView.zoom * Math.exp(-delta * 0.0015), 1), MAX_ZOOM);
+      const point = toPortraitPoint(e, session.targetView);
+      session.targetView.x = point.x - ((point.x - session.targetView.x) * session.targetView.zoom) / zoom;
+      session.targetView.y = point.y - ((point.y - session.targetView.y) * session.targetView.zoom) / zoom;
+      session.targetView.zoom = zoom;
+      clampView(session.targetView);
       updateCursor();
     },
     { passive: false },
@@ -639,7 +605,7 @@ export function init() {
 
   canvas.addEventListener('pointerdown', e => {
     hasDragged = false;
-    if (e.button !== 0 || targetView.zoom <= 1 || isExporting || isRecording) return;
+    if (e.button !== 0 || session.targetView.zoom <= 1 || session.isExporting || session.isRecording) return;
     drag = { clientX: e.clientX, clientY: e.clientY, hasMoved: false };
     canvas.setPointerCapture(e.pointerId);
   });
@@ -648,13 +614,13 @@ export function init() {
     if (!drag) return;
     // um tremor de poucos pixels ainda é um clique
     if (!drag.hasMoved && Math.hypot(e.clientX - drag.clientX, e.clientY - drag.clientY) < 5) return;
-    const before = toPortraitPoint(drag, targetView),
-      now = toPortraitPoint(e, targetView);
-    targetView.x += before.x - now.x;
-    targetView.y += before.y - now.y;
-    Object.assign(camera, clampView(targetView)); // ao arrastar, a câmera acompanha sem atraso
+    const before = toPortraitPoint(drag, session.targetView),
+      now = toPortraitPoint(e, session.targetView);
+    session.targetView.x += before.x - now.x;
+    session.targetView.y += before.y - now.y;
+    Object.assign(session.camera, clampView(session.targetView)); // ao arrastar, a câmera acompanha sem atraso
     drag = { clientX: e.clientX, clientY: e.clientY, hasMoved: true };
-    needsRedraw = true;
+    session.needsRedraw = true;
     updateCursor();
   });
 
@@ -667,14 +633,14 @@ export function init() {
   }
 
   canvas.addEventListener('click', e => {
-    if (hasDragged || isExporting || isRecording) return;
+    if (hasDragged || session.isExporting || session.isRecording) return;
     if (isPickingSpot) return markSpot(e);
     if (isRevealed) hideMessage(); // o clique volta à visão completa
-    if (targetView.zoom > 1) {
-      Object.assign(targetView, overview());
+    if (session.targetView.zoom > 1) {
+      Object.assign(session.targetView, overview());
     } else {
-      Object.assign(targetView, toPortraitPoint(e, overview()), { zoom: 6 });
-      clampView(targetView);
+      Object.assign(session.targetView, toPortraitPoint(e, overview()), { zoom: 6 });
+      clampView(session.targetView);
     }
     updateCursor();
   });

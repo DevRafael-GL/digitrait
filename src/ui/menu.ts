@@ -3,11 +3,11 @@
 import { $, isTouchScreen } from '../core/dom.ts';
 import { CHARACTER_EFFECTS } from '../core/animations.ts';
 import { hasAudio } from '../audio/soundReaction.ts';
-import { isPixelMode, photo } from '../core/state.ts';
+import { session, isPixelMode } from '../core/state.ts';
 
 export function updateMenu() {
   const pixels = isPixelMode();
-  const hasPhoto = !!photo;
+  const hasPhoto = !!session.photo;
 
   // no modo Pixels não há caracteres: somem os controles que só mexem neles
   $('columns').parentElement!.hidden = pixels;

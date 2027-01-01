@@ -25,7 +25,7 @@ import { paintMural, previewScale, drawPreview } from './drawing.ts';
 import { openEditor, closeEditor, restore, cancelEdit, rotate, setFrame } from './editor.ts';
 import { COLOR_ADJUSTMENTS } from './images.ts';
 import type { Gesture, EditorTab } from './types.ts';
-import { photo } from '../core/state.ts';
+import { session } from '../core/state.ts';
 
 const MURAL_SIDE = isTouchScreen ? 1080 : 1920; // maior lado da imagem gerada
 
@@ -66,9 +66,9 @@ async function openMural() {
   muralDialog.showModal();
   showMuralNotice('');
   // a foto aberta no retrato entra no mural (a não ser que ela já seja o próprio mural)
-  if (photo && photo !== lastSeenPhoto) {
-    lastSeenPhoto = photo;
-    createPiece(await downscaled(photo));
+  if (session.photo && session.photo !== lastSeenPhoto) {
+    lastSeenPhoto = session.photo;
+    createPiece(await downscaled(session.photo));
   }
   updateMural();
 }

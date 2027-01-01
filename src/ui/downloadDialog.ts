@@ -3,7 +3,7 @@
 import { $ } from '../core/dom.ts';
 import { videoDuration, VIDEO_QUALITIES, type Quality } from '../export/videoExport.ts';
 import { hasAudio } from '../audio/soundReaction.ts';
-import { videoJob } from '../core/state.ts';
+import { session } from '../core/state.ts';
 
 const downloadDialog = $<HTMLDialogElement>('download-dialog');
 
@@ -20,7 +20,7 @@ function updateDialog() {
   $('video-summary').textContent =
     `${Math.round(duration / 1000)} s ${hasSound ? 'com música' : 'sem som'}, até ${megabytes} MB.` +
     (hasAudio() && !hasSound ? ' Toque a música para ela entrar no vídeo.' : '') +
-    (videoJob ? ' Há um vídeo sendo gerado.' : '');
+    (session.videoJob ? ' Há um vídeo sendo gerado.' : '');
 }
 
 // Liga os controles; chamado por main.ts

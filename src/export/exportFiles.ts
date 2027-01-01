@@ -2,10 +2,6 @@
 // Usa o que o app.ts define: tela, retrato, desenhar, overview etc.
 import type { SoundFrame } from '../core/types.ts';
 import {
-  portrait,
-  isExporting,
-  setExporting,
-  showNotice,
   fitCanvas,
   replay,
   selectedQuality,
@@ -15,11 +11,6 @@ import {
   draw,
   overview,
   DURATION,
-  camera,
-  targetView,
-  setReveal,
-  setRecording,
-  messageBlock,
   revealMessage,
 } from '../app.ts';
 import { hasAudio, analyzeClip, musicTrack } from '../audio/soundReaction.ts';
@@ -28,6 +19,8 @@ import { createPalette, createGif } from './gifEncoder.ts';
 import { clipDuration } from '../audio/musicClip.ts';
 import { music, clip } from '../audio/musicPlayer.ts';
 import { wait } from '../core/utils.ts';
+import { session } from '../core/state.ts';
+import { showNotice } from '../core/notice.ts';
 
 export const HOLD_TIME = 1500; // quanto o retrato formado aparece no fim, em ms
 const TIME_WITH_MOVEMENT = 4000; // no GIF, quando há o que ver depois de formado
@@ -49,8 +42,8 @@ export function download(blob: Blob, name: string) {
 
 // Trava os controles para nada mudar no meio da exportação
 export async function exportFile(task: () => Promise<void>, replayLater = true) {
-  if (!portrait || isExporting) return;
-  setExporting(true);
+  if (!session.portrait || session.isExporting) return;
+  session.isExporting = true;
   // só os que estão ligados: os outros continuam desligados depois
   const controls = [
     ...document.querySelectorAll<HTMLInputElement>('.panel :is(input, button, select, textarea):not(:disabled)'),
@@ -68,7 +61,7 @@ export async function exportFile(task: () => Promise<void>, replayLater = true) 
     controls.forEach(c => {
       c.disabled = false;
     });
-    setExporting(false);
+    session.isExporting = false;
     fitCanvas();
     if (replayLater) replay();
   }
@@ -108,9 +101,9 @@ async function savePng() {
 
 // Desenha cada instante da animação, um por um, sem depender do relógio
 async function saveGif() {
-  const aspectRatio = portrait!.width / portrait!.height;
+  const aspectRatio = session.portrait!.width / session.portrait!.height;
   const width = Math.min(GIF_MAX_WIDTH, Math.max(GIF_MIN_WIDTH, Math.round(Math.sqrt(GIF_DOTS * aspectRatio))));
-  const height = Math.round((width * portrait!.height) / portrait!.width);
+  const height = Math.round((width * session.portrait!.height) / session.portrait!.width);
   const copy = document.createElement('canvas');
   copy.width = width;
   copy.height = height;
@@ -166,9 +159,9 @@ export async function recordScreen() {
   canvas.height -= canvas.height % 2;
 
   replay();
-  Object.assign(camera, targetView); // o vídeo começa da visão completa, sem a mensagem
-  setReveal(0);
-  setExporting(false); // a animação normal precisa desenhar enquanto gravamos
+  Object.assign(session.camera, session.targetView); // o vídeo começa da visão completa, sem a mensagem
+  session.reveal = 0;
+  session.isExporting = false; // a animação normal precisa desenhar enquanto gravamos
   const stream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...track]);
   const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12e6 });
   const chunks: Blob[] = [];
@@ -176,7 +169,7 @@ export async function recordScreen() {
   const stopped = new Promise(ok => {
     recorder.onstop = ok;
   });
-  setRecording(true);
+  session.isRecording = true;
   try {
     if (hasSound) {
       // o vídeo começa junto com o trecho escolhido
@@ -188,12 +181,12 @@ export async function recordScreen() {
     const selected = $<HTMLSelectElement>('video-duration').value;
     const seconds = selected === 'clip' ? clipDuration() : Number(selected);
     const beforeEnd = hasSound
-      ? Math.max(seconds * 1000 - (messageBlock ? REVEAL_TIME : 0), withoutSound)
+      ? Math.max(seconds * 1000 - (session.messageBlock ? REVEAL_TIME : 0), withoutSound)
       : withoutSound;
     recorder.start();
     showNotice(`Gravando o vídeo${hasSound ? ' com a música' : ''}. Deixe esta aba visível.`);
     await wait(beforeEnd);
-    if (messageBlock) {
+    if (session.messageBlock) {
       // o vídeo termina aproximando e revelando a mensagem
       revealMessage();
       await wait(REVEAL_TIME);
@@ -201,7 +194,7 @@ export async function recordScreen() {
     recorder.stop();
     await stopped;
   } finally {
-    setRecording(false);
+    session.isRecording = false;
   }
   const extension = type.startsWith('video/mp4') ? 'mp4' : 'webm';
   download(new Blob(chunks, { type: type }), `digitrait.${extension}`);

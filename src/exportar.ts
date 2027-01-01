@@ -132,7 +132,7 @@ async function salvarGif() {
       escutado = await analisarTrecho((DURACAO + final) / 1000);
     } catch (erro) {
       console.error(erro);
-      throw new Error('não foi possível analisar a música');
+      throw new Error('não foi possível analisar a música', { cause: erro });
     }
   }
 

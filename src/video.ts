@@ -181,8 +181,8 @@ async function gerarVideo() {
         else mostrarAndamento(`Gerando o vídeo: ${Math.round(data.feito * 100)}%`, data.feito);
       };
       atual.worker!.onerror = e => falhou(new Error(e.message));
-      const { musica: _, ...resto } = pedido;
-      atual.worker!.postMessage({ ...resto, formatoDoSom: FORMATO_DO_SOM, pcm });
+      // o arquivo da música fica aqui: o worker recebe o som já cortado, em pcm
+      atual.worker!.postMessage({ ...pedido, musica: undefined, formatoDoSom: FORMATO_DO_SOM, pcm });
     });
     baixar(blob, 'digitrait.mp4');
     terminarTrabalho('Vídeo gerado. Veja os downloads do navegador.');

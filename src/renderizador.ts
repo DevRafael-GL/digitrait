@@ -236,7 +236,8 @@ export function criarRenderizador(tela: HTMLCanvasElement | OffscreenCanvas) {
     // quadrados cheios ganham sobra para não abrir frestas quando se mexem;
     // um pixel parado fica do tamanho exato, senão a imagem sairia deslocada
     const parado =
-      direto || (!efeito && !(musica?.presenca! > 0) && progresso >= 1 && !(mouse?.forca! * forcaMouse > 0));
+      direto ||
+      (!efeito && !((musica?.presenca ?? 0) > 0) && progresso >= 1 && !((mouse?.forca ?? 0) * forcaMouse > 0));
     gl!.uniform1f(uniforme.folga, pixels && parado ? 1 : 1.18);
     gl!.uniform1f(uniforme.tempo, tempo);
     gl!.uniform1i(uniforme.movimento, efeito);

@@ -91,9 +91,9 @@ Os arquivos ficam em pastas por assunto:
     ├── app.ts            dá a partida e roda a animação
     ├── core/             a base, usada por todas as outras pastas
     │   ├── dom.ts          atalhos da página
-    │   ├── state.ts        o que várias partes compartilham (a foto, o retrato, a câmera)
+    │   ├── state.ts            o que várias partes compartilham (a foto, o retrato, a câmera)
     │   ├── notice.ts       os avisos curtos na tela
-    │   ├── types.ts        formato dos dados trocados entre os módulos
+    │   ├── types.ts            formato dos dados trocados entre os módulos
     │   ├── utils.ts        funções pequenas de uso geral
     │   ├── animations.ts   listas de entradas e movimentos
     │   ├── charsets.ts     conjuntos de caracteres
@@ -121,17 +121,20 @@ Os arquivos ficam em pastas por assunto:
     │   ├── textExport.ts   copiar o retrato como texto
     │   └── exportSize.ts   o tamanho do PNG em cada qualidade
     ├── mural/            montagem de várias fotos numa imagem só
-    │   ├── mural.ts     entrada: ponteiro, teclado e imagem final
-    │   ├── state.ts     as fotos e o que está sendo feito com elas
-    │   ├── pieces.ts    adicionar, remover e reordenar
-    │   ├── drawing.ts   pinta a prévia e a imagem final
-    │   ├── view.ts      atualiza a lista e os botões
-    │   ├── editor.ts    girar, recortar e restaurar uma foto
-    │   ├── panel.ts     os controles de edição
-    │   ├── grid.ts      grade e alinhamento
-    │   ├── geometry.ts  contas de posição e tamanho
-    │   ├── images.ts    cor e miniaturas
-    │   └── types.ts     tipos usados só no mural
+    │   ├── mural.ts            entrada: abrir, fechar e gerar a imagem final
+    │   ├── thumbnails.ts       arrastar as miniaturas para reordenar
+    │   ├── previewGestures.ts  mover e redimensionar na prévia
+    │   ├── toolbar.ts          os botões de edição
+    │   ├── state.ts            as fotos e o que está sendo feito com elas
+    │   ├── pieces.ts           adicionar, remover e reordenar
+    │   ├── drawing.ts          pinta a prévia e a imagem final
+    │   ├── view.ts             atualiza a lista e os botões
+    │   ├── editor.ts           girar, recortar e restaurar uma foto
+    │   ├── panel.ts            os controles de edição
+    │   ├── grid.ts             grade e alinhamento
+    │   ├── geometry.ts         contas de posição e tamanho
+    │   ├── images.ts           cor e miniaturas
+    │   └── types.ts            tipos usados só no mural
     └── ui/               partes da interface
         ├── portraitView.ts        cursor, mensagem revelada e recomeço da animação
         ├── compositionView.ts     monta o retrato e atualiza a interface

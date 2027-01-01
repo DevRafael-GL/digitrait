@@ -1,7 +1,9 @@
 // Com que caracteres o retrato é desenhado. O primeiro da lista é o padrão.
 // Para criar um conjunto novo, basta acrescentar uma linha.
 
-export const CONJUNTOS = [
+import type { Caracteres, Conjunto } from './tipos.ts';
+
+export const CONJUNTOS: Conjunto[] = [
   { nome: 'Números',    letras: '0123456789' },
   { nome: '0 e 1',      letras: '01' },
   { nome: 'Letras',     letras: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' },
@@ -12,16 +14,16 @@ export const CONJUNTOS = [
 ];
 
 // Separa um texto em caracteres como a pessoa os vê: um emoji pode ocupar várias posições na string
-export function separarCaracteres(texto) {
+export function separarCaracteres(texto: string) {
   if (!Intl.Segmenter) return Array.from(texto); // navegadores antigos
   return Array.from(new Intl.Segmenter().segment(texto), parte => parte.segment);
 }
 
 // Devolve os caracteres a desenhar e como distribuí-los
-export function lerCaracteres(conjunto, texto) {
-  if (!conjunto.proprio) return { letras: Array.from(conjunto.letras), emOrdem: false, porBrilho: !!conjunto.porBrilho };
+export function lerCaracteres(conjunto: Conjunto, texto?: string): Caracteres {
+  if (!conjunto.proprio) return { letras: Array.from(conjunto.letras!), emOrdem: false, porBrilho: !!conjunto.porBrilho };
   // um ponto no lugar dos espaços evita buracos no retrato
-  const limpo = texto.trim().replace(/\s+/g, '·');
+  const limpo = texto!.trim().replace(/\s+/g, '·');
   if (!limpo) return lerCaracteres(CONJUNTOS[0]);
   return { letras: separarCaracteres(limpo + '·'), emOrdem: true };
 }

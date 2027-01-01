@@ -1,34 +1,38 @@
 // Liga a interface às outras partes: controles, câmera e animação.
-import { $, telaDeToque } from './dom.js';
-import { criarRenderizador, MARGEM_DA_ONDA } from './renderizador.js';
-import { ESTILOS } from './estilos.js';
-import { abrirFoto, amostrar } from './foto.js';
-import { pausa } from './exportar.js';
-import { trabalho } from './video.js';
-import { zerarEnquadramento } from './enquadrar.js';
-import { atualizarMenu } from './menu.js';
-import { CONJUNTOS, lerCaracteres } from './caracteres.js';
-import { pintarParticulas, criarParticulas, distribuirCaracteres, CELULA } from './particulas.js';
-import { esconderMensagem } from './mensagem.js';
+import type { Aparencia, Bloco, BlocoDoPng, Estilo, Particulas, Ponto, Som, Tira, Vista } from './tipos.ts';
+import { $, telaDeToque } from './dom.ts';
+import { criarRenderizador, MARGEM_DA_ONDA } from './renderizador.ts';
+import { ESTILOS } from './estilos.ts';
+import { abrirFoto, amostrar } from './foto.ts';
+import { pausa } from './exportar.ts';
+import { trabalho } from './video.ts';
+import { zerarEnquadramento } from './enquadrar.ts';
+import { atualizarMenu } from './menu.ts';
+import { CONJUNTOS, lerCaracteres } from './caracteres.ts';
+import { pintarParticulas, criarParticulas, distribuirCaracteres, CELULA } from './particulas.ts';
+import { esconderMensagem } from './mensagem.ts';
 import {
   temAudio, escutaAoVivo, atualizarSom, ESTILOS_DE_SOM, carregarAudio, removerAudio, musica, tocar,
-} from './audio.js';
-import { MOVIMENTOS, ANIMACOES } from './animacoes.js';
-import { abrirAba } from './abas.js';
+} from './audio.ts';
+import { MOVIMENTOS, ANIMACOES } from './animacoes.ts';
+import { abrirAba } from './abas.ts';
+
+// um ponto da janela, como vem nos eventos do mouse e do toque
+interface PontoDaJanela { clientX: number; clientY: number }
 
 export const DURACAO = 5000; // tempo da formação, em milissegundos
-export const tela = $('tela');
-export const palco = $('palco');
+export const tela = $<HTMLCanvasElement>('tela');
+export const palco = $<HTMLElement>('palco');
 export const renderizador = criarRenderizador(tela);
 
-export let foto = null;
-export let retrato = null;
+export let foto: ImageBitmap | null = null;
+export let retrato: Particulas | null = null;
 let inicio = 0;
 let estilo = ESTILOS[0];
-export let blocoDaMensagem = null;               // onde a mensagem está, em células
+export let blocoDaMensagem: Bloco | null = null;               // onde a mensagem está, em células
 let revelada = false;
-export let argumentosDaTira = null;              // últimos caracteres desenhados (o vídeo repete)
-let lugarDaMensagem = null;               // ponto escolhido no retrato; null = automático
+export let argumentosDaTira: Tira | null = null;              // últimos caracteres desenhados (o vídeo repete)
+let lugarDaMensagem: Ponto | null = null;               // ponto escolhido no retrato; null = automático
 let escolhendoLugar = false;              // o próximo clique no retrato marca o local
 let revelacao = 0;                        // vai suavemente de 0 a 1
 export let exportando = false; // gerando GIF: a animação normal fica parada
@@ -36,11 +40,11 @@ export let gravando = false;   // gravando vídeo: o tamanho do canvas não pode
 let mudou = true;                // só redesenha quando algo mudou
 export const camera = { x: 0, y: 0, zoom: 1 };
 export const alvo = { x: 0, y: 0, zoom: 1 };
-let ponteiro = null;                       // posição do cursor na janela, ou null fora do retrato
+let ponteiro: PontoDaJanela | null = null;                       // posição do cursor na janela, ou null fora do retrato
 const mouse = { x: 0, y: 0, forca: 0 };    // o mesmo, no retrato e suavizado
 
-export const aviso = texto => { $('aviso').textContent = texto; };
-export const visaoGeral = () => ({ x: retrato.largura / 2, y: retrato.altura / 2, zoom: 1 });
+export const aviso = (texto: string) => { $('aviso').textContent = texto; };
+export const visaoGeral = () => ({ x: retrato!.largura / 2, y: retrato!.altura / 2, zoom: 1 });
 
 export const avisarUso = () => aviso($('reagir').checked
   ? 'Passe o mouse para afastar os números. Role para aproximar e arraste para mover.'
@@ -53,7 +57,7 @@ function alternarMouse() {
   mudou = true;
 }
 
-async function carregarFoto(arquivo) {
+async function carregarFoto(arquivo?: File) {
   if (!arquivo || !renderizador || exportando || gravando) return;
   let nova;
   try {
@@ -65,8 +69,8 @@ async function carregarFoto(arquivo) {
   await usarFoto(nova);
 }
 
-// Recebe a imagem já aberta: de um arquivo ou montada no mural (mural.js)
-export async function usarFoto(nova) {
+// Recebe a imagem já aberta: de um arquivo ou montada no mural (mural.ts)
+export async function usarFoto(nova: ImageBitmap) {
   // uma exportação pode ter começado enquanto a foto abria: espera ela terminar
   while (exportando || gravando) await pausa(200);
   foto = nova;
@@ -74,7 +78,7 @@ export async function usarFoto(nova) {
   lugarDaMensagem = null; // o local escolhido valia para a foto anterior
   pararDeEscolher();
   for (const id of ['repetir', 'abrir-baixar', 'salvar', 'gif', 'video', 'copiar']) $(id).disabled = false;
-  if (trabalho) $('video').disabled = true; // um vídeo por vez (video.js)
+  if (trabalho) $('video').disabled = true; // um vídeo por vez (video.ts)
   avisarUso();
   zerarEnquadramento(); // o da foto anterior não serve para esta
   montar();
@@ -87,21 +91,21 @@ const MAXIMO_DE_NUMEROS = 1500000;
 // telas de toque costumam ser celulares e tablets, com bem menos memória
 // no modo Pixels cada ponto é um pixel da foto: não há Detalhe para escolher
 const MAXIMO_DE_PIXELS = telaDeToque ? 500000 : 2000000;
-export const modoPixel = () => !!CONJUNTOS[$('caracteres').selectedIndex].pixels;
+export const modoPixel = () => !!CONJUNTOS[$<HTMLSelectElement>('caracteres').selectedIndex].pixels;
 
 function colunasDaFoto() {
-  const [pedidas, maximo] = modoPixel() ? [foto.width, MAXIMO_DE_PIXELS] : [Number($('colunas').value), MAXIMO_DE_NUMEROS];
-  return Math.min(pedidas, Math.floor(Math.sqrt(maximo * foto.width / foto.height)));
+  const [pedidas, maximo] = modoPixel() ? [foto!.width, MAXIMO_DE_PIXELS] : [Number($('colunas').value), MAXIMO_DE_NUMEROS];
+  return Math.min(pedidas, Math.floor(Math.sqrt(maximo * foto!.width / foto!.height)));
 }
 
-const amostraAtual = () => amostrar(foto, colunasDaFoto(), Number($('nitidez').value) / 100, Number($('contraste').value) / 100);
+const amostraAtual = () => amostrar(foto!, colunasDaFoto(), Number($('nitidez').value) / 100, Number($('contraste').value) / 100);
 
 // Contraste e nitidez só mudam as cores: o zoom e os caracteres sorteados continuam
 export function atualizarCores() {
-  pintarParticulas(retrato.atributos.corFoto[0], amostraAtual().pixels);
+  pintarParticulas(retrato!.atributos.corFoto[0], amostraAtual().pixels);
   // no ASCII o caractere depende do brilho, então precisa ser escolhido de novo
-  if (!CONJUNTOS[$('caracteres').selectedIndex].porBrilho) {
-    renderizador.carregar(retrato);
+  if (!CONJUNTOS[$<HTMLSelectElement>('caracteres').selectedIndex].porBrilho) {
+    renderizador!.carregar(retrato!);
     mudou = true;
     return;
   }
@@ -109,12 +113,12 @@ export function atualizarCores() {
   aplicarCaracteres();
   // no local automático a mensagem pode ter mudado de lugar: se está revelada, a câmera vai junto
   const depois = blocoDaMensagem;
-  if (revelada && depois && (depois.x !== antes.x || depois.y !== antes.y)) revelar();
+  if (revelada && depois && (depois.x !== antes!.x || depois.y !== antes!.y)) revelar();
 }
 
 function montar() {
   retrato = criarParticulas(amostraAtual());
-  retrato.pixels = modoPixel();
+  retrato!.pixels = modoPixel();
   esconder();
   aplicarCaracteres();
   Object.assign(alvo, visaoGeral());
@@ -125,10 +129,10 @@ function montar() {
 
 // Redesenha a tira e diz a cada partícula qual caractere usar
 function aplicarCaracteres() {
-  const conjunto = CONJUNTOS[$('caracteres').selectedIndex];
+  const conjunto = CONJUNTOS[$<HTMLSelectElement>('caracteres').selectedIndex];
   $('texto').hidden = !conjunto.proprio;
   // entrar ou sair do modo Pixels muda a quantidade de pontos: a foto é lida de novo
-  if (retrato && retrato.pixels !== !!conjunto.pixels) return montar();
+  if (retrato && retrato!.pixels !== !!conjunto.pixels) return montar();
   const caracteres = lerCaracteres(conjunto, $('texto').value);
   const { letras } = caracteres;
   mudou = true;
@@ -144,10 +148,10 @@ function aplicarCaracteres() {
   $('revelar').disabled = !bloco;
   $('local').disabled = !bloco;
   argumentosDaTira = [tira, caracteres.porBrilho, 3, letras.length];
-  renderizador.definirCaracteres(...argumentosDaTira);
-  renderizador.carregar(retrato);
+  renderizador!.definirCaracteres(...argumentosDaTira);
+  renderizador!.carregar(retrato!);
   const soNumeros = letras.every(letra => /\d/.test(letra));
-  $('total').textContent = `${retrato.total.toLocaleString('pt-BR')} ${conjunto.pixels ? 'pixels' : soNumeros ? 'números' : 'caracteres'}`;
+  $('total').textContent = `${retrato!.total.toLocaleString('pt-BR')} ${conjunto.pixels ? 'pixels' : soNumeros ? 'números' : 'caracteres'}`;
 }
 
 // Faz o retrato caber no palco, sem perder nitidez
@@ -155,12 +159,12 @@ export function ajustarTela() {
   if (!retrato || exportando || gravando) return;
   const margem = document.body.classList.contains('cheia') ? 0 : 32; // em tela cheia, até a borda
   const escala = Math.min(
-    (palco.clientWidth - margem) / retrato.largura,
-    (palco.clientHeight - margem) / retrato.altura,
+    (palco.clientWidth - margem) / retrato!.largura,
+    (palco.clientHeight - margem) / retrato!.altura,
   );
   // o canvas tem exatamente os pixels que aparecem, para o navegador não redimensionar
-  tela.width = Math.round(retrato.largura * escala * devicePixelRatio);
-  tela.height = Math.round(retrato.altura * escala * devicePixelRatio);
+  tela.width = Math.round(retrato!.largura * escala * devicePixelRatio);
+  tela.height = Math.round(retrato!.altura * escala * devicePixelRatio);
   tela.style.width = tela.width / devicePixelRatio + 'px';
   tela.style.height = tela.height / devicePixelRatio + 'px';
   mudou = true;
@@ -170,22 +174,22 @@ export function ajustarTela() {
 const comMargemDoSom = () => temAudio() && !exportando;
 
 // Como o retrato está configurado: vale para a tela e para o vídeo
-export const aparencia = () => ({
+export const aparencia = (): Aparencia => ({
   brilho: Number($('brilho').value),
   granulado: Number($('granulado').value) / 100,
   usarCor: !!estilo.coresDaFoto,
   tom: estilo.tom,
-  animacao: $('animacao').selectedIndex,
-  pixels: retrato.pixels,
-  fundoColorido: retrato.pixels || $('fundo').checked,
-  semNumeros: retrato.pixels || ($('fundo').checked && $('sem-numeros').checked),
-  movimento: $('movimento').selectedIndex,
+  animacao: $<HTMLSelectElement>('animacao').selectedIndex,
+  pixels: retrato!.pixels,
+  fundoColorido: retrato!.pixels || $('fundo').checked,
+  semNumeros: retrato!.pixels || ($('fundo').checked && $('sem-numeros').checked),
+  movimento: $<HTMLSelectElement>('movimento').selectedIndex,
 });
 
 export const tamanhoDoCirculo = () => Number($('circulo').value) / 100;
 
 // O que se ouve num instante, com o estilo, a intensidade e o círculo escolhidos
-export const somParaDesenho = (ouvido, estiloSom = $('estilo-som').selectedIndex, intensidade = Number($('intensidade').value), circulo = tamanhoDoCirculo()) => ouvido && {
+export const somParaDesenho = (ouvido: Som | null | undefined, estiloSom = $<HTMLSelectElement>('estilo-som').selectedIndex, intensidade = Number($('intensidade').value), circulo = tamanhoDoCirculo()) => ouvido && {
   estilo: estiloSom,
   niveis: ouvido.som.map(nivel => nivel * intensidade),
   barras: ouvido.barras,
@@ -196,10 +200,10 @@ export const somParaDesenho = (ouvido, estiloSom = $('estilo-som').selectedIndex
 };
 
 // `escutado` é o som de um instante já analisado (GIF); sem ele vale o que está tocando
-export function desenhar(progresso, vista, direto = false, tempo, png, escutado) {
+export function desenhar(progresso: number, vista: Vista, direto = false, tempo?: number, png?: BlocoDoPng, escutado?: Som) {
   // o PNG não tem som; na exportação, só entra o som que ela mesma passar
   const ouvido = direto ? null : escutado ?? (exportando ? null : escutaAoVivo());
-  renderizador.desenhar({
+  renderizador!.desenhar({
     ...aparencia(),
     musica: somParaDesenho(ouvido),
     margem: !direto && (!!escutado || comMargemDoSom()),
@@ -216,12 +220,12 @@ export function desenhar(progresso, vista, direto = false, tempo, png, escutado)
 }
 
 // Converte um ponto da janela em um ponto do retrato, considerando a câmera
-function noRetrato({ clientX, clientY }, vista) {
+function noRetrato({ clientX, clientY }: PontoDaJanela, vista: Vista) {
   const r = tela.getBoundingClientRect();
-  const zoom = vista.zoom * (MOVIMENTOS[$('movimento').selectedIndex].encolhe || comMargemDoSom() ? MARGEM_DA_ONDA : 1);
+  const zoom = vista.zoom * (MOVIMENTOS[$<HTMLSelectElement>('movimento').selectedIndex].encolhe || comMargemDoSom() ? MARGEM_DA_ONDA : 1);
   return {
-    x: vista.x + ((clientX - r.left) / r.width - 0.5) * retrato.largura / zoom,
-    y: vista.y + ((clientY - r.top) / r.height - 0.5) * retrato.altura / zoom,
+    x: vista.x + ((clientX - r.left) / r.width - 0.5) * retrato!.largura / zoom,
+    y: vista.y + ((clientY - r.top) / r.height - 0.5) * retrato!.altura / zoom,
   };
 }
 
@@ -240,10 +244,10 @@ function moverMouse() {
   return Math.abs(mouse.x - antes.x) + Math.abs(mouse.y - antes.y) > 0.01 || mouse.forca !== antes.forca;
 }
 
-function quadro(agora) {
+function quadro(agora: number) {
   if (retrato && !exportando) {
     let movendo = false;
-    for (const k of ['x', 'y', 'zoom']) {
+    for (const k of ['x', 'y', 'zoom'] as const) {
       const falta = alvo[k] - camera[k];
       if (!falta) continue;
       // no fim, encaixa no valor exato: uma sobra de 0,001 no zoom já deixa a imagem xadrez
@@ -259,7 +263,7 @@ function quadro(agora) {
     }
     // sem movimento e já formado, não há por que redesenhar centenas de milhares de números
     // gravando, desenha sempre: sem quadros novos o vídeo perde o tempo parado do fim
-    if (gravando || $('movimento').selectedIndex > 0 || mudou || movendo || agora - inicio < DURACAO + 100) {
+    if (gravando || $<HTMLSelectElement>('movimento').selectedIndex > 0 || mudou || movendo || agora - inicio < DURACAO + 100) {
       desenhar(Math.min((agora - inicio) / DURACAO, 1), camera);
       mudou = false;
     }
@@ -276,8 +280,8 @@ export function repetir() {
 
 // Onde a câmera fica para mostrar a mensagem
 export function vistaDaMensagem() {
-  const { x, y, largura, altura } = blocoDaMensagem;
-  const zoom = Math.min(retrato.largura / CELULA / (largura * 1.3), retrato.altura / CELULA / (altura * 1.5));
+  const { x, y, largura, altura } = blocoDaMensagem!;
+  const zoom = Math.min(retrato!.largura / CELULA / (largura * 1.3), retrato!.altura / CELULA / (altura * 1.5));
   return limitar({
     x: (x + largura / 2) * CELULA,
     y: (y + altura / 2) * CELULA,
@@ -321,9 +325,9 @@ function pararDeEscolher() {
   avisarUso();
 }
 
-function marcarLugar(evento) {
+function marcarLugar(evento: PontoDaJanela) {
   const ponto = noRetrato(evento, camera);
-  lugarDaMensagem = { x: ponto.x / retrato.largura, y: ponto.y / retrato.altura };
+  lugarDaMensagem = { x: ponto.x / retrato!.largura, y: ponto.y / retrato!.altura };
   pararDeEscolher();
   aplicarCaracteres();
   revelar(); // mostra como ficou
@@ -334,33 +338,33 @@ function esconder() {
   $('revelar').textContent = 'Revelar';
 }
 
-export const qualidadeEscolhida = () => Number(document.querySelector('input[name="qualidade"]:checked').value);
+export const qualidadeEscolhida = () => Number(document.querySelector<HTMLInputElement>('input[name="qualidade"]:checked')!.value);
 
 // maior imagem que o Chrome e o Edge conseguem gerar, em pixels (16384 × 16384)
 const LIMITE_DO_PNG = 268435456;
 
 // tamanho do PNG na qualidade 1×: 8 pontos por número, ou 1 por pixel
 export function tamanhoDoPng() {
-  const lado = retrato.pixels ? 1 : CELULA;
-  return { lado, largura: retrato.largura / CELULA * lado, altura: retrato.altura / CELULA * lado };
+  const lado = retrato!.pixels ? 1 : CELULA;
+  return { lado, largura: retrato!.largura / CELULA * lado, altura: retrato!.altura / CELULA * lado };
 }
 
 // Diz o tamanho que o PNG vai ter na qualidade escolhida
 function mostrarTamanho() {
   if (!retrato) return;
   // desliga as qualidades que não cabem; se a escolhida for uma delas, passa para a maior que cabe
-  const botoes = [...document.querySelectorAll('input[name="qualidade"]')];
+  const botoes = [...document.querySelectorAll<HTMLInputElement>('input[name="qualidade"]')];
   const base = tamanhoDoPng();
   for (const botao of botoes) {
     const ampliar = Number(botao.value);
     botao.disabled = ampliar > 1 && base.largura * base.altura * ampliar ** 2 > LIMITE_DO_PNG;
   }
-  if (botoes.some(botao => botao.checked && botao.disabled)) botoes.filter(botao => !botao.disabled).at(-1).checked = true;
+  if (botoes.some(botao => botao.checked && botao.disabled)) botoes.filter(botao => !botao.disabled).at(-1)!.checked = true;
   const largura = base.largura * qualidadeEscolhida();
   const altura = base.altura * qualidadeEscolhida();
-  const cm = px => Math.round(px / 300 * 2.54); // impressão nítida usa 300 pontos por polegada
+  const cm = (px: number) => Math.round(px / 300 * 2.54); // impressão nítida usa 300 pontos por polegada
   $('dica-qualidade').textContent = `Imprime até ${cm(largura)} × ${cm(altura)} cm (${largura} × ${altura} px)`
-    + (botoes.some(botao => botao.disabled) ? (retrato.pixels ? '. Qualidade maior não cabe nesta foto.' : '. Para qualidade maior, reduza o Detalhe.') : '');
+    + (botoes.some(botao => botao.disabled) ? (retrato!.pixels ? '. Qualidade maior não cabe nesta foto.' : '. Para qualidade maior, reduza o Detalhe.') : '');
 }
 
 function mostrarValores() {
@@ -392,20 +396,20 @@ function criarEstilos() {
     $('estilos').append(botao);
   }
   // o navegador pode lembrar a marcação ao recarregar
-  const marcado = document.querySelector('input[name="estilo"]:checked');
+  const marcado = document.querySelector<HTMLInputElement>('input[name="estilo"]:checked');
   const inicial = ESTILOS.find(o => o.id === marcado?.value) ?? ESTILOS[0];
-  document.querySelector(`input[value="${inicial.id}"]`).checked = true;
+  document.querySelector<HTMLInputElement>(`input[value="${inicial.id}"]`)!.checked = true;
   escolherEstilo(inicial);
 }
 
-function escolherEstilo(opcao) {
+function escolherEstilo(opcao: Estilo) {
   estilo = opcao;
   $('valor-estilo').textContent = opcao.nome;
   mudou = true;
 }
 // arrastar o controle gera dezenas de eventos: as cores são refeitas no máximo uma vez por quadro
 let coresPendentes = false;
-function escolherAudio(arquivo) {
+function escolherAudio(arquivo?: File) {
   if (!arquivo || exportando || gravando) return;
   carregarAudio(arquivo);
   $('nome-musica').textContent = arquivo.name;
@@ -417,17 +421,17 @@ function escolherAudio(arquivo) {
 
 // ---------- Zoom e arraste ----------
 const ZOOM_MAXIMO = 24; // com o Detalhe no máximo, é preciso aproximar bastante para ler
-let arraste = null;   // onde o botão foi apertado e se o cursor já se moveu
+let arraste: (PontoDaJanela & { moveu: boolean }) | null = null;   // onde o botão foi apertado e se o cursor já se moveu
 let arrastou = false; // para o fim de um arraste não contar como clique
 
 // Mantém a vista dentro do retrato; sem zoom, ela fica centralizada
-function limitar(vista) {
-  const prender = (valor, total) => {
+function limitar(vista: Vista) {
+  const prender = (valor: number, total: number) => {
     const meio = total / vista.zoom / 2;
     return Math.min(Math.max(valor, meio), total - meio);
   };
-  vista.x = prender(vista.x, retrato.largura);
-  vista.y = prender(vista.y, retrato.altura);
+  vista.x = prender(vista.x, retrato!.largura);
+  vista.y = prender(vista.y, retrato!.altura);
   return vista;
 }
 
@@ -436,21 +440,21 @@ function ajustarCursor() {
 }
 
 // Outros módulos podem ler estas variáveis, mas só este pode alterá-las
-export function definirExportando(valor) { exportando = valor; }
-export function definirGravando(valor) { gravando = valor; }
-export function definirRevelacao(valor) { revelacao = valor; }
+export function definirExportando(valor: boolean) { exportando = valor; }
+export function definirGravando(valor: boolean) { gravando = valor; }
+export function definirRevelacao(valor: number) { revelacao = valor; }
 
-// Liga os controles; chamado por principal.js
+// Liga os controles; chamado por principal.ts
 export function iniciar() {
-  if (telaDeToque) $('colunas').max = 480;
+  if (telaDeToque) $('colunas').max = '480';
 
   // ---------- Eventos ----------
   // "Nenhuma" vem no topo da lista, mas a entrada padrão continua sendo o Redemoinho
-  for (const nome of ANIMACOES) $('animacao').add(new Option(nome, nome, nome === 'Redemoinho', nome === 'Redemoinho'));
-  for (const { nome } of MOVIMENTOS) $('movimento').add(new Option(nome));
-  $('animacao').addEventListener('change', () => { if (retrato) repetir(); });
-  for (const { nome } of CONJUNTOS) $('caracteres').add(new Option(nome));
-  $('caracteres').addEventListener('change', aplicarCaracteres);
+  for (const nome of ANIMACOES) $<HTMLSelectElement>('animacao').add(new Option(nome, nome, nome === 'Redemoinho', nome === 'Redemoinho'));
+  for (const { nome } of MOVIMENTOS) $<HTMLSelectElement>('movimento').add(new Option(nome));
+  $<HTMLSelectElement>('animacao').addEventListener('change', () => { if (retrato) repetir(); });
+  for (const { nome } of CONJUNTOS) $<HTMLSelectElement>('caracteres').add(new Option(nome));
+  $<HTMLSelectElement>('caracteres').addEventListener('change', aplicarCaracteres);
   $('texto').addEventListener('input', aplicarCaracteres);
   $('mensagem').addEventListener('input', () => {
     mostrarValores();
@@ -467,7 +471,7 @@ export function iniciar() {
     Object.assign(alvo, visaoGeral());
     ajustarCursor();
   });
-  $('arquivo').addEventListener('change', e => carregarFoto(e.target.files[0]));
+  $('arquivo').addEventListener('change', e => carregarFoto((e.target as HTMLInputElement).files![0]));
   $('colunas').addEventListener('input', () => { mostrarValores(); if (foto) montar(); });
   for (const id of ['contraste', 'nitidez']) {
     $(id).addEventListener('input', () => {
@@ -482,7 +486,7 @@ export function iniciar() {
   $('reagir').addEventListener('change', alternarMouse);
   for (const id of ['brilho', 'granulado', 'alcance', 'forca', 'fundo', 'sem-numeros', 'movimento']) $(id).addEventListener('input', () => { mudou = true; });
   addEventListener('resize', ajustarTela);
-  for (const botao of document.querySelectorAll('input[name="qualidade"]')) botao.addEventListener('change', mostrarTamanho);
+  for (const botao of document.querySelectorAll<HTMLInputElement>('input[name="qualidade"]')) botao.addEventListener('change', mostrarTamanho);
 
   // Arrastar e soltar uma foto em qualquer lugar da página
   addEventListener('dragover', e => { e.preventDefault(); palco.classList.add('arrastando'); });
@@ -490,13 +494,13 @@ export function iniciar() {
   addEventListener('drop', e => {
     e.preventDefault();
     palco.classList.remove('arrastando');
-    const arquivo = e.dataTransfer.files[0];
+    const arquivo = e.dataTransfer!.files[0];
     if (/^(audio|video)\//.test(arquivo?.type)) escolherAudio(arquivo); // de um vídeo, só o som é usado
     else carregarFoto(arquivo);
   });
 
   // ---------- Música ----------
-  for (const nome of ESTILOS_DE_SOM) $('estilo-som').add(new Option(nome));
+  for (const nome of ESTILOS_DE_SOM) $<HTMLSelectElement>('estilo-som').add(new Option(nome));
   for (const id of ['estilo-som', 'circulo']) $(id).addEventListener('input', () => { mudou = true; });
 
   $('remover-musica').addEventListener('click', () => {
@@ -507,8 +511,8 @@ export function iniciar() {
   });
 
   $('arquivo-audio').addEventListener('change', e => {
-    escolherAudio(e.target.files[0]);
-    e.target.value = ''; // permite escolher o mesmo arquivo de novo
+    escolherAudio((e.target as HTMLInputElement).files![0]);
+    (e.target as HTMLInputElement).value = ''; // permite escolher o mesmo arquivo de novo
   });
   $('tocar').addEventListener('click', () => (musica.paused ? tocar() : musica.pause()));
   for (const evento of ['play', 'pause']) {

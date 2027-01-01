@@ -1,35 +1,41 @@
 // Junta o vídeo (H.264) e o som (AAC), já comprimidos pelo navegador, num arquivo MP4.
 // O MP4 é uma árvore de "caixas": 4 bytes de tamanho, 4 de nome e o conteúdo.
-// Roda dentro do worker (video.js copia estas funções para lá): não use nada de fora daqui.
+// Roda dentro do worker (trabalhador.ts): não use nada da página aqui.
 
-export function criarMp4(video, som) {
-  const juntar = partes => {
+export interface Amostra { dados: Uint8Array<ArrayBuffer>; chave: boolean }
+export interface VideoDoMp4 { largura: number; altura: number; fps: number; descricao: Uint8Array; amostras: Amostra[] }
+export interface SomDoMp4 { taxa: number; canais: number; bitrate: number; descricao: Uint8Array; amostras: Amostra[] }
+interface Pedaco { numero: number; quando: number; amostras: Amostra[]; onde?: number }
+interface Trilha { tipo: string; escala: number; passo: number; amostras: Amostra[]; entrada: Uint8Array; pedacos?: Pedaco[] }
+
+export function criarMp4(video: VideoDoMp4, som: SomDoMp4 | null) {
+  const juntar = (partes: Uint8Array[]) => {
     const tudo = new Uint8Array(partes.reduce((soma, p) => soma + p.length, 0));
     let onde = 0;
     for (const parte of partes) { tudo.set(parte, onde); onde += parte.length; }
     return tudo;
   };
-  const u8 = (...v) => new Uint8Array(v);
-  const u16 = (...v) => juntar(v.map(n => u8(n >> 8, n)));
-  const u32 = (...v) => juntar(v.map(n => u8(n >>> 24, n >>> 16, n >>> 8, n)));
-  const texto = t => u8(...Array.from(t, letra => letra.charCodeAt(0)));
-  const zeros = n => new Uint8Array(n);
-  const caixa = (nome, ...conteudo) => {
+  const u8 = (...v: number[]) => new Uint8Array(v);
+  const u16 = (...v: number[]) => juntar(v.map(n => u8(n >> 8, n)));
+  const u32 = (...v: number[]) => juntar(v.map(n => u8(n >>> 24, n >>> 16, n >>> 8, n)));
+  const texto = (t: string) => u8(...Array.from(t, letra => letra.charCodeAt(0)));
+  const zeros = (n: number) => new Uint8Array(n);
+  const caixa = (nome: string, ...conteudo: Uint8Array[]): Uint8Array<ArrayBuffer> => {
     const corpo = juntar(conteudo);
     return juntar([u32(corpo.length + 8), texto(nome), corpo]);
   };
-  const completa = (nome, marcas, ...conteudo) => caixa(nome, u32(marcas), ...conteudo); // com versão e marcas
+  const completa = (nome: string, marcas: number, ...conteudo: Uint8Array[]) => caixa(nome, u32(marcas), ...conteudo); // com versão e marcas
   const matriz = u32(0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000);
 
   // cada trilha conta o tempo na própria escala: 1000 por quadro, ou 1 por amostra de som
-  const trilhas = [{
+  const trilhas: Trilha[] = [{
     tipo: 'vide', escala: video.fps * 1000, passo: 1000, amostras: video.amostras,
     entrada: caixa('avc1', zeros(6), u16(1), zeros(16), u16(video.largura, video.altura),
       u32(0x480000, 0x480000, 0), u16(1), zeros(32), u16(24, 0xffff), caixa('avcC', video.descricao)),
   }];
   if (som) {
     // o "esds" é a ficha do AAC, em blocos aninhados (número do bloco, tamanho, conteúdo)
-    const bloco = (numero, ...conteudo) => { const c = juntar(conteudo); return juntar([u8(numero, c.length), c]); };
+    const bloco = (numero: number, ...conteudo: Uint8Array[]) => { const c = juntar(conteudo); return juntar([u8(numero, c.length), c]); };
     const esds = bloco(3, u16(1), u8(0),
       bloco(4, u8(0x40, 0x15, 0, 0, 0), u32(som.bitrate, som.bitrate), bloco(5, som.descricao)),
       bloco(6, u8(2)));
@@ -40,13 +46,13 @@ export function criarMp4(video, som) {
   }
 
   // no arquivo, um segundo de vídeo e um de som se alternam, para tocar sem ir e voltar
-  const pedacos = [];
+  const pedacos: Pedaco[] = [];
   trilhas.forEach((trilha, numero) => {
     const porPedaco = Math.ceil(trilha.escala / trilha.passo);
     trilha.pedacos = [];
     for (let i = 0; i < trilha.amostras.length; i += porPedaco) {
-      const pedaco = { numero, quando: i * trilha.passo / trilha.escala, amostras: trilha.amostras.slice(i, i + porPedaco) };
-      trilha.pedacos.push(pedaco);
+      const pedaco: Pedaco = { numero, quando: i * trilha.passo / trilha.escala, amostras: trilha.amostras.slice(i, i + porPedaco) };
+      trilha.pedacos!.push(pedaco);
       pedacos.push(pedaco);
     }
   });
@@ -54,16 +60,16 @@ export function criarMp4(video, som) {
 
   const duracaoEmMs = Math.round(Math.max(...trilhas.map(t => t.amostras.length * t.passo / t.escala)) * 1000);
 
-  function descreverTrilha(trilha, numero) {
+  function descreverTrilha(trilha: Trilha, numero: number) {
     const { tipo, escala, passo, amostras } = trilha;
     const total = amostras.length * passo;
     const ehVideo = tipo === 'vide';
     const tabelas = [
       completa('stsd', 0, u32(1), trilha.entrada),
       completa('stts', 0, u32(1, amostras.length, passo)),
-      completa('stsc', 0, u32(trilha.pedacos.length), ...trilha.pedacos.map((p, i) => u32(i + 1, p.amostras.length, 1))),
+      completa('stsc', 0, u32(trilha.pedacos!.length), ...trilha.pedacos!.map((p, i) => u32(i + 1, p.amostras.length, 1))),
       completa('stsz', 0, u32(0, amostras.length), ...amostras.map(a => u32(a.dados.length))),
-      completa('stco', 0, u32(trilha.pedacos.length), ...trilha.pedacos.map(p => u32(p.onde))),
+      completa('stco', 0, u32(trilha.pedacos!.length), ...trilha.pedacos!.map(p => u32(p.onde!))),
     ];
     if (ehVideo) { // os quadros completos, por onde o player consegue pular
       const chaves = amostras.flatMap((a, i) => (a.chave ? [i + 1] : []));
@@ -90,7 +96,7 @@ export function criarMp4(video, som) {
   const tipoDoArquivo = caixa('ftyp', texto('isom'), u32(512), texto('isomiso2avc1mp41'));
   pedacos.forEach(p => { p.onde = 0; });
   let onde = tipoDoArquivo.length + descrever().length + 8;
-  const dados = [];
+  const dados: Uint8Array<ArrayBuffer>[] = [];
   for (const pedaco of pedacos) {
     pedaco.onde = onde;
     for (const amostra of pedaco.amostras) { dados.push(amostra.dados); onde += amostra.dados.length; }

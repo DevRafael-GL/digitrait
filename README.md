@@ -1,7 +1,7 @@
 # Digitrait
 
 Transforma uma foto em um retrato animado feito de milhares de dígitos, direto no navegador.
-Feito com HTML, CSS, JavaScript e WebGL 2, **sem bibliotecas** no app (o Vite é usado só para desenvolver e publicar).
+Feito com HTML, CSS, TypeScript e WebGL 2, **sem bibliotecas** no app (o Vite e o TypeScript são usados só para desenvolver e publicar).
 
 ## Como usar
 
@@ -51,7 +51,8 @@ Precisa do [Node.js](https://nodejs.org) 22.12 ou mais novo.
 ```bash
 npm install     # só na primeira vez
 npm run dev     # abre um servidor local que atualiza ao salvar
-npm run build   # gera a pasta dist/, a mesma que é publicada
+npm run tipos   # confere os tipos, sem gerar nada
+npm run build   # confere os tipos e gera a pasta dist/, a mesma que é publicada
 ```
 
 A publicação no GitHub Pages é automática a cada push na `master`
@@ -73,36 +74,37 @@ foto → amostragem → partículas → placa de vídeo
 ├── index.html          estrutura da página
 ├── vite.config.js      compilação
 ├── css/estilo.css      aparência
-└── js/
-    ├── principal.js    ponto de entrada: liga os módulos
-    ├── dom.js          atalhos da página
-    ├── foto.js         abre e amostra a imagem
-    ├── enquadrar.js    posiciona a foto dentro do retrato
-    ├── particulas.js   gera os dados de cada número
-    ├── shaders.js      programas GLSL (movimento e cor)
-    ├── renderizador.js conversa com o WebGL
-    ├── animacoes.js    listas de entradas e movimentos
-    ├── caracteres.js   conjuntos de caracteres
-    ├── texto.js        copiar o retrato como texto
-    ├── mensagem.js     a mensagem escondida no retrato
-    ├── abas.js         as abas do painel
-    ├── telacheia.js    retrato em tela cheia
-    ├── baixar.js       a janela Baixar, com as opções de cada formato
-    ├── mural.js        montagem e edição de várias fotos numa imagem só
-    ├── menu.js         o que aparece no menu em cada situação
-    ├── video.js        pede o vídeo ao Web Worker
-    ├── trabalhador.js  o worker: desenha e comprime o vídeo
-    ├── mp4.js          monta o arquivo MP4
-    ├── audio.js        toca e analisa a música
-    ├── corte.js        início e fim do trecho da música
-    ├── combinacoes.js  os temas prontos
-    ├── estilos.js      lista dos estilos de cor
-    ├── app.js          controles, câmera e animação
-    ├── gif.js          codificador de GIF
-    └── exportar.js     salva o PNG, gera o GIF e grava o vídeo
+└── src/
+    ├── principal.ts    ponto de entrada: liga os módulos
+    ├── dom.ts          atalhos da página
+    ├── tipos.ts        formato dos dados trocados entre os módulos
+    ├── foto.ts         abre e amostra a imagem
+    ├── enquadrar.ts    posiciona a foto dentro do retrato
+    ├── particulas.ts   gera os dados de cada número
+    ├── shaders.ts      programas GLSL (movimento e cor)
+    ├── renderizador.ts conversa com o WebGL
+    ├── animacoes.ts    listas de entradas e movimentos
+    ├── caracteres.ts   conjuntos de caracteres
+    ├── texto.ts        copiar o retrato como texto
+    ├── mensagem.ts     a mensagem escondida no retrato
+    ├── abas.ts         as abas do painel
+    ├── telacheia.ts    retrato em tela cheia
+    ├── baixar.ts       a janela Baixar, com as opções de cada formato
+    ├── mural.ts        montagem e edição de várias fotos numa imagem só
+    ├── menu.ts         o que aparece no menu em cada situação
+    ├── video.ts        pede o vídeo ao Web Worker
+    ├── trabalhador.ts  o worker: desenha e comprime o vídeo
+    ├── mp4.ts          monta o arquivo MP4
+    ├── audio.ts        toca e analisa a música
+    ├── corte.ts        início e fim do trecho da música
+    ├── combinacoes.ts  os temas prontos
+    ├── estilos.ts      lista dos estilos de cor
+    ├── app.ts          controles, câmera e animação
+    ├── gif.ts          codificador de GIF
+    └── exportar.ts     salva o PNG, gera o GIF e grava o vídeo
 ```
 
 Cada arquivo é um módulo ES: declara com `import` o que usa e expõe com `export` só o que os
-outros precisam. O `index.html` carrega apenas o `principal.js`, que chama o `iniciar()` de cada
+outros precisam. O `index.html` carrega apenas o `principal.ts`, que chama o `iniciar()` de cada
 módulo numa ordem fixa, pois ela decide a ordem em que os eventos são tratados. Por serem
 módulos, a página precisa de um servidor (`npm run dev`) e não abre com duplo clique.

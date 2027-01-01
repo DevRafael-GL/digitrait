@@ -1,25 +1,46 @@
 // O que roda dentro do worker do vídeo: desenha os quadros num canvas próprio, comprime e monta o MP4.
 // O desenho é o mesmo da página (renderizador.js), importado aqui.
-import { criarRenderizador } from './renderizador.js';
-import { criarMp4 } from './mp4.js';
+import type { PedidoAoWorker } from './tipos.ts';
+import { criarRenderizador } from './renderizador.ts';
+import { criarMp4, type Amostra, type SomDoMp4 } from './mp4.ts';
 
-onmessage = async ({ data }) => {
+onmessage = async ({ data }: MessageEvent<PedidoAoWorker>) => {
   try {
     postMessage({ blob: await gerar(data) });
   } catch (erro) {
-    postMessage({ erro: String(erro?.message ?? erro) });
+    postMessage({ erro: String((erro as Error)?.message ?? erro) });
   }
 };
 
+// o que o VideoEncoder e o AudioEncoder têm em comum
+interface Codificador<F> extends EventTarget {
+  configure(formato: F): void;
+  readonly encodeQueueSize: number;
+  flush(): Promise<void>;
+  close(): void;
+}
+interface Avisos {
+  output(pedaco: EncodedVideoChunk | EncodedAudioChunk, info?: { decoderConfig?: { description?: AllowSharedBufferSource } }): void;
+  error(erro: Error): void;
+}
+interface Saida<C> {
+  amostras: Amostra[];
+  descricao: Uint8Array | null;
+  falha: Error | null;
+  codificador: C;
+  folga(limite: number): Promise<void>;
+  terminar(): Promise<void>;
+}
+
 // Cria um compressor que guarda o que sai; devolve também a lista e a ficha do formato
-function compressor(Tipo, formato) {
-  const saida = { amostras: [], descricao: null, falha: null };
+function compressor<F, C extends Codificador<F>>(Tipo: new (avisos: Avisos) => C, formato: F) {
+  const saida = { amostras: [], descricao: null, falha: null } as unknown as Saida<C>;
   let ultimo = -Infinity;
-  let acordar = () => {};
+  let acordar: (valor?: unknown) => void = () => {};
   saida.codificador = new Tipo({
     output(pedaco, info) {
       const ficha = info?.decoderConfig?.description;
-      if (ficha) saida.descricao = new Uint8Array(ArrayBuffer.isView(ficha) ? ficha.buffer.slice(ficha.byteOffset, ficha.byteOffset + ficha.byteLength) : ficha.slice(0));
+      if (ficha) saida.descricao = new Uint8Array(ArrayBuffer.isView(ficha) ? ficha.buffer.slice(ficha.byteOffset, ficha.byteOffset + ficha.byteLength) as ArrayBuffer : ficha.slice(0) as ArrayBuffer);
       const dados = new Uint8Array(pedaco.byteLength);
       pedaco.copyTo(dados);
       // o MP4 daqui supõe os quadros na ordem em que são mostrados
@@ -31,9 +52,9 @@ function compressor(Tipo, formato) {
   });
   saida.codificador.configure(formato);
   // espera a fila esvaziar um pouco, para a memória não encher
-  saida.folga = async limite => {
+  saida.folga = async (limite: number) => {
     while (saida.codificador.encodeQueueSize > limite && !saida.falha) {
-      await new Promise(ok => {
+      await new Promise<unknown>(ok => {
         acordar = ok;
         saida.codificador.addEventListener('dequeue', ok, { once: true });
       });
@@ -48,7 +69,7 @@ function compressor(Tipo, formato) {
   return saida;
 }
 
-async function gerar({ formato, formatoDoSom, particulas, tira, quadros, pcm }) {
+async function gerar({ formato, formatoDoSom, particulas, tira, quadros, pcm }: PedidoAoWorker) {
   const { width, height, framerate } = formato;
   const tela = new OffscreenCanvas(width, height);
   const renderizador = criarRenderizador(tela);
@@ -67,7 +88,7 @@ async function gerar({ formato, formatoDoSom, particulas, tira, quadros, pcm }) 
   }
   await imagem.terminar();
 
-  let som = null;
+  let som: SomDoMp4 | null = null;
   if (pcm) {
     const audio = compressor(AudioEncoder, formatoDoSom);
     const { sampleRate: taxa, numberOfChannels: canais } = formatoDoSom;
@@ -82,9 +103,9 @@ async function gerar({ formato, formatoDoSom, particulas, tira, quadros, pcm }) 
     }
     await audio.terminar();
     som = {
-      taxa, canais, bitrate: formatoDoSom.bitrate, amostras: audio.amostras,
+      taxa, canais, bitrate: formatoDoSom.bitrate!, amostras: audio.amostras,
       descricao: audio.descricao ?? new Uint8Array([0x11, 0x90]), // AAC-LC, 48 kHz, estéreo
     };
   }
-  return criarMp4({ largura: width, altura: height, fps: framerate, descricao: imagem.descricao, amostras: imagem.amostras }, som);
+  return criarMp4({ largura: width, altura: height, fps: framerate, descricao: imagem.descricao!, amostras: imagem.amostras }, som);
 }

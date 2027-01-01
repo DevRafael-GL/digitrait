@@ -1,25 +1,26 @@
 // Enquadramento: move e redimensiona a foto dentro do retrato. Os efeitos ficam parados
 // no centro, então é assim que se coloca o rosto, por exemplo, dentro do círculo dos anéis.
 // Com a seção aberta, arrastar e rolar sobre o retrato ajustam a foto em vez da câmera.
-import { $ } from './dom.js';
+import type { Ponto } from './tipos.ts';
+import { $ } from './dom.ts';
 import {
   foto, exportando, gravando, atualizarCores, avisarUso, alvo, visaoGeral, aviso, palco, tela,
-} from './app.js';
-import { enquadramento } from './foto.js';
+} from './app.ts';
+import { enquadramento } from './foto.ts';
 
 const CONTROLES_DO_QUADRO = ['quadro-zoom', 'quadro-x', 'quadro-y'];
-let arrasteDaFoto = null; // último ponto do cursor enquanto a foto é arrastada
+let arrasteDaFoto: Ponto | null = null; // último ponto do cursor enquanto a foto é arrastada
 let pedidoDeQuadro = false;
 
-const enquadrando = () => $('enquadrar').open && !!foto && !exportando && !gravando;
+const enquadrando = () => $<HTMLDetailsElement>('enquadrar').open && !!foto && !exportando && !gravando;
 
 // Guarda o enquadramento, mostra nos controles e redesenha uma vez por quadro de tela
-function enquadrarEm({ zoom = enquadramento.zoom, x = enquadramento.x, y = enquadramento.y }) {
-  const prender = (valor, minimo, maximo) => Math.min(Math.max(valor, minimo), maximo);
+function enquadrarEm({ zoom = enquadramento.zoom, x = enquadramento.x, y = enquadramento.y }: Partial<typeof enquadramento>) {
+  const prender = (valor: number, minimo: number, maximo: number) => Math.min(Math.max(valor, minimo), maximo);
   Object.assign(enquadramento, { zoom: prender(zoom, 0.5, 3), x: prender(x, -1, 1), y: prender(y, -1, 1) });
-  $('quadro-zoom').value = Math.round(enquadramento.zoom * 100);
-  $('quadro-x').value = Math.round(enquadramento.x * 100);
-  $('quadro-y').value = Math.round(enquadramento.y * 100);
+  $('quadro-zoom').value = String(Math.round(enquadramento.zoom * 100));
+  $('quadro-x').value = String(Math.round(enquadramento.x * 100));
+  $('quadro-y').value = String(Math.round(enquadramento.y * 100));
   $('valor-quadro-zoom').textContent = `${$('quadro-zoom').value}%`;
   if (!foto || pedidoDeQuadro) return;
   pedidoDeQuadro = true;
@@ -35,27 +36,27 @@ export const zerarEnquadramento = () => {
 };
 
 // Estes eventos são ouvidos no palco, antes de chegarem ao retrato: assim o zoom e o
-// arraste da câmera (em app.js) nem ficam sabendo enquanto se enquadra
-const interceptar = (tipo, tratar) => palco.addEventListener(tipo, evento => {
+// arraste da câmera (em app.ts) nem ficam sabendo enquanto se enquadra
+const interceptar = <K extends keyof HTMLElementEventMap>(tipo: K, tratar: (evento: HTMLElementEventMap[K]) => void) => palco.addEventListener(tipo, evento => {
   if (evento.target !== tela || !enquadrando()) return;
   evento.stopPropagation();
   tratar(evento);
 }, { capture: true, passive: false });
 
-// Liga os controles; chamado por principal.js
+// Liga os controles; chamado por principal.ts
 export function iniciar() {
   for (const id of CONTROLES_DO_QUADRO) {
     $(id).addEventListener('input', () => enquadrarEm({
-      zoom: $('quadro-zoom').value / 100,
-      x: $('quadro-x').value / 100,
-      y: $('quadro-y').value / 100,
+      zoom: Number($('quadro-zoom').value) / 100,
+      x: Number($('quadro-x').value) / 100,
+      y: Number($('quadro-y').value) / 100,
     }));
   }
   $('centralizar').addEventListener('click', () => enquadrarEm({ zoom: 1, x: 0, y: 0 }));
 
   $('enquadrar').addEventListener('toggle', () => {
     if (!foto) return;
-    if (!$('enquadrar').open) return avisarUso();
+    if (!$<HTMLDetailsElement>('enquadrar').open) return avisarUso();
     Object.assign(alvo, visaoGeral()); // enquadrar se faz vendo o retrato inteiro
     aviso('Arraste o retrato para mover a foto e role para mudar o tamanho.');
   });
@@ -79,6 +80,6 @@ export function iniciar() {
     });
     arrasteDaFoto = { x: e.clientX, y: e.clientY };
   });
-  for (const fim of ['pointerup', 'pointercancel']) interceptar(fim, () => { arrasteDaFoto = null; });
+  for (const fim of ['pointerup', 'pointercancel'] as const) interceptar(fim, () => { arrasteDaFoto = null; });
   interceptar('click', () => {}); // o clique não aproxima a câmera
 }

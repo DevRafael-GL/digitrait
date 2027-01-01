@@ -1,7 +1,9 @@
 // Estilos de cor do retrato. Para criar um novo, basta acrescentar uma linha.
 // O primeiro da lista é o padrão. `tom` é a cor (vermelho, verde, azul, de 0 a 1) que as partes mais claras recebem.
 
-export const ESTILOS = [
+import type { Estilo } from './tipos.ts';
+
+export const ESTILOS: Estilo[] = [
   { id: 'foto',     nome: 'Cores da foto',   tom: [1.0, 1.0, 1.0], coresDaFoto: true },
   { id: 'rosado',   nome: 'Rosado',          tom: [1.0, 0.86, 0.86] },
   { id: 'sepia',    nome: 'Sépia',           tom: [1.0, 0.86, 0.66] },

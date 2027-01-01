@@ -8,7 +8,7 @@ in vec4 acaso;       // 4 sorteios, para cada número se mover de um jeito
 in float digito;
 in float destaque;   // 1 = letra da mensagem escondida
 uniform float revelar; // 0 = mensagem escondida, 1 = revelada
-uniform int animacao;  // qual entrada usar (ordem da lista em animacoes.js)
+uniform int animacao;  // qual entrada usar (ordem da lista em animacoes.ts)
 uniform float progresso, usarCor, tamanhoPonto, brilho;
 uniform vec3 tom;  // cor do estilo escolhido
 uniform float porBrilho; // 1 = o desenho do caractere já mostra a sombra (ASCII)
@@ -18,12 +18,12 @@ uniform float pixel;  // 1 = modo Pixels
 uniform float folga;  // quanto os quadrados cheios passam do próprio espaço
 flat out float vSolido;  // 1 = pintar o quadrado inteiro
 uniform float tempo;    // segundos
-uniform int movimento;  // movimento contínuo (ordem da lista em animacoes.js)
+uniform int movimento;  // movimento contínuo (ordem da lista em animacoes.ts)
 uniform vec2 tamanho, centro, escala;
 uniform vec3 mouse;       // x, y no retrato; z = força, de 0 a 1
 uniform float raioMouse;  // alcance do cursor
 uniform vec3 som;         // grave, médio e agudo da música, de 0 a 1 (ou mais)
-uniform int estiloSom;    // como reagir (ordem da lista em audio.js)
+uniform int estiloSom;    // como reagir (ordem da lista em audio.ts)
 uniform float barras[16]; // equalizador: volume de cada faixa, de 0 a 1
 uniform float aneis[4];   // idade de cada anel, em segundos
 uniform float presenca;   // 0 = sem música, 1 = tocando

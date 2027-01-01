@@ -1,15 +1,17 @@
 // Transforma os pixels lidos em partículas (os dados de cada número).
 
+import type { Amostra, Caracteres, Particulas } from './tipos.ts';
+
 export const CELULA = 8; // espaço de cada número, nas unidades do retrato
 
 // Copia as cores da foto (0 a 255, com transparência) para as partículas (0 a 1, sem ela)
-export function pintarParticulas(corFoto, pixels) {
+export function pintarParticulas(corFoto: Float32Array, pixels: Uint8ClampedArray) {
   for (let i = 0; i < corFoto.length / 3; i++) {
     for (let c = 0; c < 3; c++) corFoto[i * 3 + c] = pixels[i * 4 + c] / 255;
   }
 }
 
-export function criarParticulas({ colunas, linhas, pixels }) {
+export function criarParticulas({ colunas, linhas, pixels }: Amostra): Particulas {
   const total = colunas * linhas;
   const destino = new Float32Array(total * 2); // posição final
   const corFoto = new Float32Array(total * 3); // cor do pixel
@@ -41,7 +43,7 @@ export function criarParticulas({ colunas, linhas, pixels }) {
 
 // Escolhe o caractere de cada partícula: sorteado, em sequência para
 // formar um texto, ou pelo brilho do ponto (ASCII)
-export function distribuirCaracteres({ atributos, largura }, quantos, { emOrdem, porBrilho }) {
+export function distribuirCaracteres({ atributos, largura }: Particulas, quantos: number, { emOrdem, porBrilho }: Pick<Caracteres, 'emOrdem' | 'porBrilho'>) {
   const [cores] = atributos.corFoto;
   const [digito] = atributos.digito;
   const colunas = largura / CELULA;

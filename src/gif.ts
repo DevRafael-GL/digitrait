@@ -3,13 +3,13 @@
 
 // ---------- 1. Escolher as 256 cores (corte pela mediana) ----------
 // Começa com um grupo com todos os pixels e vai partindo o grupo mais variado ao meio.
-export function criarPaleta(amostras) {
-  const pixels = [];
+export function criarPaleta(amostras: Uint8ClampedArray[]) {
+  const pixels: number[][] = [];
   for (const dados of amostras) {
     for (let i = 0; i < dados.length; i += 4 * 7) pixels.push([dados[i], dados[i + 1], dados[i + 2]]);
   }
 
-  function medir(grupo) {
+  function medir(grupo: number[][]) {
     let canal = 0, faixa = 0;
     for (let c = 0; c < 3; c++) {
       let min = 255, max = 0;
@@ -38,7 +38,7 @@ export function criarPaleta(amostras) {
 }
 
 // ---------- 2. Trocar cada pixel pelo número da cor mais parecida ----------
-function indexar(dados, paleta, memoria) {
+function indexar(dados: Uint8ClampedArray, paleta: Uint8Array, memoria: Int16Array) {
   const indices = new Uint8Array(dados.length / 4);
   for (let i = 0; i < indices.length; i++) {
     const r = dados[i * 4] >> 3, g = dados[i * 4 + 1] >> 3, b = dados[i * 4 + 2] >> 3;
@@ -61,13 +61,13 @@ function indexar(dados, paleta, memoria) {
 
 // ---------- 3. Comprimir com LZW ----------
 // Sequências que se repetem ganham um código próprio num dicionário.
-function comprimir(indices) {
+function comprimir(indices: Uint8Array) {
   const LIMPAR = 256, FIM = 257;
-  const saida = [];
-  const dicionario = new Map();
+  const saida: number[] = [];
+  const dicionario = new Map<number, number>();
   let proximo = 258, bits = 9, acumulado = 0, sobra = 0;
 
-  function emitir(codigo) {
+  function emitir(codigo: number) {
     acumulado |= codigo << sobra;
     sobra += bits;
     while (sobra >= 8) {
@@ -104,19 +104,19 @@ function comprimir(indices) {
 
 // ---------- 4. Montar o arquivo ----------
 // `atraso` é o tempo de cada quadro em centésimos de segundo.
-export function criarGif(largura, altura, paleta, atraso) {
-  const partes = [];
+export function criarGif(largura: number, altura: number, paleta: Uint8Array<ArrayBuffer>, atraso: number) {
+  const partes: Uint8Array<ArrayBuffer>[] = [];
   const memoria = new Int16Array(32768).fill(-1);
-  const bytes = lista => partes.push(Uint8Array.from(lista));
-  const doisBytes = n => [n & 255, n >> 8];
-  const texto = t => [...t].map(c => c.charCodeAt(0));
+  const bytes = (lista: number[]) => partes.push(Uint8Array.from(lista));
+  const doisBytes = (n: number) => [n & 255, n >> 8];
+  const texto = (t: string) => [...t].map(c => c.charCodeAt(0));
 
   bytes([...texto('GIF89a'), ...doisBytes(largura), ...doisBytes(altura), 0xf7, 0, 0]);
   partes.push(paleta);
   bytes([0x21, 0xff, 11, ...texto('NETSCAPE2.0'), 3, 1, 0, 0, 0]); // repetir para sempre
 
   return {
-    adicionar(dados) {
+    adicionar(dados: Uint8ClampedArray) {
       bytes([0x21, 0xf9, 4, 0, ...doisBytes(atraso), 0, 0]);
       bytes([0x2c, 0, 0, 0, 0, ...doisBytes(largura), ...doisBytes(altura), 0, 8]);
       const comprimido = comprimir(indexar(dados, paleta, memoria));

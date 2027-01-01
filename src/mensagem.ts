@@ -1,14 +1,15 @@
 // Mensagem escondida: escrita no meio dos caracteres do retrato, só aparece
 // para quem aproxima, ou quando é revelada.
-import { separarCaracteres } from './caracteres.js';
-import { CELULA } from './particulas.js';
+import type { Particulas, Ponto } from './tipos.ts';
+import { separarCaracteres } from './caracteres.ts';
+import { CELULA } from './particulas.ts';
 
 const LUZ_DA_CELULA = [0.299, 0.587, 0.114];
 
 // Quebra a mensagem em linhas de no máximo `largura` caracteres, sem cortar palavras
-function quebrarLinhas(texto, largura) {
-  const linhas = [];
-  let linha = []; // lista de caracteres, para um emoji não ser cortado ao meio
+function quebrarLinhas(texto: string, largura: number) {
+  const linhas: string[][] = [];
+  let linha: string[] = []; // lista de caracteres, para um emoji não ser cortado ao meio
   for (let palavra of texto.split(/\s+/).filter(Boolean).map(separarCaracteres)) {
     while (palavra.length > largura) { // palavra maior que a linha: aí não há jeito
       if (linha.length) { linhas.push(linha); linha = []; }
@@ -24,7 +25,7 @@ function quebrarLinhas(texto, largura) {
 }
 
 // Procura a área mais clara do retrato (de preferência perto do meio) para o bloco
-function acharLugar(cores, colunas, linhas, largura, altura) {
+function acharLugar(cores: Float32Array, colunas: number, linhas: number, largura: number, altura: number) {
   let melhor = { x: 0, y: 0, nota: -Infinity };
   for (let y = 0; y <= linhas - altura; y += 2) {
     for (let x = 0; x <= colunas - largura; x += 2) {
@@ -46,7 +47,7 @@ function acharLugar(cores, colunas, linhas, largura, altura) {
 // Escreve a mensagem no retrato. Os caracteres dela entram no fim da tira.
 // Devolve a tira completa e o bloco ocupado (em células), ou null se não há mensagem.
 // `lugar` é o ponto escolhido (de 0 a 1 na largura e na altura); sem ele, é automático
-export function esconderMensagem(retrato, letras, texto, lugar) {
+export function esconderMensagem(retrato: Particulas, letras: string[], texto: string, lugar: Ponto | null) {
   const [destaque] = retrato.atributos.destaque;
   destaque.fill(0);
   const colunas = retrato.largura / CELULA;
@@ -59,14 +60,14 @@ export function esconderMensagem(retrato, letras, texto, lugar) {
   const escritas = quebrarLinhas(frase, largura).slice(0, Math.ceil(linhas / 2));
   const altura = escritas.length * 2 - 1;
   // centraliza o bloco no ponto escolhido, sem deixá-lo sair do retrato
-  const prender = (valor, maximo) => Math.min(Math.max(Math.round(valor), 0), maximo);
+  const prender = (valor: number, maximo: number) => Math.min(Math.max(Math.round(valor), 0), maximo);
   const posicaoDoBloco = lugar
     ? { x: prender(lugar.x * colunas - largura / 2, colunas - largura), y: prender(lugar.y * linhas - altura / 2, linhas - altura) }
     : acharLugar(retrato.atributos.corFoto[0], colunas, linhas, largura, altura);
   const bloco = { ...posicaoDoBloco, largura, altura };
 
   const tira = [...letras];
-  const posicao = new Map();
+  const posicao = new Map<string, number>();
   const [digito] = retrato.atributos.digito;
   escritas.forEach((linha, n) => {
     const sobra = Math.floor((largura - linha.length) / 2); // centraliza
@@ -75,7 +76,7 @@ export function esconderMensagem(retrato, letras, texto, lugar) {
       if (letra === ' ') continue; // o espaço continua com um caractere do retrato
       if (!posicao.has(letra)) posicao.set(letra, tira.push(letra) - 1);
       const p = (bloco.y + n * 2) * colunas + bloco.x + sobra + i;
-      digito[p] = posicao.get(letra);
+      digito[p] = posicao.get(letra)!;
       destaque[p] = 1;
     }
   });

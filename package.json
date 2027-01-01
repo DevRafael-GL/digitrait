@@ -4,10 +4,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "tsc && vite build",
+    "tipos": "tsc",
     "preview": "vite preview"
   },
   "devDependencies": {
+    "typescript": "^7.1.2",
     "vite": "^8.4.6"
   }
 }

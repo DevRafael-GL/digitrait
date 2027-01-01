@@ -1,16 +1,16 @@
 // Copiar o retrato como texto, para colar num chat.
-// Usa o que o app.js define: foto, $, aviso. Texto não tem cor.
-import { amostrar } from './foto.js';
-import { foto, aviso } from './app.js';
-import { $ } from './dom.js';
+// Usa o que o app.ts define: foto, $, aviso. Texto não tem cor.
+import { amostrar } from './foto.ts';
+import { foto, aviso } from './app.ts';
+import { $ } from './dom.ts';
 
 const RAMPA = ' .:-=+*#%@'; // do mais vazio (sombra) ao mais cheio (luz)
 
 // Monta o retrato em linhas de texto, com a largura pedida
-function montarTexto(colunas) {
-  const amostra = amostrar(foto, colunas, Number($('nitidez').value) / 100, Number($('contraste').value) / 100);
+function montarTexto(colunas: number) {
+  const amostra = amostrar(foto!, colunas, Number($('nitidez').value) / 100, Number($('contraste').value) / 100);
   const brilho = Number($('brilho').value);
-  const linhas = [];
+  const linhas: string[] = [];
   // uma letra é mais ou menos duas vezes mais alta que larga: cada uma vale 2 linhas
   for (let y = 0; y < amostra.linhas; y += 2) {
     let linha = '';
@@ -30,7 +30,7 @@ function montarTexto(colunas) {
   return linhas.join('\n').replace(/^\n+|\n+$/g, ''); // sem linhas vazias nas pontas
 }
 
-async function copiar(texto) {
+async function copiar(texto: string) {
   try {
     await navigator.clipboard.writeText(texto);
   } catch {
@@ -45,11 +45,11 @@ async function copiar(texto) {
   }
 }
 
-// Liga os controles; chamado por principal.js
+// Liga os controles; chamado por principal.ts
 export function iniciar() {
   $('copiar').addEventListener('click', async () => {
     // as três crases fazem WhatsApp, Discord e outros usarem letras de mesma largura
-    const texto = '```\n' + montarTexto(Number($('largura-texto').value)) + '\n```';
+    const texto = '```\n' + montarTexto(Number($<HTMLSelectElement>('largura-texto').value)) + '\n```';
     try {
       await copiar(texto);
       aviso(`Texto copiado (${texto.length.toLocaleString('pt-BR')} caracteres). Cole no chat.`);

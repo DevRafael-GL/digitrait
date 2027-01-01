@@ -1,18 +1,20 @@
 // Leitura da foto: nada aqui sabe como os números serão desenhados.
 
-export const abrirFoto = arquivo => createImageBitmap(arquivo);
+import type { Amostra } from './tipos.ts';
 
-// como a foto está posicionada dentro do retrato; quem muda é o enquadrar.js
+export const abrirFoto = (arquivo: Blob) => createImageBitmap(arquivo);
+
+// como a foto está posicionada dentro do retrato; quem muda é o enquadrar.ts
 export const enquadramento = { zoom: 1, x: 0, y: 0 };
 
 // Reduz a foto até que 1 pixel corresponda a 1 número
 // `nitidez` vai de 0 (como na foto) a 1; `contraste`, de -0.5 a 0.5
-export function amostrar(imagem, colunas, nitidez = 0, contraste = 0, { zoom, x, y } = enquadramento) {
+export function amostrar(imagem: ImageBitmap, colunas: number, nitidez = 0, contraste = 0, { zoom, x, y } = enquadramento): Amostra {
   const linhas = Math.max(1, Math.round(colunas * imagem.height / imagem.width));
   const pequena = document.createElement('canvas');
   pequena.width = colunas;
   pequena.height = linhas;
-  const ctx = pequena.getContext('2d');
+  const ctx = pequena.getContext('2d')!;
   ctx.imageSmoothingQuality = 'high';
   // a foto pode ser ampliada e deslocada (x e y são frações do retrato); o que sobra fica preto
   ctx.drawImage(imagem,
@@ -32,7 +34,7 @@ export function amostrar(imagem, colunas, nitidez = 0, contraste = 0, { zoom, x,
 // Realça contornos: cada ponto se afasta da média dos vizinhos (máscara de nitidez)
 // A soma dos vizinhos é reaproveitada de um ponto para o seguinte (primeiro nas linhas,
 // depois nas colunas), senão 2 milhões de pixels travariam a página
-function realcar(pixels, largura, altura, forca) {
+function realcar(pixels: Uint8ClampedArray, largura: number, altura: number, forca: number) {
   const raio = Math.max(1, Math.round(largura / 150)); // mesmo efeito em qualquer nível de detalhe
   const linhas = new Int32Array(largura * altura * 3); // soma dos vizinhos de cada lado
   for (let y = 0; y < altura; y++) {
@@ -48,7 +50,7 @@ function realcar(pixels, largura, altura, forca) {
     }
   }
   const somas = new Int32Array(largura * 3); // soma do quadrado em volta, coluna por coluna
-  const juntar = (y, sinal) => {
+  const juntar = (y: number, sinal: number) => {
     for (let k = 0, j = y * largura * 3; k < somas.length; k++, j++) somas[k] += sinal * linhas[j];
   };
   for (let y = 0; y < Math.min(raio, altura); y++) juntar(y, 1);

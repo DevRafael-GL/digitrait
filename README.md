@@ -1,7 +1,7 @@
 # Digitrait
 
 Transforma uma foto em um retrato animado feito de milhares de dígitos, direto no navegador.
-Feito com HTML, CSS, TypeScript e WebGL 2, **sem bibliotecas** no app (o Vite e o TypeScript são usados só para desenvolver e publicar).
+Feito com HTML, CSS, TypeScript e WebGL 2, **sem bibliotecas** no app (Vite, TypeScript, ESLint e Prettier são usados só para desenvolver e publicar).
 
 ## Como usar
 
@@ -46,13 +46,16 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 
 ## Como rodar no computador
 
-Precisa do [Node.js](https://nodejs.org) 22.12 ou mais novo.
+Precisa do [Node.js](https://nodejs.org) 22.13 ou mais novo.
 
 ```bash
-npm install     # só na primeira vez
-npm run dev     # abre um servidor local que atualiza ao salvar
-npm run tipos   # confere os tipos, sem gerar nada
-npm run build   # confere os tipos e gera a pasta dist/, a mesma que é publicada
+npm install               # só na primeira vez
+npm run dev               # abre um servidor local que atualiza ao salvar
+npm run tipos             # confere os tipos, sem gerar nada
+npm run build             # confere os tipos e gera a pasta dist/, a mesma que é publicada
+npm run lint              # procura erros comuns (ESLint)
+npm run formatar          # formata o código em src/ (Prettier)
+npm run conferir-formato  # avisa o que está fora do formato
 ```
 
 A publicação no GitHub Pages é automática a cada push na `master`
@@ -73,6 +76,8 @@ foto → amostragem → partículas → placa de vídeo
 ```
 ├── index.html          estrutura da página
 ├── vite.config.js      compilação
+├── eslint.config.js    regras do verificador de código
+├── .prettierrc.json    regras de formatação
 ├── css/estilo.css      aparência
 └── src/
     ├── principal.ts    ponto de entrada: liga os módulos

@@ -37,6 +37,12 @@ interface EncoderOutput<C> {
   finish(): Promise<void>;
 }
 
+class OutOfOrderError extends Error {
+  constructor() {
+    super('quadros fora de ordem');
+  }
+}
+
 // o mesmo nível (os dois últimos dígitos), no perfil sem B-frames
 const baselineProfile = (codec: string) => 'avc1.42E0' + codec.slice(-2);
 
@@ -57,7 +63,7 @@ function encoder<F, C extends Encoder<F>>(Kind: new (notices: Notices) => C, asp
       const data = new Uint8Array(chunk.byteLength);
       chunk.copyTo(data);
       // o MP4 daqui supõe os quadros na ordem em que são mostrados
-      if (chunk.timestamp < last) output.failure = new Error('quadros fora de ordem');
+      if (chunk.timestamp < last) output.failure = new OutOfOrderError();
       last = chunk.timestamp;
       output.samples.push({ data, key: chunk.type === 'key' });
     },
@@ -124,27 +130,35 @@ async function generate({ aspect, audioFormat, particles, strip, frames, pcm }: 
     });
   }
 
-  let image = encoder(VideoEncoder, format);
-  const samples: EncodedSample[] = [];
-  let description: Uint8Array | null = null;
-  const closeSegment = async () => {
-    await image.finish();
-    samples.push(...image.samples);
-    description ??= image.description;
-  };
-  for (let i = 0; i < frames.length; i++) {
-    if (i > 0 && i % segment === 0) {
-      await closeSegment();
-      image = encoder(VideoEncoder, format);
+  const encodeVideo = async (format: typeof aspect, segment: number) => {
+    let image = encoder(VideoEncoder, format);
+    const samples: EncodedSample[] = [];
+    let description: Uint8Array | null = null;
+    const closeSegment = async () => {
+      await image.finish();
+      samples.push(...image.samples);
+      description ??= image.description;
+    };
+    for (let i = 0; i < frames.length; i++) {
+      if (i > 0 && i % segment === 0) {
+        await closeSegment();
+        image = encoder(VideoEncoder, format);
+      }
+      renderer.draw(frames[i]);
+      const frame = takeFrame(i);
+      image.encoder.encode(frame, { keyFrame: i % segment === 0 || i % (framerate * 2) === 0 });
+      frame.close();
+      await image.slack(4);
+      if (i % 5 === 0) postMessage({ done: (i + 1) / frames.length });
     }
-    renderer.draw(frames[i]);
-    const frame = takeFrame(i);
-    image.encoder.encode(frame, { keyFrame: i % segment === 0 || i % (framerate * 2) === 0 });
-    frame.close();
-    await image.slack(4);
-    if (i % 5 === 0) postMessage({ done: (i + 1) / frames.length });
-  }
-  await closeSegment();
+    await closeSegment();
+    return { samples, description };
+  };
+  // o teste é curto e pode não ver os B-frames: se eles surgirem no vídeo, refaz no Baseline
+  const video = await encodeVideo(format, segment).catch(error => {
+    if (!(error instanceof OutOfOrderError)) throw error;
+    return encodeVideo({ ...aspect, codec: baselineProfile(aspect.codec) }, framerate);
+  });
 
   let sound: Mp4Audio | null = null;
   if (pcm && audioFormat) {
@@ -178,5 +192,8 @@ async function generate({ aspect, audioFormat, particles, strip, frames, pcm }: 
       description: audio.description ?? (codec === 'aac' ? new Uint8Array([0x11, 0x90]) : null),
     };
   }
-  return createMp4({ width: width, height: height, fps: framerate, description: description!, samples }, sound);
+  return createMp4(
+    { width: width, height: height, fps: framerate, description: video.description!, samples: video.samples },
+    sound,
+  );
 }

@@ -78,7 +78,8 @@ navegador não der conta, a tela é gravada em tempo real.
 
 Antes de comprimir, o worker faz um teste com poucos quadros (`export/encoderProbe.ts`) para
 descobrir os defeitos daquele compressor e só então escolhe os contornos. A decisão segue o que o
-navegador **faz**, e não o nome dele: quando um defeito for corrigido, o contorno para de ser usado.
+navegador **faz**, e não o nome dele. O borrão por controle de taxa não aparece num teste curto: a
+correção dele acompanha os outros defeitos, e por isso vale conferir o Firefox a cada versão nova.
 
 ## O estado compartilhado
 

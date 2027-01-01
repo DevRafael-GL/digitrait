@@ -1,7 +1,7 @@
 // Faz o retrato reagir a uma música. Este arquivo só toca e "escuta" o som:
 // devolve três níveis de 0 a 1 (grave, médio e agudo). Quem desenha não sabe de onde eles vêm.
 import type { Som, Trecho } from './tipos.ts';
-import { manterNoTrecho, trecho } from './corte.ts';
+import { manterNoTrecho, trecho, musica } from './musica.ts';
 
 // A posição na lista é o número que o shader recebe
 export const ESTILOS_DE_SOM = ['Pulso', 'Equalizador', 'Anéis'];
@@ -16,8 +16,6 @@ const FAIXAS = [
   [300, 2000],
   [4000, 10000],
 ];
-
-export const musica = new Audio();
 
 interface Escuta {
   som: number[];
@@ -165,7 +163,7 @@ export const escutaAoVivo = () => fotografarEscuta(aoVivo, performance.now() / 1
 // Lê o som deste instante. Devolve true enquanto o retrato precisar ser redesenhado
 export function atualizarSom() {
   if (!analisador) return false;
-  manterNoTrecho(); // definido em corte.ts; aqui é conferido a cada quadro, sem atraso
+  manterNoTrecho(); // definido em musica.ts; aqui é conferido a cada quadro, sem atraso
   const agora = performance.now() / 1000;
   ouvir(aoVivo, analisador, agora, !musica.paused);
   return (

@@ -1,8 +1,9 @@
 // A janela "Baixar": escolhe-se o formato e só aparecem as opções dele.
 // Quem gera os arquivos continua sendo exportar.ts, video.ts e texto.ts.
 import { $ } from './dom.ts';
-import { tempoDoVideo, QUALIDADES_DO_VIDEO, trabalho, type Qualidade } from './video.ts';
+import { tempoDoVideo, QUALIDADES_DO_VIDEO, type Qualidade } from './video.ts';
 import { temAudio } from './audio.ts';
+import { trabalho } from './estado.ts';
 
 const janelaBaixar = $<HTMLDialogElement>('janela-baixar');
 

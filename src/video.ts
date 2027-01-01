@@ -16,10 +16,12 @@ import {
   gravando,
   somParaDesenho,
 } from './app.ts';
-import { temAudio, musica, arquivoDaMusica, analisarTrecho, cortarSom } from './audio.ts';
+import { temAudio, arquivoDaMusica, analisarTrecho, cortarSom } from './audio.ts';
 import { $ } from './dom.ts';
 import { TEMPO_FINAL, TEMPO_DA_REVELACAO, exportar, salvarVideo, baixar } from './exportar.ts';
-import { duracaoDoTrecho, trecho } from './corte.ts';
+import { duracaoDoTrecho } from './corte.ts';
+import { musica, trecho } from './musica.ts';
+import { trabalho, definirTrabalho, type Trabalho } from './estado.ts';
 
 const QUADROS_POR_SEGUNDO = 30;
 export type Qualidade = 'padrao' | 'alta' | 'maxima';
@@ -37,10 +39,6 @@ const FORMATO_DO_SOM: AudioEncoderConfig & { sampleRate: number } = {
   bitrate: 128000,
 };
 
-interface Trabalho {
-  worker: Worker | null;
-}
-export let trabalho: Trabalho | null = null; // o vídeo sendo gerado agora (um por vez)
 let usarGravacao = false; // o segundo plano falhou: o próximo pedido grava a tela
 
 const formatoDaImagem = (largura: number, altura: number, { codec, bitrate }: { codec: string; bitrate: number }) => ({
@@ -138,7 +136,7 @@ function mostrarAndamento(etapa: string, feito?: number) {
 
 function terminarTrabalho(mensagem: string) {
   trabalho!.worker?.terminate();
-  trabalho = null;
+  definirTrabalho(null);
   $('video-andamento').hidden = true;
   $('video').disabled = false;
   aviso(mensagem);
@@ -146,7 +144,8 @@ function terminarTrabalho(mensagem: string) {
 
 async function gerarVideo() {
   if (!retrato || trabalho || exportando || gravando) return;
-  const atual: Trabalho = (trabalho = { worker: null });
+  const atual: Trabalho = { worker: null };
+  definirTrabalho(atual);
   const cancelado = () => trabalho !== atual;
   $('video').disabled = true;
   try {

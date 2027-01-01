@@ -3,7 +3,7 @@
 // Os outros arquivos desta pasta cuidam de cada parte; aqui ficam a entrada e os controles.
 import type { Peca } from '../tipos.ts';
 import { telaDeToque, $ } from '../dom.ts';
-import { foto, usarFoto } from '../app.ts';
+import { usarFoto } from '../app.ts';
 import { esquecerGrade, grudarPosicao, grudarTamanho, montarGrade } from './grade.ts';
 import { estado, previa, janelaMural, medidas, pecas, selecionar } from './estado.ts';
 import { prenderNoMural, caixa, zoomDaFotoInteira } from './geometria.ts';
@@ -25,6 +25,7 @@ import { pintarMural, escalaDaPrevia, desenharPrevia } from './desenho.ts';
 import { abrirEditor, fecharEditor, restaurar, cancelarEdicao, girar, mudarQuadro } from './editor.ts';
 import { CORES } from './imagens.ts';
 import type { Gesto, Aba } from './tipos.ts';
+import { foto } from '../estado.ts';
 
 const LADO_DO_MURAL = telaDeToque ? 1080 : 1920; // maior lado da imagem gerada
 

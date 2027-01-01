@@ -4,25 +4,17 @@ import { $, telaDeToque } from './dom.ts';
 import { criarRenderizador, MARGEM_DA_ONDA } from './renderizador.ts';
 import { ESTILOS } from './estilos.ts';
 import { abrirFoto, amostrar } from './foto.ts';
-import { pausa } from './exportar.ts';
-import { trabalho } from './video.ts';
-import { zerarEnquadramento } from './enquadrar.ts';
 import { atualizarMenu } from './menu.ts';
 import { CONJUNTOS, lerCaracteres } from './caracteres.ts';
 import { pintarParticulas, criarParticulas, distribuirCaracteres, CELULA } from './particulas.ts';
 import { esconderMensagem } from './mensagem.ts';
-import {
-  temAudio,
-  escutaAoVivo,
-  atualizarSom,
-  ESTILOS_DE_SOM,
-  carregarAudio,
-  removerAudio,
-  musica,
-  tocar,
-} from './audio.ts';
+import { temAudio, escutaAoVivo, atualizarSom, ESTILOS_DE_SOM, carregarAudio, removerAudio, tocar } from './audio.ts';
 import { MOVIMENTOS, ANIMACOES } from './animacoes.ts';
 import { abrirAba } from './abas.ts';
+import { pausa } from './utilidades.ts';
+import { trabalho, foto, definirFoto, modoPixel } from './estado.ts';
+import { zerarEnquadramento } from './controlesDoQuadro.ts';
+import { musica } from './musica.ts';
 
 // um ponto da janela, como vem nos eventos do mouse e do toque
 interface PontoDaJanela {
@@ -35,7 +27,6 @@ export const tela = $<HTMLCanvasElement>('tela');
 export const palco = $<HTMLElement>('palco');
 export const renderizador = criarRenderizador(tela);
 
-export let foto: ImageBitmap | null = null;
 export let retrato: Particulas | null = null;
 let inicio = 0;
 let estilo = ESTILOS[0];
@@ -88,7 +79,7 @@ async function carregarFoto(arquivo?: File) {
 export async function usarFoto(nova: ImageBitmap) {
   // uma exportação pode ter começado enquanto a foto abria: espera ela terminar
   while (exportando || gravando) await pausa(200);
-  foto = nova;
+  definirFoto(nova);
   palco.classList.add('com-foto');
   lugarDaMensagem = null; // o local escolhido valia para a foto anterior
   pararDeEscolher();
@@ -106,7 +97,6 @@ const MAXIMO_DE_NUMEROS = 1500000;
 // telas de toque costumam ser celulares e tablets, com bem menos memória
 // no modo Pixels cada ponto é um pixel da foto: não há Detalhe para escolher
 const MAXIMO_DE_PIXELS = telaDeToque ? 500000 : 2000000;
-export const modoPixel = () => !!CONJUNTOS[$<HTMLSelectElement>('caracteres').selectedIndex].pixels;
 
 function colunasDaFoto() {
   const [pedidas, maximo] = modoPixel()

@@ -3,8 +3,10 @@
 // Com a seção aberta, arrastar e rolar sobre o retrato ajustam a foto em vez da câmera.
 import type { Ponto } from './tipos.ts';
 import { $ } from './dom.ts';
-import { foto, exportando, gravando, atualizarCores, avisarUso, alvo, visaoGeral, aviso, palco, tela } from './app.ts';
+import { exportando, gravando, atualizarCores, avisarUso, alvo, visaoGeral, aviso, palco, tela } from './app.ts';
 import { enquadramento } from './foto.ts';
+import { foto } from './estado.ts';
+import { mostrarEnquadramento } from './controlesDoQuadro.ts';
 
 const CONTROLES_DO_QUADRO = ['quadro-zoom', 'quadro-x', 'quadro-y'];
 let arrasteDaFoto: Ponto | null = null; // último ponto do cursor enquanto a foto é arrastada
@@ -20,10 +22,7 @@ function enquadrarEm({
 }: Partial<typeof enquadramento>) {
   const prender = (valor: number, minimo: number, maximo: number) => Math.min(Math.max(valor, minimo), maximo);
   Object.assign(enquadramento, { zoom: prender(zoom, 0.5, 3), x: prender(x, -1, 1), y: prender(y, -1, 1) });
-  $('quadro-zoom').value = String(Math.round(enquadramento.zoom * 100));
-  $('quadro-x').value = String(Math.round(enquadramento.x * 100));
-  $('quadro-y').value = String(Math.round(enquadramento.y * 100));
-  $('valor-quadro-zoom').textContent = `${$('quadro-zoom').value}%`;
+  mostrarEnquadramento();
   if (!foto || pedidoDeQuadro) return;
   pedidoDeQuadro = true;
   requestAnimationFrame(() => {
@@ -31,11 +30,6 @@ function enquadrarEm({
     if (!exportando && !gravando) atualizarCores();
   });
 }
-
-export const zerarEnquadramento = () => {
-  Object.assign(enquadramento, { zoom: 1, x: 0, y: 0 });
-  enquadrarEm({});
-};
 
 // Estes eventos são ouvidos no palco, antes de chegarem ao retrato: assim o zoom e o
 // arraste da câmera (em app.ts) nem ficam sabendo enquanto se enquadra

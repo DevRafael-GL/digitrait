@@ -1,9 +1,9 @@
 // O que aparece no menu conforme as escolhas. As regras ficam juntas aqui, para
 // nenhuma opção aparecer onde não tem efeito.
-import { modoPixel, foto } from './app.ts';
 import { $, telaDeToque } from './dom.ts';
 import { EFEITOS_DE_CARACTERES } from './animacoes.ts';
 import { temAudio, ESTILOS_DE_SOM } from './audio.ts';
+import { modoPixel, foto } from './estado.ts';
 
 export function atualizarMenu() {
   const pixels = modoPixel();

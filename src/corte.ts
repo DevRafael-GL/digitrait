@@ -1,11 +1,9 @@
 // Corte da música: escolher o início e o fim do trecho que toca (e que vai para o vídeo).
 // O arquivo não é alterado; a reprodução só fica presa entre os dois pontos.
-import type { Trecho } from './tipos.ts';
-import { musica } from './audio.ts';
 import { $ } from './dom.ts';
+import { musica, trecho, manterNoTrecho } from './musica.ts';
 
 const TRECHO_MINIMO = 1; // segundos
-export const trecho: Trecho = { inicio: 0, fim: Infinity };
 
 // 83.5 vira "1:23.5"
 function emMinutos(segundos: number) {
@@ -28,13 +26,6 @@ function definirTrecho(inicio: number, fim: number, mudou?: string) {
   $('corte-fim').value = String(fim);
   $('valor-corte-inicio').textContent = emMinutos(inicio);
   $('valor-corte-fim').textContent = emMinutos(fim);
-}
-
-// Volta ao começo do trecho quando a música sai dele
-export function manterNoTrecho() {
-  if (musica.paused || musica.seeking) return;
-  // a folga evita voltar de novo logo depois de um salto, que nem sempre é exato
-  if (musica.currentTime >= trecho.fim || musica.currentTime < trecho.inicio - 0.3) musica.currentTime = trecho.inicio;
 }
 
 // Liga os controles; chamado por principal.ts

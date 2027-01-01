@@ -22,10 +22,12 @@ import {
   blocoDaMensagem,
   revelar,
 } from './app.ts';
-import { temAudio, musica, analisarTrecho, trilhaDaMusica } from './audio.ts';
+import { temAudio, analisarTrecho, trilhaDaMusica } from './audio.ts';
 import { $ } from './dom.ts';
 import { criarPaleta, criarGif } from './gif.ts';
-import { trecho, duracaoDoTrecho } from './corte.ts';
+import { duracaoDoTrecho } from './corte.ts';
+import { musica, trecho } from './musica.ts';
+import { pausa } from './utilidades.ts';
 
 export const TEMPO_FINAL = 1500; // quanto o retrato formado aparece no fim, em ms
 const TEMPO_COM_MOVIMENTO = 4000; // no GIF, quando há o que ver depois de formado
@@ -36,8 +38,6 @@ const GIF_LARGURA_MINIMA = 400,
 const GIF_ATRASO = 8; // centésimos de segundo por quadro (12,5 por segundo)
 export const TEMPO_DA_REVELACAO = 4000; // fim do vídeo, quando há mensagem escondida
 const LADO_DO_BLOCO = 2048; // o PNG é montado em pedaços deste tamanho
-
-export const pausa = (ms: number) => new Promise(ok => setTimeout(ok, ms));
 
 export function baixar(blob: Blob, nome: string) {
   const link = document.createElement('a');

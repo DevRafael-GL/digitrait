@@ -1,8 +1,9 @@
 // Copiar o retrato como texto, para colar num chat.
-// Usa o que o app.ts define: foto, $, aviso. Texto não tem cor.
+// Usa a foto de estado.ts e o aviso de app.ts. Texto não tem cor.
 import { amostrar } from './foto.ts';
-import { foto, aviso } from './app.ts';
+import { aviso } from './app.ts';
 import { $ } from './dom.ts';
+import { foto } from './estado.ts';
 
 const RAMPA = ' .:-=+*#%@'; // do mais vazio (sombra) ao mais cheio (luz)
 

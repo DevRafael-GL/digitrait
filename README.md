@@ -82,9 +82,12 @@ foto → amostragem → partículas → placa de vídeo
 └── src/
     ├── principal.ts    ponto de entrada: liga os módulos
     ├── dom.ts          atalhos da página
+    ├── estado.ts       o que várias partes precisam saber (a foto, o vídeo em andamento)
+    ├── utilidades.ts   funções pequenas de uso geral
     ├── tipos.ts        formato dos dados trocados entre os módulos
     ├── foto.ts         abre e amostra a imagem
     ├── enquadrar.ts    posiciona a foto dentro do retrato
+    ├── controlesDoQuadro.ts os controles do enquadramento
     ├── particulas.ts   gera os dados de cada número
     ├── shaders.ts      programas GLSL (movimento e cor)
     ├── renderizador.ts conversa com o WebGL
@@ -112,6 +115,7 @@ foto → amostragem → partículas → placa de vídeo
     ├── trabalhador.ts  o worker: desenha e comprime o vídeo
     ├── mp4.ts          monta o arquivo MP4
     ├── audio.ts        toca e analisa a música
+    ├── musica.ts       o elemento de música e o trecho escolhido
     ├── corte.ts        início e fim do trecho da música
     ├── combinacoes.ts  os temas prontos
     ├── estilos.ts      lista dos estilos de cor

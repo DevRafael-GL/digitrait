@@ -74,3 +74,8 @@ test('a pasta portrait só conhece a si mesma, o core e o audio', () => {
   assert.ok(portraitModules.length);
   assert.deepEqual(outside, []);
 });
+
+test('só o main.ts importa o app.ts, que fica no topo', () => {
+  const importers = modules.filter(moduleName => dependencies.get(moduleName)!.includes('app.ts'));
+  assert.deepEqual(importers, ['main.ts']);
+});

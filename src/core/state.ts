@@ -22,6 +22,10 @@ export const session = {
   style: STYLES[0], // o estilo de cor escolhido
   pointer: null as ClientPoint | null, // posição do cursor na janela, ou null fora do retrato
   mouse: { x: 0, y: 0, strength: 0 }, // o mesmo, no retrato e suavizado
+  isRevealed: false, // a mensagem está em destaque
+  isPickingSpot: false, // o próximo clique no retrato marca o local
+  isDragging: false, // o retrato está sendo arrastado
+  formationStart: 0, // quando a animação de entrada começou
   isExporting: false, // gerando GIF: a animação normal fica parada
   isRecording: false, // gravando vídeo: o tamanho do canvas não pode mudar
   videoJob: null as VideoJob | null, // o vídeo sendo gerado agora (um por vez)

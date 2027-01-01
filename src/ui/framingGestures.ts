@@ -3,7 +3,7 @@
 // Com a seção aberta, arrastar e rolar sobre o retrato ajustam a foto em vez da câmera.
 import type { Point } from '../core/types.ts';
 import { $ } from '../core/dom.ts';
-import { updateColors } from '../app.ts';
+import { updateColors } from './compositionView.ts';
 import { overview } from '../portrait/camera.ts';
 import { stage, canvas } from '../portrait/stage.ts';
 import { framing } from '../portrait/photo.ts';
@@ -32,7 +32,7 @@ function applyFraming({ zoom = framing.zoom, x = framing.x, y = framing.y }: Par
 }
 
 // Estes eventos são ouvidos no palco, antes de chegarem ao retrato: assim o zoom e o
-// arraste da câmera (em app.ts) nem ficam sabendo enquanto se enquadra
+// arraste da câmera (cameraGestures.ts) nem ficam sabendo enquanto se enquadra
 const intercept = <K extends keyof HTMLElementEventMap>(type: K, handle: (event: HTMLElementEventMap[K]) => void) =>
   stage.addEventListener(
     type,

@@ -2,6 +2,11 @@
 // As funções init() rodam nesta ordem, que decide a ordem dos ouvintes de evento.
 import { init as initTabs } from './ui/tabs.ts';
 import { init as initSound } from './audio/soundReaction.ts';
+import { init as initAppearance } from './ui/appearanceControls.ts';
+import { init as initMessage } from './ui/messageControls.ts';
+import { init as initPhotoInput } from './ui/photoInput.ts';
+import { init as initMusicControls } from './ui/musicControls.ts';
+import { init as initCameraGestures } from './ui/cameraGestures.ts';
 import { init as initApp } from './app.ts';
 import { init as initMural } from './mural/mural.ts';
 import { init as initMusicClip } from './audio/musicClip.ts';
@@ -16,6 +21,11 @@ import { init as initDownloadDialog } from './ui/downloadDialog.ts';
 
 initTabs();
 initSound();
+initAppearance();
+initMessage();
+initPhotoInput();
+initMusicControls();
+initCameraGestures();
 initApp();
 initMural();
 initMusicClip();

@@ -3,7 +3,7 @@
 // Os outros arquivos desta pasta cuidam de cada parte; aqui ficam a entrada e os controles.
 import type { Piece } from '../core/types.ts';
 import { isTouchScreen, $ } from '../core/dom.ts';
-import { usePhoto } from '../app.ts';
+import { usePhoto } from '../ui/photoInput.ts';
 import { forgetGrid, snapPosition, snapSize, buildGrid } from './grid.ts';
 import { state, preview, muralDialog, measurements, pieces, select } from './state.ts';
 import { clampToRange, box, fullPhotoZoom } from './geometry.ts';
@@ -294,7 +294,7 @@ export function init() {
     (event.target as HTMLInputElement).value = ''; // permite escolher a mesma foto de novo
   });
 
-  // com o mural aberto, o que for solto entra nele, e não no retrato (app.ts)
+  // com o mural aberto, o que for solto entra nele, e não no retrato (ui/photoInput.ts)
   muralDialog.addEventListener('dragover', event => {
     event.preventDefault();
     event.stopPropagation();

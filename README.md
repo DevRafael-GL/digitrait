@@ -88,7 +88,7 @@ Os arquivos ficam em pastas por assunto:
 │   └── compare/          compara a versão nova com o site publicado
 └── src/
     ├── main.ts           ponto de entrada: liga os módulos
-    ├── app.ts            liga os controles e roda a animação
+    ├── app.ts            dá a partida e roda a animação
     ├── core/             a base, usada por todas as outras pastas
     │   ├── dom.ts          atalhos da página
     │   ├── state.ts        o que várias partes compartilham (a foto, o retrato, a câmera)
@@ -119,7 +119,7 @@ Os arquivos ficam em pastas por assunto:
     │   ├── mp4Muxer.ts     monta o arquivo MP4
     │   ├── gifEncoder.ts   codificador de GIF
     │   ├── textExport.ts   copiar o retrato como texto
-    │   └── exportSize.ts     o tamanho do PNG em cada qualidade
+    │   └── exportSize.ts   o tamanho do PNG em cada qualidade
     ├── mural/            montagem de várias fotos numa imagem só
     │   ├── mural.ts     entrada: ponteiro, teclado e imagem final
     │   ├── state.ts     as fotos e o que está sendo feito com elas
@@ -133,19 +133,27 @@ Os arquivos ficam em pastas por assunto:
     │   ├── images.ts    cor e miniaturas
     │   └── types.ts     tipos usados só no mural
     └── ui/               partes da interface
-        ├── tabs.ts             as abas do painel
-        ├── menu.ts             o que aparece no menu em cada situação
-        ├── presets.ts          os temas prontos
-        ├── framingGestures.ts  posiciona a foto dentro do retrato
-        ├── framingControls.ts  os controles do enquadramento
-        ├── downloadDialog.ts   a janela Baixar, com as opções de cada formato
-        └── fullscreen.ts       retrato em tela cheia
+        ├── portraitView.ts        cursor, mensagem revelada e recomeço da animação
+        ├── compositionView.ts     monta o retrato e atualiza a interface
+        ├── appearanceControls.ts  aparência e animação
+        ├── messageControls.ts     a mensagem escondida
+        ├── musicControls.ts       escolher, tocar e remover a música
+        ├── photoInput.ts          escolher ou arrastar a foto
+        ├── cameraGestures.ts      rolar, arrastar e clicar no retrato
+        ├── tabs.ts                as abas do painel
+        ├── menu.ts                o que aparece no menu em cada situação
+        ├── presets.ts             os temas prontos
+        ├── framingGestures.ts     posiciona a foto dentro do retrato
+        ├── framingControls.ts     os controles do enquadramento
+        ├── downloadDialog.ts      a janela Baixar, com as opções de cada formato
+        └── fullscreen.ts          retrato em tela cheia
 ```
 
 A regra principal: `core/` não importa nada das outras pastas. Assim a base pode ser usada em
 qualquer lugar sem criar dependências circulares, e um teste impede que a regra seja quebrada.
+Na outra ponta, só o `main.ts` importa o `app.ts`, e o `portrait/` não conhece a interface.
 
 Cada arquivo é um módulo ES: declara com `import` o que usa e expõe com `export` só o que os
-outros precisam. O `index.html` carrega apenas o `main.ts`, que chama o `iniciar()` de cada
+outros precisam. O `index.html` carrega apenas o `main.ts`, que chama o `init()` de cada
 módulo numa ordem fixa, pois ela decide a ordem em que os eventos são tratados. Por serem
 módulos, a página precisa de um servidor (`npm run dev`) e não abre com duplo clique.

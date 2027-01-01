@@ -12,7 +12,6 @@ export interface Mp4Video {
   fps: number;
   description: Uint8Array;
   samples: EncodedSample[];
-  isBt601?: boolean; // as cores foram convertidas pela fórmula antiga (BT.601)
 }
 export interface Mp4Audio {
   codec: 'aac' | 'opus';
@@ -41,7 +40,7 @@ interface Track {
 // A "avcC" diz ao player como decodificar o vídeo: leva os blocos SPS e PPS do H.264. O Firefox
 // pode entregar essa ficha com um byte repetido, e o leitor do Windows recusa o arquivo. Quando o
 // primeiro quadro traz os mesmos blocos (caso do Firefox), a ficha é montada a partir deles
-function videoDescription({ description, samples }: Mp4Video) {
+export function videoDescription({ description, samples }: Pick<Mp4Video, 'description' | 'samples'>) {
   const frame = samples[0].data;
   const blocks = new Map<number, Uint8Array>();
   // cada bloco do quadro vem depois do próprio tamanho, em 4 bytes; o tipo está no primeiro byte
@@ -53,8 +52,11 @@ function videoDescription({ description, samples }: Mp4Video) {
   }
   const sps = blocks.get(7);
   const pps = blocks.get(8);
-  if (!sps || !pps || sps[1] !== 66) return description; // 66: perfil Baseline
-  return new Uint8Array([1, ...sps.subarray(1, 4), 0xff, 0xe1, 0, sps.length, ...sps, 1, 0, pps.length, ...pps]);
+  if (!sps || !pps) return description;
+  // o perfil High (100) termina com o formato de cor: 4:2:0, 8 bits, sem bloco extra
+  const highProfile = sps[1] === 100 ? [0xfd, 0xf8, 0xf8, 0] : [];
+  const start = [1, ...sps.subarray(1, 4), 0xff, 0xe1];
+  return new Uint8Array([...start, 0, sps.length, ...sps, 1, 0, pps.length, ...pps, ...highProfile]);
 }
 
 export function createMp4(video: Mp4Video, sound: Mp4Audio | null) {
@@ -97,9 +99,6 @@ export function createMp4(video: Mp4Video, sound: Mp4Audio | null) {
         zeros(32),
         u16(24, 0xffff),
         box('avcC', videoDescription(video)),
-        // sem o aviso, o player supõe BT.709 em vídeos grandes e o vermelho puxa para o laranja.
-        // Os números: primárias BT.709, curva BT.709, fórmula BT.601, faixa limitada
-        ...(video.isBt601 ? [box('colr', text('nclx'), u16(1, 1, 6), u8(0))] : []),
       ),
     },
   ];
@@ -162,7 +161,9 @@ export function createMp4(video: Mp4Video, sound: Mp4Audio | null) {
   });
   chunks.sort((a, b) => a.when - b.when || a.value - b.value);
 
-  const durationInMs = Math.round(Math.max(...tracks.map(t => (t.samples.length * t.step) / t.scale)) * 1000);
+  // a duração não conta o aquecimento, que o player não toca
+  const millis = (t: Track) => Math.round(((t.samples.length * t.step - (t.skip ?? 0)) / t.scale) * 1000);
+  const durationInMs = Math.max(...tracks.map(millis));
 
   function describeTrack(track: Track, value: number) {
     const { type, scale, step, samples } = track;
@@ -175,6 +176,13 @@ export function createMp4(video: Mp4Video, sound: Mp4Audio | null) {
       isComplete('stsz', 0, u32(0, samples.length), ...samples.map(a => u32(a.data.length))),
       isComplete('stco', 0, u32(track.chunks!.length), ...track.chunks!.map(p => u32(p.where!))),
     ];
+    if (track.skip) {
+      // grupo "roll": ao pular para um ponto, decodificar antes 4 pacotes (80 ms), como o Opus pede
+      tables.push(
+        box('sgpd', u32(0x1000000), text('roll'), u32(2, 1), u16(0xfffc)), // versão 1; -4 pacotes
+        box('sbgp', u32(0), text('roll'), u32(1, samples.length, 1)),
+      );
+    }
     if (isVideo) {
       // os quadros completos, por onde o player consegue pular
       const keys = samples.flatMap((a, i) => (a.key ? [i + 1] : []));
@@ -185,14 +193,14 @@ export function createMp4(video: Mp4Video, sound: Mp4Audio | null) {
       isComplete(
         'tkhd',
         3,
-        u32(0, 0, value + 1, 0, durationInMs),
+        u32(0, 0, value + 1, 0, track.skip ? millis(track) : durationInMs),
         zeros(8),
         u16(0, 0, isVideo ? 0 : 0x100, 0),
         matrix,
         u32(isVideo ? video.width * 65536 : 0, isVideo ? video.height * 65536 : 0),
       ),
       // o Opus começa com um trecho de aquecimento: a lista de edição manda pular
-      ...(track.skip ? [box('edts', isComplete('elst', 0, u32(1, durationInMs, track.skip, 0x10000)))] : []),
+      ...(track.skip ? [box('edts', isComplete('elst', 0, u32(1, millis(track), track.skip, 0x10000)))] : []),
       box(
         'mdia',
         isComplete('mdhd', 0, u32(0, 0, scale, total), u16(0x55c4, 0)),

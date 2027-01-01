@@ -76,6 +76,10 @@ O vídeo é o caso mais interessante. No clique, `export/videoExport.ts` **copia
 usa e manda para o worker: assim dá para continuar mexendo na página sem alterar o arquivo. Se o
 navegador não der conta, a tela é gravada em tempo real.
 
+Antes de comprimir, o worker faz um teste com poucos quadros (`export/encoderProbe.ts`) para
+descobrir os defeitos daquele compressor e só então escolhe os contornos. A decisão segue o que o
+navegador **faz**, e não o nome dele: quando um defeito for corrigido, o contorno para de ser usado.
+
 ## O estado compartilhado
 
 `core/state.ts` tem um objeto só, `session`, com o que mais de um módulo precisa saber: a foto, o

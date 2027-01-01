@@ -2,7 +2,9 @@
 // O desenho é o mesmo da página (renderer.ts), importado aqui.
 import type { WorkerRequest } from '../core/types.ts';
 import { createRenderer } from '../portrait/renderer.ts';
+import { probeEncoder, type EncoderQuirks } from './encoderProbe.ts';
 import { createMp4, type EncodedSample, type Mp4Audio } from './mp4Muxer.ts';
+import { rgbaToNv12 } from './nv12.ts';
 
 onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
   try {
@@ -35,12 +37,6 @@ interface EncoderOutput<C> {
   finish(): Promise<void>;
 }
 
-class OutOfOrderError extends Error {
-  constructor() {
-    super('quadros fora de ordem');
-  }
-}
-
 // o mesmo nível (os dois últimos dígitos), no perfil sem B-frames
 const baselineProfile = (codec: string) => 'avc1.42E0' + codec.slice(-2);
 
@@ -61,7 +57,7 @@ function encoder<F, C extends Encoder<F>>(Kind: new (notices: Notices) => C, asp
       const data = new Uint8Array(chunk.byteLength);
       chunk.copyTo(data);
       // o MP4 daqui supõe os quadros na ordem em que são mostrados
-      if (chunk.timestamp < last) output.failure = new OutOfOrderError();
+      if (chunk.timestamp < last) output.failure = new Error('quadros fora de ordem');
       last = chunk.timestamp;
       output.samples.push({ data, key: chunk.type === 'key' });
     },
@@ -97,48 +93,58 @@ async function generate({ aspect, audioFormat, particles, strip, frames, pcm }: 
   renderer.setCharacters(...strip);
   renderer.load(particles);
 
-  // `segment`: de quantos em quantos quadros o compressor é trocado por um novo
-  const encodeVideo = async (format: typeof aspect, segment = Infinity) => {
-    let image = encoder(VideoEncoder, format);
-    const samples: EncodedSample[] = [];
-    let description: Uint8Array | null = null;
-    const close = async () => {
-      await image.finish();
-      samples.push(...image.samples);
-      description ??= image.description;
-    };
-    for (let i = 0; i < frames.length; i++) {
-      if (i > 0 && i % segment === 0) {
-        await close();
-        image = encoder(VideoEncoder, format);
-      }
-      renderer.draw(frames[i]);
-      const frame = new VideoFrame(canvas, {
-        timestamp: Math.round((i * 1e6) / framerate),
-        duration: Math.round(1e6 / framerate),
-      });
-      image.encoder.encode(frame, { keyFrame: i % segment === 0 || i % (framerate * 2) === 0 });
-      frame.close();
-      await image.slack(4);
-      if (i % 5 === 0) postMessage({ done: (i + 1) / frames.length });
-    }
-    await close();
-    return { samples, description };
-  };
+  // se o teste nem comprimir, segue o caminho comum e deixa o motivo no console
+  const quirks: EncoderQuirks = await probeEncoder(aspect).catch(error => {
+    console.warn('o teste do compressor falhou:', error);
+    return { reorders: false, inBandHeaders: false, wrongColor: false };
+  });
+  // o MP4 daqui não aceita B-frames, e o perfil Baseline não os tem
+  const format = quirks.reorders ? { ...aspect, codec: baselineProfile(aspect.codec) } : aspect;
+  // O compressor do Firefox gasta quase tudo nos trechos agitados e depois borra a imagem até se
+  // recuperar; um compressor novo a cada segundo começa sem essa dívida. Não há como sondar isso
+  // em poucos quadros, então qualquer um dos outros defeitos liga a troca
+  const segment = quirks.reorders || quirks.inBandHeaders || quirks.wrongColor ? framerate : Infinity;
 
-  // O Firefox comprime com B-frames, que saem fora da ordem de exibição, e o MP4 daqui não os
-  // aceita: a segunda tentativa usa o perfil Baseline, que não os tem. Nela o compressor também é
-  // trocado a cada segundo, porque o do Firefox gasta quase tudo nos trechos agitados e depois
-  // borra a imagem até se recuperar; um compressor novo começa sem essa dívida
-  let image;
-  let isBt601 = false; // o Firefox converte as cores assim, embora diga que usa BT.709
-  try {
-    image = await encodeVideo(aspect);
-  } catch (error) {
-    if (!(error instanceof OutOfOrderError)) throw error;
-    image = await encodeVideo({ ...aspect, codec: baselineProfile(aspect.codec) }, framerate);
-    isBt601 = true;
+  // a conversão própria precisa ler os pontos do desenho, e para isso passa por uma tela 2D
+  const reader = quirks.wrongColor
+    ? new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true })
+    : null;
+
+  function takeFrame(i: number) {
+    const timing = { timestamp: Math.round((i * 1e6) / framerate), duration: Math.round(1e6 / framerate) };
+    if (!reader) return new VideoFrame(canvas, timing);
+    reader.drawImage(canvas, 0, 0);
+    const pixels = reader.getImageData(0, 0, width, height).data;
+    return new VideoFrame(rgbaToNv12(pixels, width, height), {
+      ...timing,
+      format: 'NV12',
+      codedWidth: width,
+      codedHeight: height,
+      colorSpace: { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false },
+    });
   }
+
+  let image = encoder(VideoEncoder, format);
+  const samples: EncodedSample[] = [];
+  let description: Uint8Array | null = null;
+  const closeSegment = async () => {
+    await image.finish();
+    samples.push(...image.samples);
+    description ??= image.description;
+  };
+  for (let i = 0; i < frames.length; i++) {
+    if (i > 0 && i % segment === 0) {
+      await closeSegment();
+      image = encoder(VideoEncoder, format);
+    }
+    renderer.draw(frames[i]);
+    const frame = takeFrame(i);
+    image.encoder.encode(frame, { keyFrame: i % segment === 0 || i % (framerate * 2) === 0 });
+    frame.close();
+    await image.slack(4);
+    if (i % 5 === 0) postMessage({ done: (i + 1) / frames.length });
+  }
+  await closeSegment();
 
   let sound: Mp4Audio | null = null;
   if (pcm && audioFormat) {
@@ -172,8 +178,5 @@ async function generate({ aspect, audioFormat, particles, strip, frames, pcm }: 
       description: audio.description ?? (codec === 'aac' ? new Uint8Array([0x11, 0x90]) : null),
     };
   }
-  return createMp4(
-    { width: width, height: height, fps: framerate, description: image.description!, samples: image.samples, isBt601 },
-    sound,
-  );
+  return createMp4({ width: width, height: height, fps: framerate, description: description!, samples }, sound);
 }

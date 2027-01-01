@@ -25,6 +25,9 @@ test('o som em Opus leva a ficha "dOps" e pula o aquecimento', async () => {
   assert.equal(file.readUInt32BE(dOps + 4), 48000);
   // lista de edição: depois da versão, da contagem e da duração vem o ponto de partida
   assert.equal(file.readUInt32BE(file.indexOf('elst') + 16), 312);
+  // grupo "roll": -4 pacotes, para todas as amostras
+  assert.equal(file.readInt16BE(file.indexOf('sgpd') + 20), -4);
+  assert.ok(file.includes('sbgp'));
 });
 
 test('o som em AAC continua com "mp4a" e sem lista de edição', async () => {
@@ -44,12 +47,4 @@ test('a ficha do vídeo vem dos blocos do quadro quando a do navegador tem defei
   const start = file.indexOf('avcC') + 4;
   const expected = [1, 0x42, 0xc0, 0x28, 0xff, 0xe1, 0, 5, ...sps, 1, 0, 2, ...pps];
   assert.deepEqual([...file.subarray(start, start + expected.length)], expected);
-});
-
-test('o aviso de cores BT.601 só entra quando pedido', async () => {
-  const usual = Buffer.from(await createMp4(video, null).arrayBuffer());
-  const old = Buffer.from(await createMp4({ ...video, isBt601: true }, null).arrayBuffer());
-  assert.ok(!usual.includes('colr'));
-  const start = old.indexOf('colrnclx') + 8;
-  assert.deepEqual([...old.subarray(start, start + 7)], [0, 1, 0, 1, 0, 6, 0]);
 });

@@ -120,6 +120,8 @@ Os arquivos ficam em pastas por assunto:
     │   ├── videoExport.ts  pede o vídeo ao Web Worker
     │   ├── videoWorker.ts  o worker: desenha e comprime o vídeo
     │   ├── mp4Muxer.ts     monta o arquivo MP4
+    │   ├── nv12.ts         converte as cores quando o navegador erra
+    │   ├── encoderProbe.ts testa os defeitos do compressor
     │   ├── gifEncoder.ts   codificador de GIF
     │   ├── textExport.ts   copiar o retrato como texto
     │   └── exportSize.ts   o tamanho do PNG em cada qualidade

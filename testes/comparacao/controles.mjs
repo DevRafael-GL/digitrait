@@ -15,22 +15,22 @@ async function roteiro(p, completo) {
     p.cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1, ...extra });
   passos.inicio = await js('return lerControles()');
   passos.foto = await js(
-    `escolherArquivos('arquivo', [await criarFoto('a.png', '#c89878')]); await aguardarAte(() => !$('abrir-baixar').disabled, 8000); return !$('abrir-baixar').disabled`,
+    `escolherArquivos('photo-input', [await criarFoto('a.png', '#c89878')]); await aguardarAte(() => !$('open-download').disabled, 8000); return !$('open-download').disabled`,
   );
   passos.musica = await js(
-    `escolherArquivos('arquivo-audio', [criarSom()]); await esperar(1500); preencherCampo('estilo-som', $('estilo-som').options[2].value); preencherCampo('circulo', 60); preencherCampo('corte-inicio', 1); await esperar(300); return [!$('controle-circulo').hidden, $('valor-circulo').textContent, $('valor-corte-inicio').textContent, $('nome-musica').textContent]`,
+    `escolherArquivos('music-input', [criarSom()]); await esperar(1500); preencherCampo('sound-style', $('sound-style').options[2].value); preencherCampo('circle-size', 60); preencherCampo('clip-start', 1); await esperar(300); return [!$('circle-control').hidden, $('circle-size-value').textContent, $('clip-start-value').textContent, $('music-name').textContent]`,
   );
   passos.temas = await js(
-    `const b = [...$('combinacoes').children]; b[1].click(); await esperar(400); const m = b.map(x => x.getAttribute('aria-pressed')); b[0].click(); await esperar(300); return m`,
+    `const b = [...$('presets').children]; b[1].click(); await esperar(400); const m = b.map(x => x.getAttribute('aria-pressed')); b[0].click(); await esperar(300); return m`,
   );
   passos.pixels = await js(
-    `const o = [...$('caracteres').options].find(o => /pixel/i.test(o.text)); preencherCampo('caracteres', o.value, 'change'); await esperar(500); const r = [$('mensagem').disabled, $('colunas').parentElement.hidden, $('opcao-fundo').hidden]; preencherCampo('caracteres', $('caracteres').options[0].value, 'change'); await esperar(300); return r`,
+    `const o = [...$('charset').options].find(o => /pixel/i.test(o.text)); preencherCampo('charset', o.value, 'change'); await esperar(500); const r = [$('message').disabled, $('columns').parentElement.hidden, $('background-option').hidden]; preencherCampo('charset', $('charset').options[0].value, 'change'); await esperar(300); return r`,
   );
   passos.mensagem = await js(
-    `preencherCampo('mensagem', 'oi'); await esperar(400); $('revelar').click(); await esperar(400); const r = [$('local').disabled, $('revelar').disabled]; $('revelar').click(); return r`,
+    `preencherCampo('message', 'oi'); await esperar(400); $('reveal').click(); await esperar(400); const r = [$('pick-spot').disabled, $('reveal').disabled]; $('reveal').click(); return r`,
   );
   const r = await js(
-    `$('enquadrar').open = true; await esperar(1500); const b = $('tela').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]`,
+    `$('framing').open = true; await esperar(1500); const b = $('canvas').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]`,
   );
   await mouse('mouseWheel', r[0], r[1], { deltaX: 0, deltaY: -300 });
   await esperar(300);
@@ -39,35 +39,35 @@ async function roteiro(p, completo) {
   await mouse('mouseReleased', r[0] + 60, r[1] + 30);
   await esperar(600);
   passos.enquadrar = await js(
-    `const v = ['quadro-zoom','quadro-x','quadro-y'].map(i => $(i).value); $('centralizar').click(); $('enquadrar').open = false; return v`,
+    `const v = ['framing-zoom','framing-x','framing-y'].map(i => $(i).value); $('center-photo').click(); $('framing').open = false; return v`,
   );
   passos.texto = await js(
-    `$('copiar').click(); await aguardarAte(() => window.__copiado, 8000); return window.__copiado > 100`,
+    `$('copy-text').click(); await aguardarAte(() => window.__copiado, 8000); return window.__copiado > 100`,
   );
   passos.png = await js(
-    `const lig = () => document.querySelectorAll('.painel :is(input,button,select,textarea):disabled').length, a = lig(); $('salvar').click(); await aguardarAte(() => __saidas.includes('digitrait.png')); await esperar(800); return [__saidas.at(-1), a, lig()]`,
+    `const lig = () => todos('.panel :is(input,button,select,textarea):disabled').length, a = lig(); $('save-png').click(); await aguardarAte(() => __saidas.includes('digitrait.png')); await esperar(800); return [__saidas.at(-1), a, lig()]`,
   );
   if (!completo) {
     passos.video = await js(
-      `$('video').click(); await aguardarAte(() => __saidas.includes('digitrait.mp4'), 50000); await esperar(300); return [__saidas.includes('digitrait.mp4'), $('aviso').textContent]`,
+      `$('save-video').click(); await aguardarAte(() => __saidas.includes('digitrait.mp4'), 50000); await esperar(300); return [__saidas.includes('digitrait.mp4'), $('notice').textContent]`,
     );
     return passos;
   }
   passos.gif = await js(
-    `$('gif').click(); await aguardarAte(() => __saidas.includes('digitrait.gif')); await esperar(800); return [__saidas.at(-1), $('gif').disabled]`,
+    `$('save-gif').click(); await aguardarAte(() => __saidas.includes('digitrait.gif')); await esperar(800); return [__saidas.at(-1), $('save-gif').disabled]`,
   );
   passos.video = await js(
-    `$('video').click(); await aguardarAte(() => __saidas.includes('digitrait.mp4'), 60000); await esperar(300); return [__saidas.includes('digitrait.mp4'), $('aviso').textContent]`,
+    `$('save-video').click(); await aguardarAte(() => __saidas.includes('digitrait.mp4'), 60000); await esperar(300); return [__saidas.includes('digitrait.mp4'), $('notice').textContent]`,
   );
   passos.mural =
-    await js(`$('abrir-mural').click(); await esperar(800); escolherArquivos('arquivos-mural', [await criarFoto('b.png', '#6fc2b5'), await criarFoto('c.png', '#f08aa8')]); await esperar(1500);
-    $('grade-mural').click(); await esperar(300); $('editar-peca').click(); await esperar(400); preencherCampo('brilho-mural', 30); preencherCampo('borda-mural', 50); preencherCampo('cantos-mural', 40); document.querySelector('[data-giro]').click(); await esperar(500);
-    const r = [$('valor-brilho-mural').textContent, $('valor-borda').textContent, $('tamanho-mural').value, $('lista-mural').children.length]; $('concluir-editor').click(); $('gerar-mural').click(); await esperar(2500); return [...r, $('janela-mural').open]`);
+    await js(`$('open-mural').click(); await esperar(800); escolherArquivos('mural-input', [await criarFoto('b.png', '#6fc2b5'), await criarFoto('c.png', '#f08aa8')]); await esperar(1500);
+    $('mural-grid').click(); await esperar(300); $('edit-piece').click(); await esperar(400); preencherCampo('mural-brightness', 30); preencherCampo('mural-border', 50); preencherCampo('mural-corners', 40); um('[data-rotate]').click(); await esperar(500);
+    const r = [$('mural-brightness-value').textContent, $('mural-border-value').textContent, $('mural-size').value, $('mural-list').children.length]; $('finish-edit').click(); $('mural-export').click(); await esperar(2500); return [...r, $('mural-dialog').open]`);
   passos.tela = await js(
-    `$('tela-cheia').click(); await esperar(500); const a = document.body.className; dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await esperar(500); return [a, document.body.className]`,
+    `$('fullscreen-button').click(); await esperar(500); const a = classes(document.body); dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await esperar(500); return [a, classes(document.body)]`,
   );
   passos.baixar = await js(
-    `$('abrir-baixar').click(); await esperar(200); const a = $('janela-baixar').open; $('fechar-baixar').click(); return [a, $('janela-baixar').open]`,
+    `$('open-download').click(); await esperar(200); const a = $('download-dialog').open; $('close-download').click(); return [a, $('download-dialog').open]`,
   );
   passos.fim = await js('await esperar(800); return lerControles()');
   return passos;
@@ -76,7 +76,7 @@ async function roteiro(p, completo) {
 async function gravacaoDeTela(p) {
   const js = c => p.js(AJUDAS_DA_PAGINA + c);
   return js(
-    `escolherArquivos('arquivo', [await criarFoto('a.png', '#c89878')]); await esperar(1500); preencherCampo('mensagem', 'oi'); await esperar(300); $('video').click(); await aguardarAte(() => __saidas.length, 40000); await esperar(800); return [__saidas[0], $('aviso').textContent, $('video').disabled, $('gif').disabled]`,
+    `escolherArquivos('photo-input', [await criarFoto('a.png', '#c89878')]); await esperar(1500); preencherCampo('message', 'oi'); await esperar(300); $('save-video').click(); await aguardarAte(() => __saidas.length, 40000); await esperar(800); return [__saidas[0], $('notice').textContent, $('save-video').disabled, $('save-gif').disabled]`,
   );
 }
 

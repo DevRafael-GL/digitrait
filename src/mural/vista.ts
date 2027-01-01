@@ -8,7 +8,7 @@ import { drawPreview } from './desenho.ts';
 // a lista de miniaturas e os botões acompanham a escolha
 export function updateMural() {
   pieces.forEach(paintThumbnail);
-  $('lista-mural').replaceChildren(
+  $('mural-list').replaceChildren(
     ...pieces.map((piece, i) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -22,13 +22,13 @@ export function updateMural() {
       return button;
     }),
   );
-  $('gerar-mural').disabled = !pieces.length;
-  $('grade-mural').disabled = pieces.length < 2;
-  $('grade-mural').textContent = state.beforeGrid ? 'Desfazer grade' : 'Organizar em grade';
+  $('mural-export').disabled = !pieces.length;
+  $('mural-grid').disabled = pieces.length < 2;
+  $('mural-grid').textContent = state.beforeGrid ? 'Desfazer grade' : 'Organizar em grade';
   state.isEditing &&= !!state.selected;
-  muralDialog.classList.toggle('editando', state.isEditing);
-  $('editor-mural').hidden = !state.isEditing;
-  $('editar-peca').hidden = !state.selected || state.isEditing;
+  muralDialog.classList.toggle('editing', state.isEditing);
+  $('mural-editor').hidden = !state.isEditing;
+  $('edit-piece').hidden = !state.selected || state.isEditing;
   if (state.isEditing) showAdjustments();
   drawPreview();
 }

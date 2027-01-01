@@ -8,12 +8,12 @@ export const openPhoto = (file: Blob) => createImageBitmap(file);
 export const framing = { zoom: 1, x: 0, y: 0 };
 
 // Reduz a foto até que 1 pixel corresponda a 1 número
-// `sharpness` vai de 0 (como na foto) a 1; `contraste`, de -0.5 a 0.5
+// `sharpness` vai de 0 (como na foto) a 1; `contrast`, de -0.5 a 0.5
 export function samplePhoto(
   image: ImageBitmap,
   columns: number,
   sharpness = 0,
-  contraste = 0,
+  contrast = 0,
   { zoom, x, y } = framing,
 ): Sample {
   const lines = Math.max(1, Math.round((columns * image.height) / image.width));
@@ -25,10 +25,10 @@ export function samplePhoto(
   // a foto pode ser ampliada e deslocada (x e y são frações do retrato); o que sobra fica preto
   ctx.drawImage(image, columns * ((1 - zoom) / 2 + x), lines * ((1 - zoom) / 2 + y), columns * zoom, lines * zoom);
   const pixels = ctx.getImageData(0, 0, columns, lines).data;
-  if (contraste !== 0) {
+  if (contrast !== 0) {
     // afasta (ou aproxima) cada cor do cinza médio
     for (let i = 0; i < pixels.length; i += 4) {
-      for (let c = 0; c < 3; c++) pixels[i + c] = 128 + (pixels[i + c] - 128) * (1 + contraste);
+      for (let c = 0; c < 3; c++) pixels[i + c] = 128 + (pixels[i + c] - 128) * (1 + contrast);
     }
   }
   if (sharpness > 0) enhance(pixels, columns, lines, sharpness);

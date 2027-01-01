@@ -18,11 +18,11 @@ import { framing } from './foto.ts';
 import { photo } from './estado.ts';
 import { showFraming } from './controlesDoQuadro.ts';
 
-const FRAMING_CONTROLS = ['quadro-zoom', 'quadro-x', 'quadro-y'];
+const FRAMING_CONTROLS = ['framing-zoom', 'framing-x', 'framing-y'];
 let photoDrag: Point | null = null; // último ponto do cursor enquanto a foto é arrastada
 let isFramePending = false;
 
-const isFraming = () => $<HTMLDetailsElement>('enquadrar').open && !!photo && !isExporting && !isRecording;
+const isFraming = () => $<HTMLDetailsElement>('framing').open && !!photo && !isExporting && !isRecording;
 
 // Guarda o enquadramento, mostra nos controles e redesenha uma vez por quadro de tela
 function applyFraming({ zoom = framing.zoom, x = framing.x, y = framing.y }: Partial<typeof framing>) {
@@ -55,17 +55,17 @@ export function init() {
   for (const id of FRAMING_CONTROLS) {
     $(id).addEventListener('input', () =>
       applyFraming({
-        zoom: Number($('quadro-zoom').value) / 100,
-        x: Number($('quadro-x').value) / 100,
-        y: Number($('quadro-y').value) / 100,
+        zoom: Number($('framing-zoom').value) / 100,
+        x: Number($('framing-x').value) / 100,
+        y: Number($('framing-y').value) / 100,
       }),
     );
   }
-  $('centralizar').addEventListener('click', () => applyFraming({ zoom: 1, x: 0, y: 0 }));
+  $('center-photo').addEventListener('click', () => applyFraming({ zoom: 1, x: 0, y: 0 }));
 
-  $('enquadrar').addEventListener('toggle', () => {
+  $('framing').addEventListener('toggle', () => {
     if (!photo) return;
-    if (!$<HTMLDetailsElement>('enquadrar').open) return showUsageHint();
+    if (!$<HTMLDetailsElement>('framing').open) return showUsageHint();
     Object.assign(targetView, overview()); // enquadrar se faz vendo o retrato inteiro
     showNotice('Arraste o retrato para mover a foto e role para mudar o tamanho.');
   });

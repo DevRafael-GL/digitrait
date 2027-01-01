@@ -34,7 +34,7 @@ export function fullPhotoZoom(piece: Piece) {
 // a mesma função desenha a prévia e a imagem final
 // cantos: de 0 (retos) a 100 (o lado menor vira um semicírculo; num quadro quadrado, um círculo)
 export const cornerRadius = (piece: Piece, width: number, height: number) =>
-  (((piece.cantos ?? 0) / 100) * Math.min(width, height)) / 2;
+  (((piece.corners ?? 0) / 100) * Math.min(width, height)) / 2;
 
 // ao mudar o formato do quadro a foto ocupa a mesma área: ida e volta não a encolhem
 export function keepArea(piece: Piece, previousAspectRatio: number) {

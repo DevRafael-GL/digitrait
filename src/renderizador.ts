@@ -184,7 +184,7 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
   function draw({
     progress,
     camera,
-    brilho,
+    brightness,
     grain = 0,
     usesPhotoColor,
     animation,
@@ -231,7 +231,7 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
     gl!.clearColor(0, 0, 0, 1);
     gl!.clear(gl!.COLOR_BUFFER_BIT);
     gl!.uniform1f(uniforms.progress, progress);
-    gl!.uniform1f(uniforms.brightness, brilho);
+    gl!.uniform1f(uniforms.brightness, brightness);
     gl!.uniform1f(uniforms.usePhotoColor, usesPhotoColor ? 1 : 0);
     gl!.uniform3fv(uniforms.tint, tint);
     gl!.uniform1i(uniforms.animation, animation);

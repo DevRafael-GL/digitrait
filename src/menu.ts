@@ -10,16 +10,16 @@ export function updateMenu() {
   const hasPhoto = !!photo;
 
   // no modo Pixels não há caracteres: somem os controles que só mexem neles
-  $('colunas').parentElement!.hidden = pixels;
-  $('opcao-fundo').hidden = pixels;
-  $('opcao-numeros').hidden = pixels || !$('fundo').checked;
-  $('mensagem').disabled = pixels;
-  $('sem-mensagem').hidden = !pixels;
+  $('columns').parentElement!.hidden = pixels;
+  $('background-option').hidden = pixels;
+  $('hide-characters-option').hidden = pixels || !$('colored-background').checked;
+  $('message').disabled = pixels;
+  $('no-message-note').hidden = !pixels;
 
   // efeitos feitos para os caracteres saem do menu no modo Pixels
   for (const [id, fallback] of [
-    ['animacao', 'swirl'],
-    ['movimento', 'none'],
+    ['animation', 'swirl'],
+    ['movement', 'none'],
   ]) {
     for (const option of $<HTMLSelectElement>(id).options)
       option.hidden = option.disabled = pixels && CHARACTER_EFFECTS.includes(option.value);
@@ -27,20 +27,20 @@ export function updateMenu() {
   }
 
   // sem animação de entrada não há o que repetir
-  $('repetir').disabled = !hasPhoto || $<HTMLSelectElement>('animacao').value === 'none';
-  $('opcao-mouse').hidden = isTouchScreen; // em tela de toque não há cursor para seguir
+  $('replay').disabled = !hasPhoto || $<HTMLSelectElement>('animation').value === 'none';
+  $('mouse-option').hidden = isTouchScreen; // em tela de toque não há cursor para seguir
 
   const hasMusic = hasAudio();
-  $('sem-musica').hidden = hasMusic;
-  const rings = $<HTMLSelectElement>('estilo-som').value === 'rings';
-  $('controle-circulo').hidden = !rings;
-  $('dica-aneis').hidden = !rings || $<HTMLSelectElement>('movimento').value === 'water';
+  $('no-music-note').hidden = hasMusic;
+  const rings = $<HTMLSelectElement>('sound-style').value === 'rings';
+  $('circle-control').hidden = !rings;
+  $('rings-hint').hidden = !rings || $<HTMLSelectElement>('movement').value === 'water';
 }
 
 // Liga os controles; chamado por principal.ts
 export function init() {
   // direto nos controles (e não no painel), porque os temas disparam os eventos neles
-  for (const id of ['caracteres', 'animacao']) $(id).addEventListener('change', updateMenu);
-  for (const id of ['fundo', 'movimento', 'estilo-som']) $(id).addEventListener('input', updateMenu);
+  for (const id of ['charset', 'animation']) $(id).addEventListener('change', updateMenu);
+  for (const id of ['colored-background', 'movement', 'sound-style']) $(id).addEventListener('input', updateMenu);
   updateMenu();
 }

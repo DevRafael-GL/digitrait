@@ -5,12 +5,12 @@ import type { ColorAdjustment } from './tipos.ts';
 // ---------- Cor ----------
 // Calculada pixel a pixel (o ctx.filter não é confiável no Safari). A foto da peça nunca é alterada:
 // a versão colorida é feita à parte, então voltar os ajustes a zero devolve as cores originais.
-export const COLOR_ADJUSTMENTS: ColorAdjustment[] = ['brilho', 'contraste', 'saturacao', 'temperatura']; // de -100 a 100
+export const COLOR_ADJUSTMENTS: ColorAdjustment[] = ['brightness', 'contrast', 'saturation', 'temperature']; // de -100 a 100
 
 const COLOR_PREVIEW_SIDE = 640; // na prévia, menor para o controle não engasgar; o mural final é calculado em tamanho cheio
 
 function colorize(image: ImageBitmap, piece: Piece, maxSide = Infinity) {
-  const [brilho, contraste, saturacao, temperatura] = COLOR_ADJUSTMENTS.map(name => piece[name] ?? 0);
+  const [brightness, contrast, saturation, temperature] = COLOR_ADJUSTMENTS.map(name => piece[name] ?? 0);
   const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(image.width * scale));
@@ -20,11 +20,14 @@ function colorize(image: ImageBitmap, piece: Piece, maxSide = Infinity) {
   const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const pixels = data.data;
   // temperatura, brilho e contraste dependem só do próprio canal: uma tabela para cada um
-  const strength = 1 + (contraste / 100) * (contraste < 0 ? 0.8 : 1);
+  const strength = 1 + (contrast / 100) * (contrast < 0 ? 0.8 : 1);
   const [r, g, b] = [0.4, 0, -0.4].map(warmth =>
-    Uint8ClampedArray.from({ length: 256 }, (_, v) => (v + temperatura * warmth + brilho * 0.9 - 128) * strength + 128),
+    Uint8ClampedArray.from(
+      { length: 256 },
+      (_, v) => (v + temperature * warmth + brightness * 0.9 - 128) * strength + 128,
+    ),
   );
-  const live = 1 + saturacao / 100;
+  const live = 1 + saturation / 100;
   for (let i = 0; i < pixels.length; i += 4) {
     const vr = r[pixels[i]],
       vg = g[pixels[i + 1]],

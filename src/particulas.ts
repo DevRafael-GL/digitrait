@@ -57,10 +57,10 @@ export function distributeCharacters(
     if (i % columns === 0) lineStart = Math.floor(Math.random() * count);
     if (byBrightness) {
       const light = 0.299 * colors[i * 3] + 0.587 * colors[i * 3 + 1] + 0.114 * colors[i * 3 + 2];
-      const contraste = Math.min(Math.max((light - 0.05) / 0.82, 0), 1); // o mesmo do shader
+      const contrast = Math.min(Math.max((light - 0.05) / 0.82, 0), 1); // o mesmo do shader
       // expoente < 1 clareia os meios-tons; o sorteio mistura os níveis vizinhos,
       // para o degradê não virar degraus
-      const level = Math.pow(contraste, 0.7) * (count - 1);
+      const level = Math.pow(contrast, 0.7) * (count - 1);
       digit[i] = Math.floor(level + Math.random());
       continue;
     }

@@ -95,7 +95,7 @@ export interface Clip {
 
 // como o retrato está configurado no painel
 export interface Appearance {
-  brilho: number;
+  brightness: number;
   grain: number;
   usesPhotoColor: boolean;
   tint: number[];
@@ -155,14 +155,14 @@ export interface Piece {
   zoom?: number;
   focusX?: number;
   focusY?: number;
-  endireitar?: number;
-  cantos?: number;
-  borda?: number;
+  straighten?: number;
+  corners?: number;
+  border?: number;
   borderColor?: string;
-  esfumado?: number;
+  feather?: number;
   isMirrored?: boolean;
-  brilho?: number;
-  contraste?: number;
-  saturacao?: number;
-  temperatura?: number;
+  brightness?: number;
+  contrast?: number;
+  saturation?: number;
+  temperature?: number;
 }

@@ -8,14 +8,14 @@ import { clampToRange, fullPhotoZoom, box, photoInFrame } from './geometria.ts';
 import type { ColorAdjustment, EditorTab } from './tipos.ts';
 
 export const showMuralNotice = (text: string, action?: string, onAction?: () => void) => {
-  $('aviso-mural').textContent = text;
+  $('mural-notice').textContent = text;
   if (!action) return;
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'botao';
+  button.className = 'button';
   button.textContent = action;
   button.addEventListener('click', onAction!);
-  $('aviso-mural').append(button);
+  $('mural-notice').append(button);
 };
 
 // arrastando um ajuste, no máximo um cálculo por quadro da tela
@@ -36,8 +36,8 @@ export function setColorAdjustment(name: ColorAdjustment, value: number) {
 function showColorValues() {
   for (const name of COLOR_ADJUSTMENTS) {
     const value = state.selected![name] ?? 0;
-    $(`${name}-mural`).value = String(value);
-    $(`valor-${name}-mural`).textContent = value > 0 ? `+${value}` : String(value);
+    $(`mural-${name}`).value = String(value);
+    $(`mural-${name}-value`).textContent = value > 0 ? `+${value}` : String(value);
   }
 }
 
@@ -46,29 +46,29 @@ export function showAdjustments() {
   showPieceSize();
   showPieceZoom();
   showColorValues();
-  $('endireitar-mural').value = String(state.selected!.endireitar ?? 0);
-  $('valor-endireitar').textContent = `${state.selected!.endireitar ?? 0}°`;
-  $('cantos-mural').value = String(state.selected!.cantos ?? 0);
-  $('valor-cantos').textContent = `${state.selected!.cantos ?? 0}%`;
-  for (const name of ['borda', 'esfumado'] as const) {
-    $(`${name}-mural`).value = String(state.selected![name] ?? 0);
-    $(`valor-${name}`).textContent = `${state.selected![name] ?? 0}%`;
+  $('mural-straighten').value = String(state.selected!.straighten ?? 0);
+  $('mural-straighten-value').textContent = `${state.selected!.straighten ?? 0}°`;
+  $('mural-corners').value = String(state.selected!.corners ?? 0);
+  $('mural-corners-value').textContent = `${state.selected!.corners ?? 0}%`;
+  for (const name of ['border', 'feather'] as const) {
+    $(`mural-${name}`).value = String(state.selected![name] ?? 0);
+    $(`mural-${name}-value`).textContent = `${state.selected![name] ?? 0}%`;
   }
   const color = state.selected!.borderColor ?? '#ffffff';
-  $('cor-borda-mural').value = color;
-  for (const button of document.querySelectorAll<HTMLElement>('[data-cor-borda]'))
-    button.setAttribute('aria-pressed', String(button.dataset.corBorda === color));
-  for (const button of document.querySelectorAll<HTMLElement>('[data-espelha]'))
+  $('mural-border-color').value = color;
+  for (const button of document.querySelectorAll<HTMLElement>('[data-border-color]'))
+    button.setAttribute('aria-pressed', String(button.dataset.borderColor === color));
+  for (const button of document.querySelectorAll<HTMLElement>('[data-mirror]'))
     button.setAttribute('aria-pressed', String(!!state.selected!.isMirrored));
-  for (const button of document.querySelectorAll<HTMLElement>('[data-quadro]')) {
-    button.setAttribute('aria-pressed', String(Number(button.dataset.quadro) === (state.selected!.aspect ?? 0)));
+  for (const button of document.querySelectorAll<HTMLElement>('[data-ratio]')) {
+    button.setAttribute('aria-pressed', String(Number(button.dataset.ratio) === (state.selected!.aspect ?? 0)));
   }
 }
 
 export function showPieceSize() {
   const value = state.selected ? Math.round(state.selected!.width * 100) : '';
-  $('tamanho-mural').value = String(value || 50);
-  $('numero-mural').value = String(value);
+  $('mural-size').value = String(value || 50);
+  $('mural-size-number').value = String(value);
 }
 
 export function setPieceSize(percent: number) {
@@ -80,9 +80,9 @@ export function setPieceSize(percent: number) {
 
 // ---------- Enquadramento de uma foto ----------
 function showPieceZoom() {
-  $('zoom-mural').min = String(Math.floor(fullPhotoZoom(state.selected!) * 100));
-  $('zoom-mural').value = String(Math.round((state.selected!.zoom ?? 1) * 100));
-  $('valor-zoom-mural').textContent = `${$('zoom-mural').value}%`;
+  $('mural-zoom').min = String(Math.floor(fullPhotoZoom(state.selected!) * 100));
+  $('mural-zoom').value = String(Math.round((state.selected!.zoom ?? 1) * 100));
+  $('mural-zoom-value').textContent = `${$('mural-zoom').value}%`;
 }
 
 export function setPieceZoom(zoom: number) {
@@ -104,29 +104,29 @@ export function panPhoto(dx: number, dy: number) {
 
 // ferramenta aberta e, no celular, qual controle de cada uma aparece
 export const activeControl: Record<EditorTab, string> = {
-  recorte: 'quadro',
-  girar: 'giro',
-  forma: 'cantos',
-  cor: 'brilho',
+  crop: 'crop',
+  rotate: 'rotation',
+  outline: 'corners',
+  color: 'brightness',
 };
 
-export function showTools(tab = $('editor-mural').dataset.aba as EditorTab) {
-  $('editor-mural').dataset.aba = tab;
-  for (const button of document.querySelectorAll<HTMLElement>('.abas-editor button'))
-    button.setAttribute('aria-pressed', String(button.dataset.aba === tab));
-  for (const button of document.querySelectorAll<HTMLElement>('[data-escolhe]')) {
+export function showTools(tab = $('mural-editor').dataset.tab as EditorTab) {
+  $('mural-editor').dataset.tab = tab;
+  for (const button of document.querySelectorAll<HTMLElement>('.editor-tabs button'))
+    button.setAttribute('aria-pressed', String(button.dataset.tab === tab));
+  for (const button of document.querySelectorAll<HTMLElement>('[data-chooses]')) {
     button.hidden = button.dataset.tool !== tab;
-    button.setAttribute('aria-pressed', String(button.dataset.escolhe === activeControl[tab]));
+    button.setAttribute('aria-pressed', String(button.dataset.chooses === activeControl[tab]));
   }
-  for (const control of document.querySelectorAll<HTMLElement>('.controle')) {
-    control.classList.toggle('ativo', control.dataset.ctl === activeControl[tab]);
+  for (const control of document.querySelectorAll<HTMLElement>('.control')) {
+    control.classList.toggle('active', control.dataset.control === activeControl[tab]);
   }
 }
 
 // escolher uma cor sem ter borda liga uma fina, para a escolha aparecer
 export function setBorderColor(color: string) {
   state.selected!.borderColor = color;
-  state.selected!.borda ||= 20;
+  state.selected!.border ||= 20;
   showAdjustments();
   drawPreview();
 }

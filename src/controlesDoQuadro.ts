@@ -3,10 +3,10 @@ import { $ } from './dom.ts';
 import { framing } from './foto.ts';
 
 export function showFraming() {
-  $('quadro-zoom').value = String(Math.round(framing.zoom * 100));
-  $('quadro-x').value = String(Math.round(framing.x * 100));
-  $('quadro-y').value = String(Math.round(framing.y * 100));
-  $('valor-quadro-zoom').textContent = `${$('quadro-zoom').value}%`;
+  $('framing-zoom').value = String(Math.round(framing.zoom * 100));
+  $('framing-x').value = String(Math.round(framing.x * 100));
+  $('framing-y').value = String(Math.round(framing.y * 100));
+  $('framing-zoom-value').textContent = `${$('framing-zoom').value}%`;
 }
 
 // só os valores: quem troca a foto redesenha o retrato logo em seguida

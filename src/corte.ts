@@ -19,13 +19,13 @@ function setClip(start: number, end: number, movedEdge?: string) {
   if (!Number.isFinite(total)) return;
   start = Math.min(Math.max(start, 0), total);
   end = Math.min(Math.max(end, 0), total);
-  if (movedEdge === 'inicio') start = Math.max(Math.min(start, end - MIN_CLIP), 0);
+  if (movedEdge === 'start') start = Math.max(Math.min(start, end - MIN_CLIP), 0);
   else end = Math.min(Math.max(end, start + MIN_CLIP), total);
   Object.assign(clip, { start, end });
-  $('corte-inicio').value = String(start);
-  $('corte-fim').value = String(end);
-  $('valor-corte-inicio').textContent = formatMinutes(start);
-  $('valor-corte-fim').textContent = formatMinutes(end);
+  $('clip-start').value = String(start);
+  $('clip-end').value = String(end);
+  $('clip-start-value').textContent = formatMinutes(start);
+  $('clip-end-value').textContent = formatMinutes(end);
 }
 
 // Liga os controles; chamado por principal.ts
@@ -34,29 +34,29 @@ export function init() {
   music.addEventListener('loadedmetadata', () => {
     const total = music.duration;
     const canBeCut = Number.isFinite(total);
-    $('corte').hidden = !canBeCut; // alguns arquivos não informam a duração
+    $('clip').hidden = !canBeCut; // alguns arquivos não informam a duração
     Object.assign(clip, { start: 0, end: Infinity });
     if (!canBeCut) return;
-    for (const id of ['corte-inicio', 'corte-fim']) $(id).max = String(total);
+    for (const id of ['clip-start', 'clip-end']) $(id).max = String(total);
     setClip(0, total);
   });
 
   music.addEventListener('timeupdate', () => {
     keepInClip();
-    $('posicao-musica').textContent = formatMinutes(music.currentTime);
+    $('music-position').textContent = formatMinutes(music.currentTime);
   });
 
-  for (const edge of ['inicio', 'fim']) {
-    const control = $(`corte-${edge}`);
+  for (const edge of ['start', 'end']) {
+    const control = $(`clip-${edge}`);
     const apply = (value: number) =>
-      setClip(edge === 'inicio' ? value : clip.start, edge === 'fim' ? value : clip.end, edge);
+      setClip(edge === 'start' ? value : clip.start, edge === 'end' ? value : clip.end, edge);
     // ao soltar, a música pula para perto da ponta mexida, para conferir de ouvido
     const listen = () => {
-      music.currentTime = edge === 'inicio' ? clip.start : Math.max(clip.end - 3, clip.start);
+      music.currentTime = edge === 'start' ? clip.start : Math.max(clip.end - 3, clip.start);
     };
     control.addEventListener('input', () => apply(Number(control.value)));
     control.addEventListener('change', listen);
     // marca a ponta no instante que está tocando
-    $(`marcar-${edge}`).addEventListener('click', () => apply(music.currentTime));
+    $(`mark-${edge}`).addEventListener('click', () => apply(music.currentTime));
   }
 }

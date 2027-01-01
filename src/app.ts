@@ -23,8 +23,8 @@ interface ClientPoint {
 }
 
 export const DURATION = 5000; // tempo da formação, em milissegundos
-export const canvas = $<HTMLCanvasElement>('tela');
-export const stage = $<HTMLElement>('palco');
+export const canvas = $<HTMLCanvasElement>('canvas');
+export const stage = $<HTMLElement>('stage');
 export const renderer = createRenderer(canvas);
 
 export let portrait: Particles | null = null;
@@ -45,20 +45,20 @@ let pointer: ClientPoint | null = null; // posição do cursor na janela, ou nul
 const mouse = { x: 0, y: 0, strength: 0 }; // o mesmo, no retrato e suavizado
 
 export const showNotice = (text: string) => {
-  $('aviso').textContent = text;
+  $('notice').textContent = text;
 };
 export const overview = () => ({ x: portrait!.width / 2, y: portrait!.height / 2, zoom: 1 });
 
 export const showUsageHint = () =>
   showNotice(
-    $('reagir').checked
+    $('react-to-mouse').checked
       ? 'Passe o mouse para afastar os números. Role para aproximar e arraste para mover.'
       : 'Role ou clique para aproximar. Arraste para mover e clique para voltar.',
   );
 
 // os ajustes do mouse só aparecem com o efeito ligado
 function toggleMouseEffect() {
-  $('opcoes-mouse').hidden = !$('reagir').checked;
+  $('mouse-settings').hidden = !$('react-to-mouse').checked;
   if (portrait) showUsageHint();
   needsRedraw = true;
 }
@@ -80,11 +80,12 @@ export async function usePhoto(newImage: ImageBitmap) {
   // uma exportação pode ter começado enquanto a foto abria: espera ela terminar
   while (isExporting || isRecording) await wait(200);
   setPhoto(newImage);
-  stage.classList.add('com-foto');
+  stage.classList.add('has-photo');
   messageSpot = null; // o local escolhido valia para a foto anterior
   stopPicking();
-  for (const id of ['repetir', 'abrir-baixar', 'salvar', 'gif', 'video', 'copiar']) $(id).disabled = false;
-  if (videoJob) $('video').disabled = true; // um vídeo por vez (video.ts)
+  for (const id of ['replay', 'open-download', 'save-png', 'save-gif', 'save-video', 'copy-text'])
+    $(id).disabled = false;
+  if (videoJob) $('save-video').disabled = true; // um vídeo por vez (video.ts)
   showUsageHint();
   resetFraming(); // o da foto anterior não serve para esta
   buildPortrait();
@@ -99,18 +100,18 @@ const MAX_DIGITS = 1500000;
 const MAX_PIXELS = isTouchScreen ? 500000 : 2000000;
 
 function photoColumns() {
-  const [requested, maximum] = isPixelMode() ? [photo!.width, MAX_PIXELS] : [Number($('colunas').value), MAX_DIGITS];
+  const [requested, maximum] = isPixelMode() ? [photo!.width, MAX_PIXELS] : [Number($('columns').value), MAX_DIGITS];
   return Math.min(requested, Math.floor(Math.sqrt((maximum * photo!.width) / photo!.height)));
 }
 
 const currentSample = () =>
-  samplePhoto(photo!, photoColumns(), Number($('nitidez').value) / 100, Number($('contraste').value) / 100);
+  samplePhoto(photo!, photoColumns(), Number($('sharpness').value) / 100, Number($('contrast').value) / 100);
 
 // Contraste e nitidez só mudam as cores: o zoom e os caracteres sorteados continuam
 export function updateColors() {
   paintParticles(portrait!.attributes.photoColor[0], currentSample().pixels);
   // no ASCII o caractere depende do brilho, então precisa ser escolhido de novo
-  if (!CHARSETS[$<HTMLSelectElement>('caracteres').selectedIndex].byBrightness) {
+  if (!CHARSETS[$<HTMLSelectElement>('charset').selectedIndex].byBrightness) {
     renderer!.load(portrait!);
     needsRedraw = true;
     return;
@@ -135,11 +136,11 @@ function buildPortrait() {
 
 // Redesenha a tira e diz a cada partícula qual caractere usar
 function applyCharacters() {
-  const charset = CHARSETS[$<HTMLSelectElement>('caracteres').selectedIndex];
-  $('texto').hidden = !charset.isCustom;
+  const charset = CHARSETS[$<HTMLSelectElement>('charset').selectedIndex];
+  $('custom-text').hidden = !charset.isCustom;
   // entrar ou sair do modo Pixels muda a quantidade de pontos: a foto é lida de novo
   if (portrait && portrait!.pixels !== !!charset.pixels) return buildPortrait();
-  const characters = readCharacters(charset, $('texto').value);
+  const characters = readCharacters(charset, $('custom-text').value);
   const { letters } = characters;
   needsRedraw = true;
   if (!portrait) {
@@ -150,10 +151,10 @@ function applyCharacters() {
   // sem caracteres não há onde escrever a mensagem
   const { strip, block } = charset.pixels
     ? { strip: letters, block: null }
-    : embedMessage(portrait, letters, $('mensagem').value, messageSpot);
+    : embedMessage(portrait, letters, $('message').value, messageSpot);
   messageBlock = block;
-  $('revelar').disabled = !block;
-  $('local').disabled = !block;
+  $('reveal').disabled = !block;
+  $('pick-spot').disabled = !block;
   stripArguments = [strip, characters.byBrightness, 3, letters.length];
   renderer!.setCharacters(...stripArguments);
   renderer!.load(portrait!);
@@ -165,7 +166,7 @@ function applyCharacters() {
 // Faz o retrato caber no palco, sem perder nitidez
 export function fitCanvas() {
   if (!portrait || isExporting || isRecording) return;
-  const margin = document.body.classList.contains('cheia') ? 0 : 32; // em tela cheia, até a borda
+  const margin = document.body.classList.contains('fullscreen') ? 0 : 32; // em tela cheia, até a borda
   const scale = Math.min(
     (stage.clientWidth - margin) / portrait!.width,
     (stage.clientHeight - margin) / portrait!.height,
@@ -183,24 +184,24 @@ const needsSoundMargin = () => hasAudio() && !isExporting;
 
 // Como o retrato está configurado: vale para a tela e para o vídeo
 export const appearance = (): Appearance => ({
-  brilho: Number($('brilho').value),
-  grain: Number($('granulado').value) / 100,
+  brightness: Number($('brightness').value),
+  grain: Number($('grain').value) / 100,
   usesPhotoColor: !!style.usesPhotoColors,
   tint: style.tint,
-  animation: $<HTMLSelectElement>('animacao').selectedIndex,
+  animation: $<HTMLSelectElement>('animation').selectedIndex,
   pixels: portrait!.pixels,
-  hasColoredBackground: portrait!.pixels || $('fundo').checked,
-  hideNumbers: portrait!.pixels || ($('fundo').checked && $('sem-numeros').checked),
-  movement: $<HTMLSelectElement>('movimento').selectedIndex,
+  hasColoredBackground: portrait!.pixels || $('colored-background').checked,
+  hideNumbers: portrait!.pixels || ($('colored-background').checked && $('hide-characters').checked),
+  movement: $<HTMLSelectElement>('movement').selectedIndex,
 });
 
-export const circleSize = () => Number($('circulo').value) / 100;
+export const circleSize = () => Number($('circle-size').value) / 100;
 
 // O que se ouve num instante, com o estilo, a intensidade e o círculo escolhidos
 export const soundForDrawing = (
   heard: SoundFrame | null | undefined,
-  soundStyle = $<HTMLSelectElement>('estilo-som').selectedIndex,
-  intensity = Number($('intensidade').value),
+  soundStyle = $<HTMLSelectElement>('sound-style').selectedIndex,
+  intensity = Number($('sound-intensity').value),
   circle = circleSize(),
 ) =>
   heard && {
@@ -235,8 +236,8 @@ export function draw(
     camera: view,
     revealMessage: isExporting ? 0 : reveal,
     mouse: isExporting ? null : mouse, // o GIF não registra o cursor
-    mouseRadius: Number($('alcance').value) / 100, // fração da largura
-    mouseStrength: $('reagir').checked ? Number($('forca').value) : 0,
+    mouseRadius: Number($('mouse-radius').value) / 100, // fração da largura
+    mouseStrength: $('react-to-mouse').checked ? Number($('mouse-strength').value) : 0,
   });
 }
 
@@ -245,7 +246,7 @@ function toPortraitPoint({ clientX, clientY }: ClientPoint, view: View) {
   const r = canvas.getBoundingClientRect();
   const zoom =
     view.zoom *
-    (MOVEMENTS[$<HTMLSelectElement>('movimento').selectedIndex].shrinks || needsSoundMargin() ? WAVE_MARGIN : 1);
+    (MOVEMENTS[$<HTMLSelectElement>('movement').selectedIndex].shrinks || needsSoundMargin() ? WAVE_MARGIN : 1);
   return {
     x: view.x + (((clientX - r.left) / r.width - 0.5) * portrait!.width) / zoom,
     y: view.y + (((clientY - r.top) / r.height - 0.5) * portrait!.height) / zoom,
@@ -288,7 +289,7 @@ function frame(now: number) {
     // gravando, desenha sempre: sem quadros novos o vídeo perde o tempo parado do fim
     if (
       isRecording ||
-      $<HTMLSelectElement>('movimento').selectedIndex > 0 ||
+      $<HTMLSelectElement>('movement').selectedIndex > 0 ||
       needsRedraw ||
       isMoving ||
       now - start < DURATION + 100
@@ -323,7 +324,7 @@ export function revealMessage() {
   if (!messageBlock) return;
   Object.assign(targetView, messageView());
   isRevealed = true;
-  $('revelar').textContent = 'Esconder';
+  $('reveal').textContent = 'Esconder';
   updateCursor();
 }
 
@@ -338,8 +339,8 @@ function pickSpot() {
     return;
   }
   isPickingSpot = true;
-  $('local').classList.add('ligado');
-  $('local').textContent = 'Usar local automático';
+  $('pick-spot').classList.add('switched-on');
+  $('pick-spot').textContent = 'Usar local automático';
   hideMessage();
   Object.assign(targetView, overview());
   canvas.style.cursor = 'crosshair';
@@ -349,8 +350,8 @@ function pickSpot() {
 function stopPicking() {
   if (!isPickingSpot) return;
   isPickingSpot = false;
-  $('local').classList.remove('ligado');
-  $('local').textContent = '⌖ Escolher local';
+  $('pick-spot').classList.remove('switched-on');
+  $('pick-spot').textContent = '⌖ Escolher local';
   updateCursor();
   showUsageHint();
 }
@@ -365,11 +366,11 @@ function markSpot(event: ClientPoint) {
 
 function hideMessage() {
   isRevealed = false;
-  $('revelar').textContent = 'Revelar';
+  $('reveal').textContent = 'Revelar';
 }
 
 export const selectedQuality = () =>
-  Number(document.querySelector<HTMLInputElement>('input[name="qualidade"]:checked')!.value);
+  Number(document.querySelector<HTMLInputElement>('input[name="quality"]:checked')!.value);
 
 // maior imagem que o Chrome e o Edge conseguem gerar, em pixels (16384 × 16384)
 const PNG_PIXEL_LIMIT = 268435456;
@@ -384,7 +385,7 @@ export function pngSize() {
 function showExportSize() {
   if (!portrait) return;
   // desliga as qualidades que não cabem; se a escolhida for uma delas, passa para a maior que cabe
-  const buttons = [...document.querySelectorAll<HTMLInputElement>('input[name="qualidade"]')];
+  const buttons = [...document.querySelectorAll<HTMLInputElement>('input[name="quality"]')];
   const base = pngSize();
   for (const button of buttons) {
     const scaleFactor = Number(button.value);
@@ -395,7 +396,7 @@ function showExportSize() {
   const width = base.width * selectedQuality();
   const height = base.height * selectedQuality();
   const cm = (px: number) => Math.round((px / 300) * 2.54); // impressão nítida usa 300 pontos por polegada
-  $('dica-qualidade').textContent =
+  $('quality-hint').textContent =
     `Imprime até ${cm(width)} × ${cm(height)} cm (${width} × ${height} px)` +
     (buttons.some(button => button.disabled)
       ? portrait!.pixels
@@ -405,16 +406,16 @@ function showExportSize() {
 }
 
 function showValues() {
-  $('valor-colunas').textContent = $('colunas').value;
-  $('valor-contraste').textContent = `${$('contraste').value}%`;
-  $('valor-nitidez').textContent = `${$('nitidez').value}%`;
-  $('valor-granulado').textContent = `${$('granulado').value}%`;
-  $('valor-brilho').textContent = Number($('brilho').value).toFixed(1);
-  $('valor-alcance').textContent = `${$('alcance').value}%`;
-  $('valor-intensidade').textContent = Number($('intensidade').value).toFixed(1);
-  $('valor-circulo').textContent = `${$('circulo').value}%`;
-  $('valor-forca').textContent = Number($('forca').value).toFixed(1);
-  $('valor-mensagem').textContent = `${$('mensagem').value.length}/200`;
+  $('columns-value').textContent = $('columns').value;
+  $('contrast-value').textContent = `${$('contrast').value}%`;
+  $('sharpness-value').textContent = `${$('sharpness').value}%`;
+  $('grain-value').textContent = `${$('grain').value}%`;
+  $('brightness-value').textContent = Number($('brightness').value).toFixed(1);
+  $('mouse-radius-value').textContent = `${$('mouse-radius').value}%`;
+  $('sound-intensity-value').textContent = Number($('sound-intensity').value).toFixed(1);
+  $('circle-size-value').textContent = `${$('circle-size').value}%`;
+  $('mouse-strength-value').textContent = Number($('mouse-strength').value).toFixed(1);
+  $('message-length').textContent = `${$('message').value.length}/200`;
 }
 
 // Cria um botão redondo para cada estilo da lista
@@ -422,21 +423,21 @@ function createStyleButtons() {
   for (const option of STYLES) {
     const button = document.createElement('input');
     button.type = 'radio';
-    button.name = 'estilo';
+    button.name = 'color-style';
     button.value = option.id;
     button.title = option.name;
     button.setAttribute('aria-label', option.name);
     button.style.setProperty(
-      '--amostra',
+      '--swatch',
       option.usesPhotoColors
         ? 'conic-gradient(#e66, #ec5, #6c6, #5ad, #a7e, #e66)'
         : `rgb(${option.tint.map(v => Math.round(v * 225)).join(',')})`,
     );
     button.addEventListener('change', () => chooseStyle(option));
-    $('estilos').append(button);
+    $('color-styles').append(button);
   }
   // o navegador pode lembrar a marcação ao recarregar
-  const checked = document.querySelector<HTMLInputElement>('input[name="estilo"]:checked');
+  const checked = document.querySelector<HTMLInputElement>('input[name="color-style"]:checked');
   const initial = STYLES.find(o => o.id === checked?.value) ?? STYLES[0];
   document.querySelector<HTMLInputElement>(`input[value="${initial.id}"]`)!.checked = true;
   chooseStyle(initial);
@@ -444,7 +445,7 @@ function createStyleButtons() {
 
 function chooseStyle(option: ColorStyle) {
   style = option;
-  $('valor-estilo').textContent = option.name;
+  $('color-style-value').textContent = option.name;
   needsRedraw = true;
 }
 // arrastar o controle gera dezenas de eventos: as cores são refeitas no máximo uma vez por quadro
@@ -452,9 +453,9 @@ let isColorUpdatePending = false;
 function chooseAudio(file?: File) {
   if (!file || isExporting || isRecording) return;
   loadAudio(file);
-  $('nome-musica').textContent = file.name;
-  $('opcoes-audio').hidden = false;
-  openTab($('aba-musica')); // o arquivo pode ter sido arrastado com outra aba aberta
+  $('music-name').textContent = file.name;
+  $('music-settings').hidden = false;
+  openTab($('tab-music')); // o arquivo pode ter sido arrastado com outra aba aberta
   needsRedraw = true;
   updateMenu();
 }
@@ -498,40 +499,40 @@ export function setReveal(value: number) {
 
 // Liga os controles; chamado por principal.ts
 export function init() {
-  if (isTouchScreen) $('colunas').max = '480';
+  if (isTouchScreen) $('columns').max = '480';
 
   // ---------- Eventos ----------
   // "Nenhuma" vem no topo da lista, mas a entrada padrão continua sendo o Redemoinho
   for (const { id, label } of ANIMATIONS)
-    $<HTMLSelectElement>('animacao').add(new Option(label, id, id === 'swirl', id === 'swirl'));
-  for (const { id, label } of MOVEMENTS) $<HTMLSelectElement>('movimento').add(new Option(label, id));
-  $<HTMLSelectElement>('animacao').addEventListener('change', () => {
+    $<HTMLSelectElement>('animation').add(new Option(label, id, id === 'swirl', id === 'swirl'));
+  for (const { id, label } of MOVEMENTS) $<HTMLSelectElement>('movement').add(new Option(label, id));
+  $<HTMLSelectElement>('animation').addEventListener('change', () => {
     if (portrait) replay();
   });
-  for (const { id, label } of CHARSETS) $<HTMLSelectElement>('caracteres').add(new Option(label, id));
-  $<HTMLSelectElement>('caracteres').addEventListener('change', applyCharacters);
-  $('texto').addEventListener('input', applyCharacters);
-  $('mensagem').addEventListener('input', () => {
+  for (const { id, label } of CHARSETS) $<HTMLSelectElement>('charset').add(new Option(label, id));
+  $<HTMLSelectElement>('charset').addEventListener('change', applyCharacters);
+  $('custom-text').addEventListener('input', applyCharacters);
+  $('message').addEventListener('input', () => {
     showValues();
     stopPicking();
     hideMessage();
     if (portrait) Object.assign(targetView, overview());
     applyCharacters();
   });
-  $('local').addEventListener('click', pickSpot);
-  $('revelar').addEventListener('click', () => {
+  $('pick-spot').addEventListener('click', pickSpot);
+  $('reveal').addEventListener('click', () => {
     stopPicking();
     if (!isRevealed) return revealMessage();
     hideMessage();
     Object.assign(targetView, overview());
     updateCursor();
   });
-  $('arquivo').addEventListener('change', e => loadPhoto((e.target as HTMLInputElement).files![0]));
-  $('colunas').addEventListener('input', () => {
+  $('photo-input').addEventListener('change', e => loadPhoto((e.target as HTMLInputElement).files![0]));
+  $('columns').addEventListener('input', () => {
     showValues();
     if (photo) buildPortrait();
   });
-  for (const id of ['contraste', 'nitidez']) {
+  for (const id of ['contrast', 'sharpness']) {
     $(id).addEventListener('input', () => {
       showValues();
       if (!photo || isColorUpdatePending) return;
@@ -542,29 +543,37 @@ export function init() {
       });
     });
   }
-  for (const id of ['brilho', 'granulado', 'alcance', 'forca', 'intensidade', 'circulo'])
+  for (const id of ['brightness', 'grain', 'mouse-radius', 'mouse-strength', 'sound-intensity', 'circle-size'])
     $(id).addEventListener('input', showValues);
-  $('repetir').addEventListener('click', replay);
-  $('reagir').addEventListener('change', toggleMouseEffect);
-  for (const id of ['brilho', 'granulado', 'alcance', 'forca', 'fundo', 'sem-numeros', 'movimento'])
+  $('replay').addEventListener('click', replay);
+  $('react-to-mouse').addEventListener('change', toggleMouseEffect);
+  for (const id of [
+    'brightness',
+    'grain',
+    'mouse-radius',
+    'mouse-strength',
+    'colored-background',
+    'hide-characters',
+    'movement',
+  ])
     $(id).addEventListener('input', () => {
       needsRedraw = true;
     });
   addEventListener('resize', fitCanvas);
-  for (const button of document.querySelectorAll<HTMLInputElement>('input[name="qualidade"]'))
+  for (const button of document.querySelectorAll<HTMLInputElement>('input[name="quality"]'))
     button.addEventListener('change', showExportSize);
 
   // Arrastar e soltar uma foto em qualquer lugar da página
   addEventListener('dragover', e => {
     e.preventDefault();
-    stage.classList.add('arrastando');
+    stage.classList.add('dragging');
   });
   addEventListener('dragleave', e => {
-    if (!e.relatedTarget) stage.classList.remove('arrastando');
+    if (!e.relatedTarget) stage.classList.remove('dragging');
   });
   addEventListener('drop', e => {
     e.preventDefault();
-    stage.classList.remove('arrastando');
+    stage.classList.remove('dragging');
     const file = e.dataTransfer!.files[0];
     if (/^(audio|video)\//.test(file?.type))
       chooseAudio(file); // de um vídeo, só o som é usado
@@ -572,27 +581,27 @@ export function init() {
   });
 
   // ---------- Música ----------
-  for (const { id, label } of SOUND_STYLES) $<HTMLSelectElement>('estilo-som').add(new Option(label, id));
-  for (const id of ['estilo-som', 'circulo'])
+  for (const { id, label } of SOUND_STYLES) $<HTMLSelectElement>('sound-style').add(new Option(label, id));
+  for (const id of ['sound-style', 'circle-size'])
     $(id).addEventListener('input', () => {
       needsRedraw = true;
     });
 
-  $('remover-musica').addEventListener('click', () => {
+  $('remove-music').addEventListener('click', () => {
     removeAudio();
-    $('opcoes-audio').hidden = true;
+    $('music-settings').hidden = true;
     needsRedraw = true;
     updateMenu();
   });
 
-  $('arquivo-audio').addEventListener('change', e => {
+  $('music-input').addEventListener('change', e => {
     chooseAudio((e.target as HTMLInputElement).files![0]);
     (e.target as HTMLInputElement).value = ''; // permite escolher o mesmo arquivo de novo
   });
-  $('tocar').addEventListener('click', () => (music.paused ? play() : music.pause()));
+  $('toggle-music').addEventListener('click', () => (music.paused ? play() : music.pause()));
   for (const event of ['play', 'pause']) {
     music.addEventListener(event, () => {
-      $('tocar').textContent = music.paused ? 'Tocar música' : 'Pausar música';
+      $('toggle-music').textContent = music.paused ? 'Tocar música' : 'Pausar música';
     });
   }
   music.addEventListener(
@@ -676,6 +685,6 @@ export function init() {
     requestAnimationFrame(frame);
   } else {
     showNotice('Este navegador não tem WebGL 2, necessário para a animação.');
-    $('arquivo').disabled = true;
+    $('photo-input').disabled = true;
   }
 }

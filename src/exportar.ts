@@ -53,7 +53,7 @@ export async function exportFile(task: () => Promise<void>, replayLater = true) 
   setExporting(true);
   // só os que estão ligados: os outros continuam desligados depois
   const controls = [
-    ...document.querySelectorAll<HTMLInputElement>('.painel :is(input, button, select, textarea):not(:disabled)'),
+    ...document.querySelectorAll<HTMLInputElement>('.panel :is(input, button, select, textarea):not(:disabled)'),
   ];
   controls.forEach(c => {
     c.disabled = true;
@@ -121,7 +121,7 @@ async function saveGif() {
   // com a música tocando, o retrato reage a ela; pausada, o GIF sai como sem música
   const hasSound = hasAudio() && !music.paused;
   // parado, não adianta alongar: seriam quadros repetidos pesando no arquivo
-  const final = hasSound || $<HTMLSelectElement>('movimento').selectedIndex > 0 ? TIME_WITH_MOVEMENT : HOLD_TIME;
+  const final = hasSound || $<HTMLSelectElement>('movement').selectedIndex > 0 ? TIME_WITH_MOVEMENT : HOLD_TIME;
   let analyzedSound: ((instant: number) => SoundFrame) | null = null;
   if (hasSound) {
     showNotice('Analisando a música...');
@@ -185,8 +185,8 @@ export async function recordScreen() {
     }
     const withoutSound = DURATION + HOLD_TIME;
     // com música o vídeo tem a duração escolhida, contando a revelação da mensagem no fim
-    const selected = $<HTMLSelectElement>('duracao-video').value;
-    const seconds = selected === 'trecho' ? clipDuration() : Number(selected);
+    const selected = $<HTMLSelectElement>('video-duration').value;
+    const seconds = selected === 'clip' ? clipDuration() : Number(selected);
     const beforeEnd = hasSound
       ? Math.max(seconds * 1000 - (messageBlock ? REVEAL_TIME : 0), withoutSound)
       : withoutSound;
@@ -210,6 +210,6 @@ export async function recordScreen() {
 
 // Liga os controles; chamado por principal.ts
 export function init() {
-  $('salvar').addEventListener('click', () => exportFile(savePng, false));
-  $('gif').addEventListener('click', () => exportFile(saveGif));
+  $('save-png').addEventListener('click', () => exportFile(savePng, false));
+  $('save-gif').addEventListener('click', () => exportFile(saveGif));
 }

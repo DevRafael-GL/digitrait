@@ -21,7 +21,7 @@ test('o zoom da foto inteira faz ela caber no quadro', () => {
 });
 
 test('com os cantos no máximo, o lado menor vira um semicírculo', () => {
-  assert.equal(cornerRadius(createPiece({ cantos: 100 }), 200, 100), 50);
+  assert.equal(cornerRadius(createPiece({ corners: 100 }), 200, 100), 50);
 });
 
 test('mudar o formato do quadro mantém a área da foto', () => {

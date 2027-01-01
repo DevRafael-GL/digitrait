@@ -8,7 +8,7 @@ export function setPhoto(newImage: ImageBitmap) {
   photo = newImage;
 }
 
-export const isPixelMode = () => !!CHARSETS[$<HTMLSelectElement>('caracteres').selectedIndex].pixels;
+export const isPixelMode = () => !!CHARSETS[$<HTMLSelectElement>('charset').selectedIndex].pixels;
 
 export interface VideoJob {
   worker: Worker | null;

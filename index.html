@@ -8,376 +8,376 @@
   <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
-  <aside class="painel">
+  <aside class="panel">
     <header>
       <h1>Digi<span>trait</span></h1>
       <p>Sua foto, dígito por dígito.</p>
     </header>
 
-    <div class="escolhas">
-      <label class="botao principal">
-        <span class="sem-foto">Escolher foto</span><span class="ja-com-foto">Trocar foto</span>
-        <input type="file" id="arquivo" accept="image/*" class="oculto">
+    <div class="photo-choices">
+      <label class="button primary">
+        <span class="without-photo-only">Escolher foto</span><span class="with-photo-only">Trocar foto</span>
+        <input type="file" id="photo-input" accept="image/*" class="visually-hidden">
       </label>
-      <button type="button" class="botao" id="abrir-mural" aria-haspopup="dialog">
-        <span class="sem-foto">Juntar várias fotos</span><span class="ja-com-foto">Adicionar fotos</span>
+      <button type="button" class="button" id="open-mural" aria-haspopup="dialog">
+        <span class="without-photo-only">Juntar várias fotos</span><span class="with-photo-only">Adicionar fotos</span>
       </button>
     </div>
 
-    <div class="abas" role="tablist">
-      <button role="tab" id="aba-aparencia" aria-controls="painel-aparencia" aria-selected="true">Aparência</button>
-      <button role="tab" id="aba-animacao" aria-controls="painel-animacao" aria-selected="false">Animação</button>
-      <button role="tab" id="aba-musica" aria-controls="painel-musica" aria-selected="false">Música</button>
-      <button role="tab" id="aba-mensagem" aria-controls="painel-mensagem" aria-selected="false">Mensagem</button>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-appearance" aria-controls="panel-appearance" aria-selected="true">Aparência</button>
+      <button role="tab" id="tab-animation" aria-controls="panel-animation" aria-selected="false">Animação</button>
+      <button role="tab" id="tab-music" aria-controls="panel-music" aria-selected="false">Música</button>
+      <button role="tab" id="tab-message" aria-controls="panel-message" aria-selected="false">Mensagem</button>
     </div>
 
-    <section class="aba" id="painel-aparencia" role="tabpanel" aria-labelledby="aba-aparencia">
-      <div class="controle">
+    <section class="tab-panel" id="panel-appearance" role="tabpanel" aria-labelledby="tab-appearance">
+      <div class="control">
         <span>Comece por um tema</span>
-        <div class="combinacoes" id="combinacoes" role="group" aria-label="Temas prontos"></div>
+        <div class="presets" id="presets" role="group" aria-label="Temas prontos"></div>
       </div>
-      <p class="divisoria">Ajuste do seu jeito</p>
-      <fieldset class="estilos" id="estilos">
-        <legend>Cor <output id="valor-estilo"></output></legend>
+      <p class="divider">Ajuste do seu jeito</p>
+      <fieldset class="color-styles" id="color-styles">
+        <legend>Cor <output id="color-style-value"></output></legend>
       </fieldset>
-      <div class="controle">
-        <label for="caracteres">Desenhar com</label>
-        <div class="linha">
-          <select id="caracteres"></select>
-          <input type="text" id="texto" maxlength="40" placeholder="Seu texto" aria-label="Meu texto" hidden>
+      <div class="control">
+        <label for="charset">Desenhar com</label>
+        <div class="row">
+          <select id="charset"></select>
+          <input type="text" id="custom-text" maxlength="40" placeholder="Seu texto" aria-label="Meu texto" hidden>
         </div>
       </div>
-      <div class="controle">
-        <label for="colunas">Detalhe <output id="valor-colunas"></output></label>
-        <input type="range" id="colunas" min="60" max="720" step="10" value="300">
+      <div class="control">
+        <label for="columns">Detalhe <output id="columns-value"></output></label>
+        <input type="range" id="columns" min="60" max="720" step="10" value="300">
       </div>
-      <details class="ajustes" id="enquadrar">
+      <details class="settings" id="framing">
         <summary>Enquadrar a foto</summary>
-        <div class="controle">
-          <label for="quadro-zoom">Zoom da foto <output id="valor-quadro-zoom">100%</output></label>
-          <input type="range" id="quadro-zoom" min="50" max="300" step="1" value="100">
+        <div class="control">
+          <label for="framing-zoom">Zoom da foto <output id="framing-zoom-value">100%</output></label>
+          <input type="range" id="framing-zoom" min="50" max="300" step="1" value="100">
         </div>
-        <div class="controle">
-          <label for="quadro-x">Posição horizontal</label>
-          <input type="range" id="quadro-x" min="-100" max="100" step="1" value="0">
+        <div class="control">
+          <label for="framing-x">Posição horizontal</label>
+          <input type="range" id="framing-x" min="-100" max="100" step="1" value="0">
         </div>
-        <div class="controle">
-          <label for="quadro-y">Posição vertical</label>
-          <input type="range" id="quadro-y" min="-100" max="100" step="1" value="0">
+        <div class="control">
+          <label for="framing-y">Posição vertical</label>
+          <input type="range" id="framing-y" min="-100" max="100" step="1" value="0">
         </div>
-        <button class="botao" id="centralizar">Centralizar</button>
+        <button class="button" id="center-photo">Centralizar</button>
       </details>
-      <details class="ajustes">
+      <details class="settings">
         <summary>Ajustes da foto</summary>
-        <div class="controle">
-          <label for="brilho">Brilho <output id="valor-brilho"></output></label>
-          <input type="range" id="brilho" min="0.6" max="2.4" step="0.1" value="1.2">
+        <div class="control">
+          <label for="brightness">Brilho <output id="brightness-value"></output></label>
+          <input type="range" id="brightness" min="0.6" max="2.4" step="0.1" value="1.2">
         </div>
-        <div class="controle">
-          <label for="contraste">Contraste <output id="valor-contraste"></output></label>
-          <input type="range" id="contraste" min="-50" max="50" step="10" value="0">
+        <div class="control">
+          <label for="contrast">Contraste <output id="contrast-value"></output></label>
+          <input type="range" id="contrast" min="-50" max="50" step="10" value="0">
         </div>
-        <div class="controle">
-          <label for="granulado">Granulado <output id="valor-granulado"></output></label>
-          <input type="range" id="granulado" min="0" max="100" step="5" value="0">
+        <div class="control">
+          <label for="grain">Granulado <output id="grain-value"></output></label>
+          <input type="range" id="grain" min="0" max="100" step="5" value="0">
         </div>
-        <div class="controle">
-          <label for="nitidez">Nitidez <output id="valor-nitidez"></output></label>
-          <input type="range" id="nitidez" min="0" max="100" step="10" value="0">
+        <div class="control">
+          <label for="sharpness">Nitidez <output id="sharpness-value"></output></label>
+          <input type="range" id="sharpness" min="0" max="100" step="10" value="0">
         </div>
       </details>
-      <label class="opcao" id="opcao-fundo"><input type="checkbox" id="fundo"> Fundo colorido</label>
-      <label class="opcao" id="opcao-numeros" hidden><input type="checkbox" id="sem-numeros"> Esconder os caracteres</label>
+      <label class="option" id="background-option"><input type="checkbox" id="colored-background"> Fundo colorido</label>
+      <label class="option" id="hide-characters-option" hidden><input type="checkbox" id="hide-characters"> Esconder os caracteres</label>
     </section>
 
-    <section class="aba" id="painel-animacao" role="tabpanel" aria-labelledby="aba-animacao" hidden>
-      <div class="controle">
-        <label for="animacao">Entrada</label>
-        <select id="animacao"></select>
+    <section class="tab-panel" id="panel-animation" role="tabpanel" aria-labelledby="tab-animation" hidden>
+      <div class="control">
+        <label for="animation">Entrada</label>
+        <select id="animation"></select>
       </div>
-      <div class="controle">
-        <label for="movimento">Movimento</label>
-        <select id="movimento"></select>
+      <div class="control">
+        <label for="movement">Movimento</label>
+        <select id="movement"></select>
       </div>
-      <button class="botao" id="repetir" disabled>Repetir animação</button>
-      <label class="opcao" id="opcao-mouse"><input type="checkbox" id="reagir"> Reagir ao mouse</label>
-      <div class="grupo" id="opcoes-mouse" hidden>
-        <div class="controle">
-          <label for="alcance">Alcance <output id="valor-alcance"></output></label>
-          <input type="range" id="alcance" min="3" max="30" step="1" value="10">
+      <button class="button" id="replay" disabled>Repetir animação</button>
+      <label class="option" id="mouse-option"><input type="checkbox" id="react-to-mouse"> Reagir ao mouse</label>
+      <div class="group" id="mouse-settings" hidden>
+        <div class="control">
+          <label for="mouse-radius">Alcance <output id="mouse-radius-value"></output></label>
+          <input type="range" id="mouse-radius" min="3" max="30" step="1" value="10">
         </div>
-        <div class="controle">
-          <label for="forca">Força <output id="valor-forca"></output></label>
-          <input type="range" id="forca" min="0.1" max="2" step="0.1" value="0.2">
+        <div class="control">
+          <label for="mouse-strength">Força <output id="mouse-strength-value"></output></label>
+          <input type="range" id="mouse-strength" min="0.1" max="2" step="0.1" value="0.2">
         </div>
       </div>
     </section>
 
-    <section class="aba" id="painel-musica" role="tabpanel" aria-labelledby="aba-musica" hidden>
-      <label class="botao">Escolher música
-        <input type="file" id="arquivo-audio" accept="audio/*,video/mp4,video/webm" class="oculto">
+    <section class="tab-panel" id="panel-music" role="tabpanel" aria-labelledby="tab-music" hidden>
+      <label class="button">Escolher música
+        <input type="file" id="music-input" accept="audio/*,video/mp4,video/webm" class="visually-hidden">
       </label>
-      <p class="nota" id="sem-musica">O retrato se move no ritmo da música. O arquivo não sai do seu computador.</p>
-      <div class="grupo" id="opcoes-audio" hidden>
-        <p class="nota" id="nome-musica"></p>
-        <div class="dupla">
-          <button class="botao" id="tocar">Pausar música</button>
-          <button class="botao" id="remover-musica">Remover</button>
+      <p class="note" id="no-music-note">O retrato se move no ritmo da música. O arquivo não sai do seu computador.</p>
+      <div class="group" id="music-settings" hidden>
+        <p class="note" id="music-name"></p>
+        <div class="pair">
+          <button class="button" id="toggle-music">Pausar música</button>
+          <button class="button" id="remove-music">Remover</button>
         </div>
-        <details class="ajustes" id="corte">
+        <details class="settings" id="clip">
           <summary>Cortar a música</summary>
-          <div class="controle">
-            <label for="corte-inicio">Início <output id="valor-corte-inicio">0:00.0</output></label>
-            <input type="range" id="corte-inicio" min="0" max="1" step="0.1" value="0">
+          <div class="control">
+            <label for="clip-start">Início <output id="clip-start-value">0:00.0</output></label>
+            <input type="range" id="clip-start" min="0" max="1" step="0.1" value="0">
           </div>
-          <div class="controle">
-            <label for="corte-fim">Fim <output id="valor-corte-fim">0:00.0</output></label>
-            <input type="range" id="corte-fim" min="0" max="1" step="0.1" value="1">
+          <div class="control">
+            <label for="clip-end">Fim <output id="clip-end-value">0:00.0</output></label>
+            <input type="range" id="clip-end" min="0" max="1" step="0.1" value="1">
           </div>
-          <div class="controle">
-            <label>Tocando agora <output id="posicao-musica">0:00.0</output></label>
-            <div class="dupla">
-              <button class="botao" id="marcar-inicio">Início aqui</button>
-              <button class="botao" id="marcar-fim">Fim aqui</button>
+          <div class="control">
+            <label>Tocando agora <output id="music-position">0:00.0</output></label>
+            <div class="pair">
+              <button class="button" id="mark-start">Início aqui</button>
+              <button class="button" id="mark-end">Fim aqui</button>
             </div>
           </div>
         </details>
-        <div class="controle">
-          <label for="estilo-som">Estilo da reação</label>
-          <select id="estilo-som"></select>
-          <p class="nota" id="dica-aneis" hidden>Para ver ondas no fundo, escolha o movimento Água na aba Animação.</p>
+        <div class="control">
+          <label for="sound-style">Estilo da reação</label>
+          <select id="sound-style"></select>
+          <p class="note" id="rings-hint" hidden>Para ver ondas no fundo, escolha o movimento Água na aba Animação.</p>
         </div>
-        <div class="controle">
-          <label for="intensidade">Intensidade <output id="valor-intensidade"></output></label>
-          <input type="range" id="intensidade" min="0.2" max="2" step="0.1" value="1">
+        <div class="control">
+          <label for="sound-intensity">Intensidade <output id="sound-intensity-value"></output></label>
+          <input type="range" id="sound-intensity" min="0.2" max="2" step="0.1" value="1">
         </div>
-        <div class="controle" id="controle-circulo" hidden>
-          <label for="circulo">Tamanho do círculo <output id="valor-circulo"></output></label>
-          <input type="range" id="circulo" min="50" max="130" step="5" value="100">
+        <div class="control" id="circle-control" hidden>
+          <label for="circle-size">Tamanho do círculo <output id="circle-size-value"></output></label>
+          <input type="range" id="circle-size" min="50" max="130" step="5" value="100">
         </div>
       </div>
     </section>
 
-    <section class="aba" id="painel-mensagem" role="tabpanel" aria-labelledby="aba-mensagem" hidden>
-      <div class="controle">
-        <label for="mensagem">Mensagem escondida <output id="valor-mensagem"></output></label>
-        <textarea id="mensagem" rows="4" maxlength="200" placeholder="Escreva algo para aparecer de perto"></textarea>
+    <section class="tab-panel" id="panel-message" role="tabpanel" aria-labelledby="tab-message" hidden>
+      <div class="control">
+        <label for="message">Mensagem escondida <output id="message-length"></output></label>
+        <textarea id="message" rows="4" maxlength="200" placeholder="Escreva algo para aparecer de perto"></textarea>
       </div>
-      <p class="nota" id="sem-mensagem" hidden>A mensagem não funciona com Pixels: não há caracteres onde escrevê-la.</p>
-      <button class="botao" id="local" disabled>⌖ Escolher local</button>
-      <button class="botao" id="revelar" disabled>Revelar</button>
+      <p class="note" id="no-message-note" hidden>A mensagem não funciona com Pixels: não há caracteres onde escrevê-la.</p>
+      <button class="button" id="pick-spot" disabled>⌖ Escolher local</button>
+      <button class="button" id="reveal" disabled>Revelar</button>
     </section>
 
-    <div class="salvar">
-      <button type="button" class="botao principal" id="abrir-baixar" aria-haspopup="dialog" disabled>Baixar</button>
-      <div class="andamento" id="video-andamento" hidden>
-        <span id="video-etapa" role="status"></span>
-        <progress id="video-progresso" max="1" aria-labelledby="video-etapa"></progress>
-        <button class="botao" id="video-cancelar">Cancelar vídeo</button>
+    <div class="download-bar">
+      <button type="button" class="button primary" id="open-download" aria-haspopup="dialog" disabled>Baixar</button>
+      <div class="progress-box" id="video-status" hidden>
+        <span id="video-stage" role="status"></span>
+        <progress id="video-progress" max="1" aria-labelledby="video-stage"></progress>
+        <button class="button" id="video-cancel">Cancelar vídeo</button>
       </div>
     </div>
 
-    <dialog id="janela-baixar" aria-labelledby="titulo-baixar">
-      <div class="janela">
-        <div class="titulo">
-          <h2 id="titulo-baixar">Baixar</h2>
-          <button type="button" id="fechar-baixar" aria-label="Fechar">✕</button>
+    <dialog id="download-dialog" aria-labelledby="download-title">
+      <div class="dialog-content">
+        <div class="dialog-header">
+          <h2 id="download-title">Baixar</h2>
+          <button type="button" id="close-download" aria-label="Fechar">✕</button>
         </div>
-        <fieldset class="qualidade formatos">
-          <legend class="oculto">Formato</legend>
-          <label><input type="radio" name="formato" value="imagem" checked><span>Imagem</span></label>
-          <label><input type="radio" name="formato" value="video"><span>Vídeo</span></label>
-          <label><input type="radio" name="formato" value="gif"><span>GIF</span></label>
-          <label><input type="radio" name="formato" value="texto"><span>Texto</span></label>
+        <fieldset class="radio-group formats">
+          <legend class="visually-hidden">Formato</legend>
+          <label><input type="radio" name="format" value="image" checked><span>Imagem</span></label>
+          <label><input type="radio" name="format" value="video"><span>Vídeo</span></label>
+          <label><input type="radio" name="format" value="gif"><span>GIF</span></label>
+          <label><input type="radio" name="format" value="text"><span>Texto</span></label>
         </fieldset>
 
-        <div class="formato" data-formato="imagem">
-          <fieldset class="qualidade">
+        <div class="format-section" data-format="image">
+          <fieldset class="radio-group">
             <legend>Qualidade</legend>
-            <label><input type="radio" name="qualidade" value="1" checked><span>Padrão</span></label>
-            <label><input type="radio" name="qualidade" value="2"><span>Média</span></label>
-            <label><input type="radio" name="qualidade" value="3"><span>Alta</span></label>
-            <p id="dica-qualidade">Escolha uma foto primeiro.</p>
+            <label><input type="radio" name="quality" value="1" checked><span>Padrão</span></label>
+            <label><input type="radio" name="quality" value="2"><span>Média</span></label>
+            <label><input type="radio" name="quality" value="3"><span>Alta</span></label>
+            <p id="quality-hint">Escolha uma foto primeiro.</p>
           </fieldset>
-          <button class="botao principal" id="salvar" disabled>Baixar PNG</button>
+          <button class="button primary" id="save-png" disabled>Baixar PNG</button>
         </div>
 
-        <div class="formato" data-formato="video" hidden>
-          <div class="controle">
-            <label for="qualidade-video">Qualidade</label>
-            <select id="qualidade-video">
-              <option value="padrao" selected>Padrão (1080 px)</option>
-              <option value="alta">Alta (1440 px)</option>
-              <option value="maxima">Máxima (2160 px)</option>
+        <div class="format-section" data-format="video" hidden>
+          <div class="control">
+            <label for="video-quality">Qualidade</label>
+            <select id="video-quality">
+              <option value="standard" selected>Padrão (1080 px)</option>
+              <option value="high">Alta (1440 px)</option>
+              <option value="maximum">Máxima (2160 px)</option>
             </select>
           </div>
-          <div class="controle" id="opcao-duracao">
-            <label for="duracao-video">Duração</label>
-            <select id="duracao-video">
+          <div class="control" id="duration-option">
+            <label for="video-duration">Duração</label>
+            <select id="video-duration">
               <option value="15" selected>15 segundos</option>
               <option value="30">30 segundos</option>
               <option value="60">1 minuto</option>
-              <option value="trecho">O trecho inteiro</option>
+              <option value="clip">O trecho inteiro</option>
             </select>
           </div>
-          <p class="nota" id="resumo-video"></p>
-          <button class="botao principal" id="video" disabled>Baixar vídeo</button>
+          <p class="note" id="video-summary"></p>
+          <button class="button primary" id="save-video" disabled>Baixar vídeo</button>
         </div>
 
-        <div class="formato" data-formato="gif" hidden>
-          <p class="nota">A animação desde o início, sem som.</p>
-          <button class="botao principal" id="gif" disabled>Baixar GIF</button>
+        <div class="format-section" data-format="gif" hidden>
+          <p class="note">A animação desde o início, sem som.</p>
+          <button class="button primary" id="save-gif" disabled>Baixar GIF</button>
         </div>
 
-        <div class="formato" data-formato="texto" hidden>
-          <label class="tamanho">Largura
-            <select id="largura-texto">
+        <div class="format-section" data-format="text" hidden>
+          <label class="size-field">Largura
+            <select id="text-width">
               <option value="32">Celular</option>
               <option value="48" selected>Discord</option>
               <option value="100">Grande</option>
             </select>
           </label>
-          <button class="botao principal" id="copiar" disabled>Copiar texto</button>
+          <button class="button primary" id="copy-text" disabled>Copiar texto</button>
         </div>
       </div>
     </dialog>
 
-    <dialog id="janela-mural" aria-labelledby="titulo-mural">
-      <div class="janela">
-        <div class="corpo">
-          <div class="coluna">
-            <div class="titulo so-montagem">
-              <h2 id="titulo-mural">Mural de fotos</h2>
-              <select id="formato-mural" aria-label="Formato do mural">
+    <dialog id="mural-dialog" aria-labelledby="mural-title">
+      <div class="dialog-content">
+        <div class="dialog-body">
+          <div class="column">
+            <div class="dialog-header layout-only">
+              <h2 id="mural-title">Mural de fotos</h2>
+              <select id="mural-aspect" aria-label="Formato do mural">
                 <option value="original">Igual à primeira foto</option>
                 <option value="0.8" selected>4:5 (Feed)</option>
                 <option value="0.5625">9:16 (Stories e Reels)</option>
                 <option value="1">Quadrado</option>
                 <option value="1.7778">16:9 (deitado)</option>
               </select>
-              <button type="button" id="fechar-mural" aria-label="Fechar">✕</button>
+              <button type="button" id="close-mural" aria-label="Fechar">✕</button>
             </div>
-            <div class="palco">
-              <div class="moldura">
-                <canvas id="previa-mural" tabindex="0" aria-label="Mural: arraste as fotos; as setas movem a escolhida"></canvas>
-                <button type="button" id="editar-peca" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg>Editar foto</button>
+            <div class="preview-area">
+              <div class="frame">
+                <canvas id="mural-preview" tabindex="0" aria-label="Mural: arraste as fotos; as setas movem a escolhida"></canvas>
+                <button type="button" id="edit-piece" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg>Editar foto</button>
               </div>
             </div>
-            <div class="miniaturas so-montagem">
-              <div id="lista-mural" role="group" aria-label="Fotos do mural: arraste ou use as setas para mudar a ordem"></div>
-              <label class="botao" title="Adicionar fotos"><span aria-hidden="true">+</span>
-                <input type="file" id="arquivos-mural" accept="image/*" multiple class="oculto" aria-label="Adicionar fotos">
+            <div class="thumbnails layout-only">
+              <div id="mural-list" role="group" aria-label="Fotos do mural: arraste ou use as setas para mudar a ordem"></div>
+              <label class="button" title="Adicionar fotos"><span aria-hidden="true">+</span>
+                <input type="file" id="mural-input" accept="image/*" multiple class="visually-hidden" aria-label="Adicionar fotos">
               </label>
             </div>
-            <p class="nota" id="aviso-mural" role="status"></p>
-            <div class="par so-montagem">
-              <button type="button" class="botao" id="grade-mural" disabled>Organizar em grade</button>
-              <button type="button" class="botao principal" id="gerar-mural" disabled>Gerar retrato</button>
+            <p class="note" id="mural-notice" role="status"></p>
+            <div class="button-row layout-only">
+              <button type="button" class="button" id="mural-grid" disabled>Organizar em grade</button>
+              <button type="button" class="button primary" id="mural-export" disabled>Gerar retrato</button>
             </div>
           </div>
-          <section id="editor-mural" aria-labelledby="titulo-editor" data-aba="recorte" hidden>
-            <div class="topo-editor">
-              <button type="button" class="so-celular" id="cancelar-editor">Cancelar</button>
-              <h3 id="titulo-editor">Editar foto</h3>
-              <button type="button" class="botao" id="concluir-editor">Concluir</button>
+          <section id="mural-editor" aria-labelledby="editor-title" data-tab="crop" hidden>
+            <div class="editor-header">
+              <button type="button" class="mobile-only" id="cancel-edit">Cancelar</button>
+              <h3 id="editor-title">Editar foto</h3>
+              <button type="button" class="button" id="finish-edit">Concluir</button>
             </div>
-            <div class="controles">
-              <div class="controle" data-tool="forma" data-ctl="tamanho">
-                <span>Tamanho</span><span><input type="number" id="numero-mural" min="10" max="200" aria-label="Tamanho em porcentagem">%</span>
-                <input type="range" id="tamanho-mural" min="10" max="200" value="50" aria-label="Tamanho">
+            <div class="controls">
+              <div class="control" data-tool="outline" data-control="size">
+                <span>Tamanho</span><span><input type="number" id="mural-size-number" min="10" max="200" aria-label="Tamanho em porcentagem">%</span>
+                <input type="range" id="mural-size" min="10" max="200" value="50" aria-label="Tamanho">
               </div>
-              <h4 class="secao so-desktop">Enquadramento</h4>
-              <div class="controle recorte" data-tool="recorte" data-ctl="quadro">
-                <div class="quadros" role="group" aria-label="Formato do quadro">
-                  <button type="button" class="botao" data-quadro="0">Original</button>
-                  <button type="button" class="botao" data-quadro="1">1:1</button>
-                  <button type="button" class="botao" data-quadro="0.8">4:5</button>
-                  <button type="button" class="botao" data-quadro="1.7778">16:9</button>
+              <h4 class="section-title desktop-only">Enquadramento</h4>
+              <div class="control crop-control" data-tool="crop" data-control="crop">
+                <div class="crop-ratios" role="group" aria-label="Formato do quadro">
+                  <button type="button" class="button" data-ratio="0">Original</button>
+                  <button type="button" class="button" data-ratio="1">1:1</button>
+                  <button type="button" class="button" data-ratio="0.8">4:5</button>
+                  <button type="button" class="button" data-ratio="1.7778">16:9</button>
                 </div>
               </div>
-              <div class="controle" data-tool="girar" data-ctl="giro">
-                <div class="giros" role="group" aria-label="Girar e espelhar">
-                  <button type="button" class="botao so-celular" data-giro="270"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M5 3v4h4"/></svg>Esquerda</button>
-                  <button type="button" class="botao" data-giro="90"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M19 3v4h-4"/></svg><span class="so-desktop">Girar</span><span class="so-celular">Direita</span></button>
-                  <button type="button" class="botao" data-espelha aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 7l-5 10h5zM16 7l5 10h-5z"/></svg>Espelhar</button>
+              <div class="control" data-tool="rotate" data-control="rotation">
+                <div class="rotations" role="group" aria-label="Girar e espelhar">
+                  <button type="button" class="button mobile-only" data-rotate="270"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M5 3v4h4"/></svg>Esquerda</button>
+                  <button type="button" class="button" data-rotate="90"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M19 3v4h-4"/></svg><span class="desktop-only">Girar</span><span class="mobile-only">Direita</span></button>
+                  <button type="button" class="button" data-mirror aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 7l-5 10h5zM16 7l5 10h-5z"/></svg>Espelhar</button>
                 </div>
               </div>
-              <label class="controle recorte" data-tool="recorte" data-ctl="zoom">
-                <span>Aproximar</span><output id="valor-zoom-mural"></output>
-                <input type="range" id="zoom-mural" min="100" max="400" value="100">
+              <label class="control crop-control" data-tool="crop" data-control="zoom">
+                <span>Aproximar</span><output id="mural-zoom-value"></output>
+                <input type="range" id="mural-zoom" min="100" max="400" value="100">
               </label>
-              <label class="controle" data-tool="girar" data-ctl="endireitar">
-                <span>Endireitar</span><output id="valor-endireitar"></output>
-                <input type="range" id="endireitar-mural" min="-45" max="45" value="0">
+              <label class="control" data-tool="rotate" data-control="straighten">
+                <span>Endireitar</span><output id="mural-straighten-value"></output>
+                <input type="range" id="mural-straighten" min="-45" max="45" value="0">
               </label>
-              <div class="controle" data-tool="recorte" data-ctl="quadro">
-                <button type="button" id="foto-inteira">Mostrar foto inteira</button>
-                <p class="nota so-desktop">Ou arraste a foto para enquadrar.</p>
+              <div class="control" data-tool="crop" data-control="crop">
+                <button type="button" id="show-full-photo">Mostrar foto inteira</button>
+                <p class="note desktop-only">Ou arraste a foto para enquadrar.</p>
               </div>
-              <h4 class="secao so-desktop">Contorno</h4>
-              <label class="controle" data-tool="forma" data-ctl="cantos">
-                <span>Cantos</span><output id="valor-cantos"></output>
-                <input type="range" id="cantos-mural" min="0" max="100" value="0">
+              <h4 class="section-title desktop-only">Contorno</h4>
+              <label class="control" data-tool="outline" data-control="corners">
+                <span>Cantos</span><output id="mural-corners-value"></output>
+                <input type="range" id="mural-corners" min="0" max="100" value="0">
               </label>
-              <label class="controle" data-tool="forma" data-ctl="borda">
-                <span>Borda</span><output id="valor-borda"></output>
-                <input type="range" id="borda-mural" min="0" max="100" value="0">
+              <label class="control" data-tool="outline" data-control="border">
+                <span>Borda</span><output id="mural-border-value"></output>
+                <input type="range" id="mural-border" min="0" max="100" value="0">
               </label>
-              <div class="controle" data-tool="forma" data-ctl="borda">
-                <div class="amostras" role="group" aria-label="Cor da borda">
-                  <button type="button" data-cor-borda="#ffffff" style="--amostra:#ffffff" aria-label="Borda branca" aria-pressed="false"></button>
-                  <button type="button" data-cor-borda="#000000" style="--amostra:#000000" aria-label="Borda preta" aria-pressed="false"></button>
-                  <button type="button" data-cor-borda="#6fc2b5" style="--amostra:#6fc2b5" aria-label="Borda verde-água" aria-pressed="false"></button>
-                  <button type="button" data-cor-borda="#f08aa8" style="--amostra:#f08aa8" aria-label="Borda rosa" aria-pressed="false"></button>
-                  <button type="button" data-cor-borda="#e8c37a" style="--amostra:#e8c37a" aria-label="Borda dourada" aria-pressed="false"></button>
-                  <input type="color" id="cor-borda-mural" value="#ffffff" aria-label="Outra cor para a borda" title="Outra cor">
+              <div class="control" data-tool="outline" data-control="border">
+                <div class="swatches" role="group" aria-label="Cor da borda">
+                  <button type="button" data-border-color="#ffffff" style="--swatch:#ffffff" aria-label="Borda branca" aria-pressed="false"></button>
+                  <button type="button" data-border-color="#000000" style="--swatch:#000000" aria-label="Borda preta" aria-pressed="false"></button>
+                  <button type="button" data-border-color="#6fc2b5" style="--swatch:#6fc2b5" aria-label="Borda verde-água" aria-pressed="false"></button>
+                  <button type="button" data-border-color="#f08aa8" style="--swatch:#f08aa8" aria-label="Borda rosa" aria-pressed="false"></button>
+                  <button type="button" data-border-color="#e8c37a" style="--swatch:#e8c37a" aria-label="Borda dourada" aria-pressed="false"></button>
+                  <input type="color" id="mural-border-color" value="#ffffff" aria-label="Outra cor para a borda" title="Outra cor">
                 </div>
               </div>
-              <label class="controle" data-tool="forma" data-ctl="esfumado">
-                <span>Esfumar</span><output id="valor-esfumado"></output>
-                <input type="range" id="esfumado-mural" min="0" max="100" value="0">
+              <label class="control" data-tool="outline" data-control="feather">
+                <span>Esfumar</span><output id="mural-feather-value"></output>
+                <input type="range" id="mural-feather" min="0" max="100" value="0">
               </label>
-              <h4 class="secao so-desktop">Ajustes de cor</h4>
-              <label class="controle" data-tool="cor" data-ctl="brilho">
-                <span>Brilho</span><output id="valor-brilho-mural"></output>
-                <input type="range" id="brilho-mural" min="-100" max="100" value="0">
+              <h4 class="section-title desktop-only">Ajustes de cor</h4>
+              <label class="control" data-tool="color" data-control="brightness">
+                <span>Brilho</span><output id="mural-brightness-value"></output>
+                <input type="range" id="mural-brightness" min="-100" max="100" value="0">
               </label>
-              <label class="controle" data-tool="cor" data-ctl="contraste">
-                <span>Contraste</span><output id="valor-contraste-mural"></output>
-                <input type="range" id="contraste-mural" min="-100" max="100" value="0">
+              <label class="control" data-tool="color" data-control="contrast">
+                <span>Contraste</span><output id="mural-contrast-value"></output>
+                <input type="range" id="mural-contrast" min="-100" max="100" value="0">
               </label>
-              <label class="controle" data-tool="cor" data-ctl="saturacao">
-                <span>Saturação</span><output id="valor-saturacao-mural"></output>
-                <input type="range" id="saturacao-mural" min="-100" max="100" value="0">
+              <label class="control" data-tool="color" data-control="saturation">
+                <span>Saturação</span><output id="mural-saturation-value"></output>
+                <input type="range" id="mural-saturation" min="-100" max="100" value="0">
               </label>
-              <label class="controle" data-tool="cor" data-ctl="temperatura">
-                <span>Temperatura</span><output id="valor-temperatura-mural"></output>
-                <input type="range" id="temperatura-mural" min="-100" max="100" value="0">
+              <label class="control" data-tool="color" data-control="temperature">
+                <span>Temperatura</span><output id="mural-temperature-value"></output>
+                <input type="range" id="mural-temperature" min="-100" max="100" value="0">
               </label>
             </div>
-            <div class="escolha so-celular" role="group" aria-label="Ajuste">
-              <button type="button" data-tool="recorte" data-escolhe="quadro">Quadro</button>
-              <button type="button" data-tool="recorte" data-escolhe="zoom">Aproximar</button>
-              <button type="button" data-tool="girar" data-escolhe="giro">Girar</button>
-              <button type="button" data-tool="girar" data-escolhe="endireitar">Endireitar</button>
-              <button type="button" data-tool="forma" data-escolhe="cantos">Cantos</button>
-              <button type="button" data-tool="forma" data-escolhe="borda">Borda</button>
-              <button type="button" data-tool="forma" data-escolhe="esfumado">Esfumar</button>
-              <button type="button" data-tool="forma" data-escolhe="tamanho">Tamanho</button>
-              <button type="button" data-tool="cor" data-escolhe="brilho">Brilho</button>
-              <button type="button" data-tool="cor" data-escolhe="contraste">Contraste</button>
-              <button type="button" data-tool="cor" data-escolhe="saturacao">Saturação</button>
-              <button type="button" data-tool="cor" data-escolhe="temperatura">Temperatura</button>
+            <div class="chooser mobile-only" role="group" aria-label="Ajuste">
+              <button type="button" data-tool="crop" data-chooses="crop">Quadro</button>
+              <button type="button" data-tool="crop" data-chooses="zoom">Aproximar</button>
+              <button type="button" data-tool="rotate" data-chooses="rotation">Girar</button>
+              <button type="button" data-tool="rotate" data-chooses="straighten">Endireitar</button>
+              <button type="button" data-tool="outline" data-chooses="corners">Cantos</button>
+              <button type="button" data-tool="outline" data-chooses="border">Borda</button>
+              <button type="button" data-tool="outline" data-chooses="feather">Esfumar</button>
+              <button type="button" data-tool="outline" data-chooses="size">Tamanho</button>
+              <button type="button" data-tool="color" data-chooses="brightness">Brilho</button>
+              <button type="button" data-tool="color" data-chooses="contrast">Contraste</button>
+              <button type="button" data-tool="color" data-chooses="saturation">Saturação</button>
+              <button type="button" data-tool="color" data-chooses="temperature">Temperatura</button>
             </div>
-            <div class="fim">
-              <button type="button" class="botao" id="restaurar-peca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg>Restaurar</button>
-              <button type="button" class="botao" id="remover-peca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>Remover</button>
+            <div class="editor-footer">
+              <button type="button" class="button" id="restore-piece"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg>Restaurar</button>
+              <button type="button" class="button" id="remove-piece"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>Remover</button>
             </div>
-            <div class="abas-editor so-celular" role="group" aria-label="Ferramentas">
-              <button type="button" data-aba="recorte" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v15h15M2 7h15v15"/></svg>Recorte</button>
-              <button type="button" data-aba="girar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M19 3v4h-4"/></svg>Girar</button>
-              <button type="button" data-aba="forma" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-9a7 7 0 0 1 7-7h9M20 9v11H9"/></svg>Contorno</button>
-              <button type="button" data-aba="cor" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6"/></svg>Ajustes</button>
+            <div class="editor-tabs mobile-only" role="group" aria-label="Ferramentas">
+              <button type="button" data-tab="crop" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v15h15M2 7h15v15"/></svg>Recorte</button>
+              <button type="button" data-tab="rotate" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M19 3v4h-4"/></svg>Girar</button>
+              <button type="button" data-tab="outline" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-9a7 7 0 0 1 7-7h9M20 9v11H9"/></svg>Contorno</button>
+              <button type="button" data-tab="color" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6"/></svg>Ajustes</button>
             </div>
           </section>
         </div>
@@ -390,15 +390,15 @@
     </footer>
   </aside>
 
-  <main id="palco">
-    <div class="vazio">
-      <div class="simbolo" aria-hidden="true">4 1 7<br>0 9 2<br>8 3 5</div>
+  <main id="stage">
+    <div class="empty-state">
+      <div class="symbol" aria-hidden="true">4 1 7<br>0 9 2<br>8 3 5</div>
       <p>Arraste uma foto para cá</p>
       <small>Rosto de perto, fundo escuro e luz lateral funcionam melhor.</small>
     </div>
-    <canvas id="tela" aria-label="Retrato gerado a partir da foto"></canvas>
-    <p id="aviso" role="status"></p>
-    <button type="button" id="tela-cheia" title="Tela cheia" aria-label="Tela cheia">⛶</button>
+    <canvas id="canvas" aria-label="Retrato gerado a partir da foto"></canvas>
+    <p id="notice" role="status"></p>
+    <button type="button" id="fullscreen-button" title="Tela cheia" aria-label="Tela cheia">⛶</button>
   </main>
 
   <script type="module" src="src/principal.ts"></script>

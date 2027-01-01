@@ -11,7 +11,7 @@ const SNAP_DISTANCE = 8; // a quantos pixels da tela uma borda "gruda" numa linh
 export function forgetGrid() {
   if (!state.beforeGrid) return;
   state.beforeGrid = null;
-  $('grade-mural').textContent = 'Organizar em grade';
+  $('mural-grid').textContent = 'Organizar em grade';
 }
 
 // ---------- Grade ----------
@@ -65,9 +65,9 @@ export function snapPosition(l: number, a: number) {
     const [start, side, size] = axis === 'x' ? [c.x, c.w, l] : [c.y, c.h, a];
     let best: { remaining: number; position: number } | null = null;
     for (const position of snapLines(axis, l, a)) {
-      for (const borda of [start + side / 2, start, start + side]) {
+      for (const border of [start + side / 2, start, start + side]) {
         // o meio tem preferência
-        const remaining = position - borda;
+        const remaining = position - border;
         if (Math.abs(remaining) < limit && (!best || Math.abs(remaining) < Math.abs(best.remaining) - 0.5))
           best = { remaining, position };
       }

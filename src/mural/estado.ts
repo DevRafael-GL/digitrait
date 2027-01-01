@@ -3,9 +3,9 @@ import type { Piece } from '../tipos.ts';
 import { $ } from '../dom.ts';
 import type { Guide, Arrangement, EditSnapshot } from './tipos.ts';
 
-export const muralDialog = $<HTMLDialogElement>('janela-mural');
+export const muralDialog = $<HTMLDialogElement>('mural-dialog');
 
-export const preview = $<HTMLCanvasElement>('previa-mural');
+export const preview = $<HTMLCanvasElement>('mural-preview');
 
 export const pieces: Piece[] = []; // a ordem da lista é a ordem de sobreposição
 
@@ -25,7 +25,7 @@ export function select(piece: Piece | null) {
 }
 
 export function muralAspectRatio() {
-  const value = $<HTMLSelectElement>('formato-mural').value;
+  const value = $<HTMLSelectElement>('mural-aspect').value;
   return value === 'original' ? state.originalAspectRatio : Number(value);
 }
 

@@ -24,13 +24,13 @@ import { music, clip } from './musica.ts';
 import { videoJob, setVideoJob, type VideoJob } from './estado.ts';
 
 const FRAMES_PER_SECOND = 30;
-export type Quality = 'padrao' | 'alta' | 'maxima';
+export type Quality = 'standard' | 'high' | 'maximum';
 // `side` é o menor lado do vídeo e `largest` o teto do outro. O ganho vem da resolução: a
 // 1080 px cada número tem poucos pixels e vira um borrão. O codec diz o tamanho que aceita.
 export const VIDEO_QUALITIES = {
-  padrao: { side: 1080, largest: 1920, bitrate: 12e6, codec: 'avc1.640028' },
-  alta: { side: 1440, largest: 2560, bitrate: 30e6, codec: 'avc1.640033' },
-  maxima: { side: 2160, largest: 3840, bitrate: 60e6, codec: 'avc1.640033' },
+  standard: { side: 1080, largest: 1920, bitrate: 12e6, codec: 'avc1.640028' },
+  high: { side: 1440, largest: 2560, bitrate: 30e6, codec: 'avc1.640033' },
+  maximum: { side: 2160, largest: 3840, bitrate: 60e6, codec: 'avc1.640033' },
 };
 const AUDIO_FORMAT: AudioEncoderConfig & { sampleRate: number } = {
   codec: 'mp4a.40.2',
@@ -63,10 +63,10 @@ function videoSize({ side: smallest, largest }: { side: number; largest: number 
 // Quanto o vídeo vai durar, em ms (a janela Baixar também mostra)
 export function videoDuration() {
   const hasSound = hasAudio() && !music.paused;
-  const selected = $<HTMLSelectElement>('duracao-video').value;
+  const selected = $<HTMLSelectElement>('video-duration').value;
   const withoutSound = DURATION + HOLD_TIME;
   const revealAtEnd = messageBlock ? REVEAL_TIME : 0;
-  const seconds = selected === 'trecho' ? clipDuration() : Number(selected);
+  const seconds = selected === 'clip' ? clipDuration() : Number(selected);
   const beforeEnd = hasSound ? Math.max(seconds * 1000 - revealAtEnd, withoutSound) : withoutSound;
   return { hasSound, beforeEnd, duration: beforeEnd + revealAtEnd };
 }
@@ -98,12 +98,12 @@ function recordRequest() {
     });
   }
 
-  const quality = VIDEO_QUALITIES[$<HTMLSelectElement>('qualidade-video').value as Quality];
+  const quality = VIDEO_QUALITIES[$<HTMLSelectElement>('video-quality').value as Quality];
   const [width, height] = videoSize(quality);
   return {
     frames,
     aspect: videoFormat(width, height, quality),
-    isAboveDefault: quality !== VIDEO_QUALITIES.padrao,
+    isAboveDefault: quality !== VIDEO_QUALITIES.standard,
     particles: {
       width: portrait!.width,
       height: portrait!.height,
@@ -116,8 +116,8 @@ function recordRequest() {
           file: musicFile,
           part: { ...clip },
           seconds: duration / 1000,
-          style: $<HTMLSelectElement>('estilo-som').selectedIndex,
-          intensity: Number($('intensidade').value),
+          style: $<HTMLSelectElement>('sound-style').selectedIndex,
+          intensity: Number($('sound-intensity').value),
           circle: circleSize(),
         }
       : null,
@@ -133,18 +133,18 @@ async function isEnough(request: ReturnType<typeof recordRequest>) {
 }
 
 function showProgress(stage: string, done?: number) {
-  $('video-andamento').hidden = false;
-  $('video-etapa').textContent = stage;
+  $('video-status').hidden = false;
+  $('video-stage').textContent = stage;
   if (done === undefined)
-    $<HTMLProgressElement>('video-progresso').removeAttribute('value'); // barra em espera
-  else $<HTMLProgressElement>('video-progresso').value = done;
+    $<HTMLProgressElement>('video-progress').removeAttribute('value'); // barra em espera
+  else $<HTMLProgressElement>('video-progress').value = done;
 }
 
 function finishVideoJob(message: string) {
   videoJob!.worker?.terminate();
   setVideoJob(null);
-  $('video-andamento').hidden = true;
-  $('video').disabled = false;
+  $('video-status').hidden = true;
+  $('save-video').disabled = false;
   showNotice(message);
 }
 
@@ -153,7 +153,7 @@ async function generateVideo() {
   const current: VideoJob = { worker: null };
   setVideoJob(current);
   const isCancelled = () => videoJob !== current;
-  $('video').disabled = true;
+  $('save-video').disabled = true;
   try {
     const request = recordRequest();
     showProgress('Preparando o vídeo...');
@@ -201,8 +201,8 @@ async function generateVideo() {
 
 // Liga os controles; chamado por principal.ts
 export function init() {
-  $('video').addEventListener('click', generateVideo);
-  $('video-cancelar').addEventListener('click', () => {
+  $('save-video').addEventListener('click', generateVideo);
+  $('video-cancel').addEventListener('click', () => {
     if (videoJob) finishVideoJob('Vídeo cancelado.');
   });
 }

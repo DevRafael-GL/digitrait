@@ -17,7 +17,7 @@ function paintPhoto(
   height: number,
   isComplete?: boolean,
 ) {
-  const angle = ((piece.endireitar ?? 0) * Math.PI) / 180;
+  const angle = ((piece.straighten ?? 0) * Math.PI) / 180;
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(left, top, width, height, cornerRadius(piece, width, height));
@@ -54,7 +54,7 @@ function paintFeathered(
   layer.height = mask.height = height;
   const c = layer.getContext('2d')!;
   paintPhoto(c, piece, 0, 0, width, height, isComplete);
-  const band = (piece.esfumado! / 100) * 0.25 * Math.min(width, height);
+  const band = (piece.feather! / 100) * 0.25 * Math.min(width, height);
   const m = mask.getContext('2d')!;
   const distanceFromCenter = width * 2; // o retângulo fica fora do canvas; só a sombra cai dentro
   m.shadowColor = '#000';
@@ -85,7 +85,7 @@ function paintBorder(
   height: number,
   muralSide: number,
 ) {
-  const thickness = (piece.borda! / 100) * 0.05 * muralSide;
+  const thickness = (piece.border! / 100) * 0.05 * muralSide;
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(left, top, width, height, cornerRadius(piece, width, height));
@@ -107,8 +107,8 @@ export function paintMural(ctx: CanvasRenderingContext2D, l: number, a: number, 
       top = Math.round(y);
     const width = Math.max(1, Math.round(x + w) - left),
       height = Math.max(1, Math.round(y + h) - top);
-    (piece.esfumado ? paintFeathered : paintPhoto)(ctx, piece, left, top, width, height, isComplete);
-    if (piece.borda) paintBorder(ctx, piece, left, top, width, height, Math.min(l, a));
+    (piece.feather ? paintFeathered : paintPhoto)(ctx, piece, left, top, width, height, isComplete);
+    if (piece.border) paintBorder(ctx, piece, left, top, width, height, Math.min(l, a));
   }
 }
 
@@ -121,7 +121,7 @@ function positionEditButton() {
   const c = box(state.selected!, preview.width, preview.height);
   const base = c.y + c.h;
   const fitsBelow = base + 58 * previewScale() < preview.height;
-  const button = $('editar-peca');
+  const button = $('edit-piece');
   button.style.left = `clamp(72px, ${((c.x + c.w / 2) / preview.width) * 100}%, calc(100% - 72px))`;
   button.style.top = `calc(${clampToRange(base / preview.height, 0, 1) * 100}% + ${fitsBelow ? 14 : -52}px)`;
 }

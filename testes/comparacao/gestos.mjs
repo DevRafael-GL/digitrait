@@ -11,7 +11,7 @@ async function preparar(p) {
   await js(
     `window.__blobs = {}; const clicar = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) { __blobs[this.download] = fetch(this.href).then(r => r.blob()); __saidas.push(this.download); } else clicar.call(this); };`,
   );
-  await js(`escolherArquivos('arquivo', [await criarFoto('a.png', '#c89878')]); await esperar(700);`);
+  await js(`escolherArquivos('photo-input', [await criarFoto('a.png', '#c89878')]); await esperar(700);`);
   return js;
 }
 const ferramentas = (p, js) => {
@@ -42,10 +42,8 @@ const ferramentas = (p, js) => {
     await esperar(350);
   };
   const caixa = sel =>
-    js(
-      `const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.x, r.y, r.width, r.height]`,
-    );
-  const previa = async () => h(await js(`return $('previa-mural').toDataURL()`));
+    js(`const r = um(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.x, r.y, r.width, r.height]`);
+  const previa = async () => h(await js(`return $('mural-preview').toDataURL()`));
   const tela = async () => h((await p.cdp('Page.captureScreenshot', { format: 'png' })).result.data);
   const botao = async sel => {
     const [x, y, w, a] = await caixa(sel);
@@ -59,8 +57,8 @@ async function desktop(p) {
     f = ferramentas(p, js),
     r = {};
   // câmera, sem movimento nem animação para a tela assentar
-  await js(`preencherCampo('animacao', 'none', 'change'); await esperar(1500)`);
-  const [tx, ty, tw, th] = await f.caixa('#tela'),
+  await js(`preencherCampo('animation', 'none', 'change'); await esperar(1500)`);
+  const [tx, ty, tw, th] = await f.caixa('#canvas'),
     cx = tx + tw / 2,
     cy = ty + th / 2;
   r.telaInicial = await f.tela();
@@ -73,20 +71,20 @@ async function desktop(p) {
   await f.clicar(cx, cy);
   await esperar(4000);
   r.cliqueVolta = await f.tela();
-  await js(`$('reagir').click()`);
+  await js(`$('react-to-mouse').click()`);
   await f.mouse('mouseMoved', cx, cy, { button: 'none' });
   await esperar(3500);
   r.efeitoDoMouse = await f.tela();
   await f.mouse('mouseMoved', 5, 5, { button: 'none' });
-  await js(`$('reagir').click(); document.querySelector('[aria-controls] ~ *'); await esperar(3000)`);
+  await js(`$('react-to-mouse').click(); await esperar(3000)`);
   // mensagem: escolher o local clicando no retrato
   await js(
-    `$('aba-mensagem')?.click(); preencherCampo('mensagem', 'oi'); await esperar(300); $('local').click(); await esperar(2000)`,
+    `$('tab-message').click(); preencherCampo('message', 'oi'); await esperar(300); $('pick-spot').click(); await esperar(2000)`,
   );
   await f.clicar(cx - 60, cy - 60);
   await esperar(4500);
-  r.localEscolhido = [await f.tela(), await js(`return [$('local').textContent, $('revelar').textContent]`)];
-  await js(`$('revelar').click(); preencherCampo('mensagem', ''); await esperar(2500)`);
+  r.localEscolhido = [await f.tela(), await js(`return [$('pick-spot').textContent, $('reveal').textContent]`)];
+  await js(`$('reveal').click(); preencherCampo('message', ''); await esperar(2500)`);
   // arrastar e soltar um arquivo na página
   r.soltarArquivo = await js(
     `const dt = new DataTransfer(); dt.items.add(await criarFoto('z.png', '#6fc2b5')); for (const t of ['dragover', 'drop']) document.body.dispatchEvent(new DragEvent(t, { dataTransfer: dt, bubbles: true, cancelable: true })); await esperar(2500); return $('total').textContent`,
@@ -94,9 +92,9 @@ async function desktop(p) {
   r.telaSolta = await f.tela();
   // mural
   await js(
-    `$('abrir-mural').click(); await esperar(700); escolherArquivos('arquivos-mural', [await criarFoto('b.png', '#f08aa8'), await criarFoto('c.png', '#e8c37a')]); await esperar(1500)`,
+    `$('open-mural').click(); await esperar(700); escolherArquivos('mural-input', [await criarFoto('b.png', '#f08aa8'), await criarFoto('c.png', '#e8c37a')]); await esperar(1500)`,
   );
-  const [mx, my, mw, mh] = await f.caixa('#previa-mural'),
+  const [mx, my, mw, mh] = await f.caixa('#mural-preview'),
     P = (fx, fy) => [mx + mw * fx, my + mh * fy];
   r.muralInicial = await f.previa();
   await f.arrastar(...P(0.72, 0.72), -50, -30);
@@ -104,63 +102,63 @@ async function desktop(p) {
   await f.tecla('ArrowRight', 'ArrowRight', 39);
   await f.tecla('ArrowDown', 'ArrowDown', 40);
   r.moverComSetas = await f.previa();
-  const canto = await js(`return +$('tamanho-mural').value`);
+  const canto = await js(`return +$('mural-size').value`);
   // alça de tamanho: canto inferior direito da foto escolhida, achada pela cor verde-água da marcação
   const alca = await js(
-    `const c = $('previa-mural'), x = c.getContext('2d'), dados = x.getImageData(0, 0, c.width, c.height).data; let mx = 0, my = 0, melhor = -1; for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) { const k = (j * c.width + i) * 4; if (dados[k] === 111 && dados[k+1] === 194 && dados[k+2] === 181 && i + j > melhor) { melhor = i + j; mx = i; my = j; } } return [(mx - 7) / c.width, (my - 7) / c.height]`,
+    `const c = $('mural-preview'), x = c.getContext('2d'), dados = x.getImageData(0, 0, c.width, c.height).data; let mx = 0, my = 0, melhor = -1; for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) { const k = (j * c.width + i) * 4; if (dados[k] === 111 && dados[k+1] === 194 && dados[k+2] === 181 && i + j > melhor) { melhor = i + j; mx = i; my = j; } } return [(mx - 7) / c.width, (my - 7) / c.height]`,
   );
   await f.arrastar(...P(...alca), -45, -45);
-  r.redimensionar = [canto, await js(`return +$('tamanho-mural').value`), await f.previa()];
+  r.redimensionar = [canto, await js(`return +$('mural-size').value`), await f.previa()];
   const mini = async i => {
-    const [x, y, w, a] = await f.caixa(`#lista-mural button:nth-child(${i})`);
+    const [x, y, w, a] = await f.caixa(`#mural-list button:nth-child(${i})`);
     return [x + w / 2, y + a / 2, w];
   };
   const [a1x, a1y] = await mini(1),
     [a3x] = await mini(3);
   await f.arrastar(a1x, a1y, a3x - a1x, 0);
   r.reordenarMiniatura = await f.previa();
-  await f.botao('#grade-mural');
+  await f.botao('#mural-grid');
   r.grade = await f.previa();
-  await f.botao('#grade-mural');
+  await f.botao('#mural-grid');
   r.desfazerGrade = await f.previa();
   await f.clicar(...P(0.15, 0.15), 2);
-  r.duploCliqueAbreEditor = await js(`return !$('editor-mural').hidden`);
+  r.duploCliqueAbreEditor = await js(`return !$('mural-editor').hidden`);
   await f.roda(...P(0.5, 0.5), -400);
-  r.zoomDaFoto = [await js(`return $('zoom-mural').value`), await f.previa()];
+  r.zoomDaFoto = [await js(`return $('mural-zoom').value`), await f.previa()];
   await f.arrastar(...P(0.4, 0.4), 40, 40);
   r.arrastarFotoNoQuadro = await f.previa();
   for (const [nome, sel] of [
-    ['quadro11', '[data-quadro="1"]'],
-    ['girar', '[data-giro="90"]'],
-    ['espelhar', '[data-espelha]'],
-    ['corBorda', '[data-cor-borda="#f08aa8"]'],
+    ['quadro11', '[data-ratio="1"]'],
+    ['girar', '[data-rotate="90"]'],
+    ['espelhar', '[data-mirror]'],
+    ['corBorda', '[data-border-color="#f08aa8"]'],
   ]) {
     await f.botao(sel);
     await esperar(300);
     r[nome] = await f.previa();
   }
   await js(
-    `preencherCampo('saturacao-mural', -60); preencherCampo('temperatura-mural', 40); preencherCampo('esfumado-mural', 40); preencherCampo('endireitar-mural', 10); await esperar(600)`,
+    `preencherCampo('mural-saturation', -60); preencherCampo('mural-temperature', 40); preencherCampo('mural-feather', 40); preencherCampo('mural-straighten', 10); await esperar(600)`,
   );
   r.ajustes = await f.previa();
-  await f.botao('#restaurar-peca');
+  await f.botao('#restore-piece');
   r.restaurar = await f.previa();
   await f.tecla('Escape', 'Escape', 27);
-  r.escFechaSoEditor = await js(`return [$('editor-mural').hidden, $('janela-mural').open]`);
-  await js(`$('lista-mural').children[0].click(); await esperar(300)`);
-  await f.botao('#previa-mural');
-  await js(`$('previa-mural').focus()`);
+  r.escFechaSoEditor = await js(`return [$('mural-editor').hidden, $('mural-dialog').open]`);
+  await js(`$('mural-list').children[0].click(); await esperar(300)`);
+  await f.botao('#mural-preview');
+  await js(`$('mural-preview').focus()`);
   await f.tecla('Delete', 'Delete', 46);
-  r.remover = [await js(`return [$('lista-mural').children.length, $('aviso-mural').textContent]`), await f.previa()];
-  await f.botao('#aviso-mural button');
-  r.desfazerRemocao = [await js(`return $('lista-mural').children.length`), await f.previa()];
+  r.remover = [await js(`return [$('mural-list').children.length, $('mural-notice').textContent]`), await f.previa()];
+  await f.botao('#mural-notice button');
+  r.desfazerRemocao = [await js(`return $('mural-list').children.length`), await f.previa()];
   r.soltarNoMural = await js(
-    `const dt = new DataTransfer(); dt.items.add(await criarFoto('d.png', '#88aaff')); $('janela-mural').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); await esperar(1200); return $('lista-mural').children.length`,
+    `const dt = new DataTransfer(); dt.items.add(await criarFoto('d.png', '#88aaff')); $('mural-dialog').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); await esperar(1200); return $('mural-list').children.length`,
   );
-  await js(`$('fechar-mural').click(); await esperar(500)`);
+  await js(`$('close-mural').click(); await esperar(500)`);
   // cancelar um vídeo no meio
   r.cancelarVideo = await js(
-    `const n = __saidas.length; $('video').click(); await aguardarAte(() => !$('video-andamento').hidden, 5000); await esperar(900); $('video-cancelar').click(); await esperar(2500); return [$('video-andamento').hidden, $('video').disabled, __saidas.length - n, $('aviso').textContent]`,
+    `const n = __saidas.length; $('save-video').click(); await aguardarAte(() => !$('video-status').hidden, 5000); await esperar(900); $('video-cancel').click(); await esperar(2500); return [$('video-status').hidden, $('save-video').disabled, __saidas.length - n, $('notice').textContent]`,
   );
   return r;
 }
@@ -187,26 +185,26 @@ async function celular(p) {
     const [x, y, w, a] = await f.caixa(sel);
     await dedo(x + w / 2, y + a / 2, 0, 0);
   };
-  await js(`preencherCampo('animacao', 'none', 'change'); await esperar(2000)`);
+  await js(`preencherCampo('animation', 'none', 'change'); await esperar(2000)`);
   r.retrato = await f.tela();
-  r.detalheMaximo = await js(`return [$('colunas').max, $('opcao-mouse').hidden]`);
-  await toque('#abrir-mural');
-  r.abriuMural = await js(`return $('janela-mural').open`);
-  await js(`escolherArquivos('arquivos-mural', [await criarFoto('b.png', '#f08aa8')]); await esperar(1200)`);
-  const [mx, my, mw, mh] = await f.caixa('#previa-mural');
+  r.detalheMaximo = await js(`return [$('columns').max, $('mouse-option').hidden]`);
+  await toque('#open-mural');
+  r.abriuMural = await js(`return $('mural-dialog').open`);
+  await js(`escolherArquivos('mural-input', [await criarFoto('b.png', '#f08aa8')]); await esperar(1200)`);
+  const [mx, my, mw, mh] = await f.caixa('#mural-preview');
   r.mural = await f.previa();
   await dedo(mx + mw * 0.3, my + mh * 0.3, 40, 30);
   r.arrastarComDedo = await f.previa();
-  await toque('#editar-peca');
-  r.editor = [await js(`return !$('editor-mural').hidden`), await f.tela()];
-  await toque('[data-aba="cor"]');
-  await js(`preencherCampo('brilho-mural', 35); await esperar(500)`);
+  await toque('#edit-piece');
+  r.editor = [await js(`return !$('mural-editor').hidden`), await f.tela()];
+  await toque('[data-tab="color"]');
+  await js(`preencherCampo('mural-brightness', 35); await esperar(500)`);
   r.abaAjustes = [await f.tela(), await f.previa()];
-  await toque('#cancelar-editor');
-  r.cancelar = [await js(`return $('editor-mural').hidden`), await f.previa()];
-  await toque('#gerar-mural');
+  await toque('#cancel-edit');
+  r.cancelar = [await js(`return $('mural-editor').hidden`), await f.previa()];
+  await toque('#mural-export');
   await esperar(2500);
-  r.gerado = [await js(`return [$('janela-mural').open, $('total').textContent]`), await f.tela()];
+  r.gerado = [await js(`return [$('mural-dialog').open, $('total').textContent]`), await f.tela()];
   return r;
 }
 
@@ -218,15 +216,15 @@ async function arquivosGerados(p) {
       `const b = await __blobs['${nome}']; return await new Promise(ok => { const l = new FileReader(); l.onload = () => ok(l.result.split(',')[1]); l.readAsDataURL(b); })`,
     );
   await js(
-    `preencherCampo('animacao', 'none', 'change'); await esperar(800); $('salvar').click(); await aguardarAte(() => __saidas.includes('digitrait.png')); await esperar(800)`,
+    `preencherCampo('animation', 'none', 'change'); await esperar(800); $('save-png').click(); await aguardarAte(() => __saidas.includes('digitrait.png')); await esperar(800)`,
   );
   r.png = await blob('digitrait.png');
   await js(
-    `preencherCampo('animacao', 'swirl', 'change'); $('gif').click(); await aguardarAte(() => __saidas.includes('digitrait.gif'), 60000); await esperar(800)`,
+    `preencherCampo('animation', 'swirl', 'change'); $('save-gif').click(); await aguardarAte(() => __saidas.includes('digitrait.gif'), 60000); await esperar(800)`,
   );
   r.gif = await blob('digitrait.gif');
   await js(
-    `escolherArquivos('arquivo-audio', [criarSom()]); await esperar(1500); preencherCampo('estilo-som', $('estilo-som').options[2].value); preencherCampo('duracao-video', 'trecho', 'change'); await esperar(400); $('video').click(); await aguardarAte(() => __saidas.includes('digitrait.mp4'), 60000); await esperar(500)`,
+    `escolherArquivos('music-input', [criarSom()]); await esperar(1500); preencherCampo('sound-style', $('sound-style').options[2].value); preencherCampo('video-duration', 'clip', 'change'); await esperar(400); $('save-video').click(); await aguardarAte(() => __saidas.includes('digitrait.mp4'), 60000); await esperar(500)`,
   );
   r.mp4 = await blob('digitrait.mp4');
   return r;

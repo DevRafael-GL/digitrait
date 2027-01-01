@@ -12,7 +12,10 @@ const guardada = (imagem: ImageBitmap) => !!estado.antesDeEditar?.pecas.some(({ 
 export function abrirEditor() {
   if (!estado.escolhida) return;
   estado.editando = true;
-  estado.antesDeEditar = { antesDaGrade: estado.antesDaGrade, pecas: pecas.map(peca => ({ peca, dados: { ...peca } })) };
+  estado.antesDeEditar = {
+    antesDaGrade: estado.antesDaGrade,
+    pecas: pecas.map(peca => ({ peca, dados: { ...peca } })),
+  };
   avisoDoMural('');
   mostrarFerramentas();
   atualizarMural();
@@ -56,7 +59,7 @@ async function transformar(peca: Peca, giro: number, espelhar: boolean) {
   const ctx = tela.getContext('2d')!;
   ctx.translate(tela.width / 2, tela.height / 2);
   if (espelhar) ctx.scale(-1, 1);
-  ctx.rotate(giro * Math.PI / 180);
+  ctx.rotate((giro * Math.PI) / 180);
   ctx.drawImage(imagem, -imagem.width / 2, -imagem.height / 2);
   trocarImagem(peca, await createImageBitmap(tela));
 }
@@ -87,7 +90,20 @@ export function restaurar() {
   const peca = estado.escolhida!;
   const antes = proporcaoDaPeca(peca);
   trocarImagem(peca, peca.original);
-  for (const nome of ['zoom', 'focoX', 'focoY', 'endireitar', 'cantos', 'borda', 'corBorda', 'esfumado', 'espelho', 'formato', ...CORES] as const) delete peca[nome];
+  for (const nome of [
+    'zoom',
+    'focoX',
+    'focoY',
+    'endireitar',
+    'cantos',
+    'borda',
+    'corBorda',
+    'esfumado',
+    'espelho',
+    'formato',
+    ...CORES,
+  ] as const)
+    delete peca[nome];
   if (!estado.antesDaGrade) {
     delete peca.corte;
     manterArea(peca, antes);

@@ -1,8 +1,6 @@
 // Tudo o que fala com a placa de vídeo (WebGL 2) fica aqui.
 import type { Particulas, Ponto, Quadro } from './tipos.ts';
-import {
-  SHADER_VERTICE, SHADER_PIXEL, SHADER_TELA_VERTICE, SHADER_TELA_PIXEL, SHADER_GRAO,
-} from './shaders.ts';
+import { SHADER_VERTICE, SHADER_PIXEL, SHADER_TELA_VERTICE, SHADER_TELA_PIXEL, SHADER_GRAO } from './shaders.ts';
 import { CELULA } from './particulas.ts';
 import { MOVIMENTOS } from './animacoes.ts';
 
@@ -16,12 +14,38 @@ export function criarRenderizador(tela: HTMLCanvasElement | OffscreenCanvas) {
   const gl = tela.getContext('webgl2', { alpha: false, antialias: false }) as WebGL2RenderingContext | null;
   if (!gl) return null;
 
-  const programa = ligar(SHADER_VERTICE, SHADER_PIXEL);       // desenha os números
+  const programa = ligar(SHADER_VERTICE, SHADER_PIXEL); // desenha os números
   const reducao = ligar(SHADER_TELA_VERTICE, SHADER_TELA_PIXEL); // reduz para a tela
   gl!.useProgram(programa);
 
   const uniforme = {} as Record<string, WebGLUniformLocation | null>;
-  for (const nome of ['progresso', 'brilho', 'usarCor', 'animacao', 'tom', 'fundo', 'semNumeros', 'tempo', 'movimento', 'revelar', 'tamanhoPonto', 'tamanho', 'centro', 'escala', 'mouse', 'raioMouse', 'som', 'estiloSom', 'barras', 'aneis', 'presenca', 'forcaSom', 'circulo', 'pixel', 'folga']) {
+  for (const nome of [
+    'progresso',
+    'brilho',
+    'usarCor',
+    'animacao',
+    'tom',
+    'fundo',
+    'semNumeros',
+    'tempo',
+    'movimento',
+    'revelar',
+    'tamanhoPonto',
+    'tamanho',
+    'centro',
+    'escala',
+    'mouse',
+    'raioMouse',
+    'som',
+    'estiloSom',
+    'barras',
+    'aneis',
+    'presenca',
+    'forcaSom',
+    'circulo',
+    'pixel',
+    'folga',
+  ]) {
     uniforme[nome] = gl!.getUniformLocation(programa, nome);
   }
 
@@ -30,7 +54,7 @@ export function criarRenderizador(tela: HTMLCanvasElement | OffscreenCanvas) {
   const areaDaReducao = gl!.getUniformLocation(reducao, 'area');
   const ganhoDaReducao = gl!.getUniformLocation(reducao, 'ganho');
 
-  const grao = ligar(SHADER_TELA_VERTICE, SHADER_GRAO);       // granulado por cima de tudo
+  const grao = ligar(SHADER_TELA_VERTICE, SHADER_GRAO); // granulado por cima de tudo
   const graoEm = {} as Record<string, WebGLUniformLocation | null>;
   for (const nome of ['canto', 'altura', 'celula', 'forca']) graoEm[nome] = gl!.getUniformLocation(grao, nome);
 
@@ -151,7 +175,28 @@ export function criarRenderizador(tela: HTMLCanvasElement | OffscreenCanvas) {
   // Desenha um quadro da animação
   // `direto` pula a redução: usado para salvar o PNG. Ele é desenhado em blocos:
   // `png` diz quantas vezes ampliar e qual bloco (canto superior esquerdo) cabe na tela
-  function desenhar({ progresso, camera, brilho, granulado = 0, usarCor, animacao, tom, fundoColorido, semNumeros = false, pixels = false, movimento, revelar = 0, mouse, alcanceMouse, forcaMouse, musica, margem = false, direto = false, png = { ampliar: 1, x: 0, y: 0 }, tempo = performance.now() / 1000 % 3600 }: Quadro) {
+  function desenhar({
+    progresso,
+    camera,
+    brilho,
+    granulado = 0,
+    usarCor,
+    animacao,
+    tom,
+    fundoColorido,
+    semNumeros = false,
+    pixels = false,
+    movimento,
+    revelar = 0,
+    mouse,
+    alcanceMouse,
+    forcaMouse,
+    musica,
+    margem = false,
+    direto = false,
+    png = { ampliar: 1, x: 0, y: 0 },
+    tempo = (performance.now() / 1000) % 3600,
+  }: Quadro) {
     const { largura, altura, total } = particulas!;
     const colunas = largura / CELULA;
     const efeito = direto ? 0 : movimento; // o PNG salvo fica parado
@@ -159,12 +204,14 @@ export function criarRenderizador(tela: HTMLCanvasElement | OffscreenCanvas) {
     // na imagem grande, cada número ocupa uma quantidade inteira de pixels
     const maximo = gl!.getParameter(gl!.MAX_TEXTURE_SIZE);
     // no modo Pixels o ponto é minúsculo: 2 bastam na tela, e no PNG vale 1 por pixel
-    const celula = direto ? (pixels ? 1 : CELULA) * png.ampliar : Math.min(
-      Math.max(pixels ? 2 : 6, Math.ceil(tela.width / colunas)),
-      Math.floor(maximo / Math.max(colunas, altura / CELULA)),
-    );
+    const celula = direto
+      ? (pixels ? 1 : CELULA) * png.ampliar
+      : Math.min(
+          Math.max(pixels ? 2 : 6, Math.ceil(tela.width / colunas)),
+          Math.floor(maximo / Math.max(colunas, altura / CELULA)),
+        );
     const w = colunas * celula;
-    const h = altura / CELULA * celula;
+    const h = (altura / CELULA) * celula;
     if (!direto) prepararImagemGrande(w, h);
 
     gl!.bindFramebuffer(gl!.FRAMEBUFFER, direto ? null : quadroGrande);
@@ -188,16 +235,17 @@ export function criarRenderizador(tela: HTMLCanvasElement | OffscreenCanvas) {
     gl!.uniform1f(uniforme.pixel, pixels ? 1 : 0);
     // quadrados cheios ganham sobra para não abrir frestas quando se mexem;
     // um pixel parado fica do tamanho exato, senão a imagem sairia deslocada
-    const parado = direto || (!efeito && !(musica?.presenca! > 0) && progresso >= 1 && !(mouse?.forca! * forcaMouse > 0));
+    const parado =
+      direto || (!efeito && !(musica?.presenca! > 0) && progresso >= 1 && !(mouse?.forca! * forcaMouse > 0));
     gl!.uniform1f(uniforme.folga, pixels && parado ? 1 : 1.18);
     gl!.uniform1f(uniforme.tempo, tempo);
     gl!.uniform1i(uniforme.movimento, efeito);
     gl!.uniform1f(uniforme.revelar, direto ? 0 : revelar); // o PNG nunca entrega a mensagem
     gl!.uniform2f(uniforme.tamanho, largura, altura);
     gl!.uniform2f(uniforme.centro, camera.x, camera.y);
-    gl!.uniform2f(uniforme.escala, 2 * zoom / largura, -2 * zoom / altura);
+    gl!.uniform2f(uniforme.escala, (2 * zoom) / largura, (-2 * zoom) / altura);
     gl!.uniform3f(uniforme.mouse, mouse?.x ?? 0, mouse?.y ?? 0, mouse && !direto ? mouse.forca * forcaMouse : 0);
-    gl!.uniform1f(uniforme.raioMouse, alcanceMouse * largura / camera.zoom); // mesmo tamanho na tela, com ou sem zoom
+    gl!.uniform1f(uniforme.raioMouse, (alcanceMouse * largura) / camera.zoom); // mesmo tamanho na tela, com ou sem zoom
     // sem música (null), tudo zerado e o estilo Pulso, que parado não faz nada
     gl!.uniform1i(uniforme.estiloSom, musica?.estilo ?? 0);
     gl!.uniform3fv(uniforme.som, musica?.niveis ?? [0, 0, 0]);
@@ -209,7 +257,8 @@ export function criarRenderizador(tela: HTMLCanvasElement | OffscreenCanvas) {
     gl!.drawArrays(gl!.POINTS, 0, total);
     if (!direto) reduzirParaTela(w, celula * zoom, fundoColorido, pixels);
     // o grão acompanha o tamanho da imagem inteira, para a tela e os arquivos parecerem iguais
-    if (granulado > 0) granular(granulado, direto ? Math.max(w, h) : Math.max(tela.width, tela.height), direto ? png : { x: 0, y: 0 });
+    if (granulado > 0)
+      granular(granulado, direto ? Math.max(w, h) : Math.max(tela.width, tela.height), direto ? png : { x: 0, y: 0 });
   }
 
   // Soma o ruído à imagem pronta: uma passada clareia, a outra escurece
@@ -223,7 +272,10 @@ export function criarRenderizador(tela: HTMLCanvasElement | OffscreenCanvas) {
     gl!.uniform1f(graoEm.celula, Math.max(maiorLado / 900, 1));
     gl!.enable(gl!.BLEND);
     gl!.blendFunc(gl!.ONE, gl!.ONE);
-    for (const [equacao, sinal] of [[gl!.FUNC_ADD, 1], [gl!.FUNC_REVERSE_SUBTRACT, -1]]) {
+    for (const [equacao, sinal] of [
+      [gl!.FUNC_ADD, 1],
+      [gl!.FUNC_REVERSE_SUBTRACT, -1],
+    ]) {
       gl!.blendEquation(equacao);
       gl!.uniform1f(graoEm.forca, sinal * quanto * 0.22);
       gl!.drawArrays(gl!.TRIANGLES, 0, 3);

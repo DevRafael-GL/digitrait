@@ -20,12 +20,15 @@ function colorir(imagem: ImageBitmap, peca: Peca, ladoMaximo = Infinity) {
   const dados = ctx.getImageData(0, 0, tela.width, tela.height);
   const pixels = dados.data;
   // temperatura, brilho e contraste dependem só do próprio canal: uma tabela para cada um
-  const forca = 1 + contraste / 100 * (contraste < 0 ? 0.8 : 1);
-  const [r, g, b] = [0.4, 0, -0.4].map(quente => Uint8ClampedArray.from({ length: 256 },
-    (_, v) => (v + temperatura * quente + brilho * 0.9 - 128) * forca + 128));
+  const forca = 1 + (contraste / 100) * (contraste < 0 ? 0.8 : 1);
+  const [r, g, b] = [0.4, 0, -0.4].map(quente =>
+    Uint8ClampedArray.from({ length: 256 }, (_, v) => (v + temperatura * quente + brilho * 0.9 - 128) * forca + 128),
+  );
   const vivo = 1 + saturacao / 100;
   for (let i = 0; i < pixels.length; i += 4) {
-    const vr = r[pixels[i]], vg = g[pixels[i + 1]], vb = b[pixels[i + 2]];
+    const vr = r[pixels[i]],
+      vg = g[pixels[i + 1]],
+      vb = b[pixels[i + 2]];
     const cinza = 0.299 * vr + 0.587 * vg + 0.114 * vb;
     pixels[i] = cinza + (vr - cinza) * vivo;
     pixels[i + 1] = cinza + (vg - cinza) * vivo;
@@ -42,7 +45,8 @@ export function fonteDaPeca(peca: Peca, completa = false) {
   if (completa) return colorir(peca.imagem, peca);
   const chave = CORES.map(nome => peca[nome] ?? 0).join();
   let feita = coloridas.get(peca.imagem);
-  if (feita?.chave !== chave) coloridas.set(peca.imagem, feita = { chave, tela: colorir(peca.imagem, peca, LADO_DA_COR) });
+  if (feita?.chave !== chave)
+    coloridas.set(peca.imagem, (feita = { chave, tela: colorir(peca.imagem, peca, LADO_DA_COR) }));
   return feita!.tela;
 }
 
@@ -50,12 +54,16 @@ export function criarMiniatura(imagem: ImageBitmap) {
   const miniatura = document.createElement('canvas');
   miniatura.width = miniatura.height = 48;
   const lado = Math.min(imagem.width, imagem.height);
-  miniatura.getContext('2d')!.drawImage(imagem, (imagem.width - lado) / 2, (imagem.height - lado) / 2, lado, lado, 0, 0, 48, 48);
+  miniatura
+    .getContext('2d')!
+    .drawImage(imagem, (imagem.width - lado) / 2, (imagem.height - lado) / 2, lado, lado, 0, 0, 48, 48);
   return miniatura;
 }
 
 export function pintarMiniatura(peca: Peca) {
   const fonte = fonteDaPeca(peca);
   const lado = Math.min(fonte.width, fonte.height);
-  peca.miniatura.getContext('2d')!.drawImage(fonte, (fonte.width - lado) / 2, (fonte.height - lado) / 2, lado, lado, 0, 0, 48, 48);
+  peca.miniatura
+    .getContext('2d')!
+    .drawImage(fonte, (fonte.width - lado) / 2, (fonte.height - lado) / 2, lado, lado, 0, 0, 48, 48);
 }

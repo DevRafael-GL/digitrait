@@ -3,7 +3,19 @@
 
 import type { Movimento } from './tipos.ts';
 
-export const ANIMACOES = ['Nenhuma', 'Redemoinho', 'Chuva', 'Explosão', 'Espiral', 'Onda', 'Das luzes', 'Digitação', 'Blocos', 'Encontro', 'Decodificação'];
+export const ANIMACOES = [
+  'Nenhuma',
+  'Redemoinho',
+  'Chuva',
+  'Explosão',
+  'Espiral',
+  'Onda',
+  'Das luzes',
+  'Digitação',
+  'Blocos',
+  'Encontro',
+  'Decodificação',
+];
 
 // Movimentos que continuam depois de o retrato se formar. O primeiro é o padrão.
 // `encolhe`: o retrato fica um pouco menor para as bordas não serem cortadas.

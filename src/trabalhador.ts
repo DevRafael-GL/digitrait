@@ -20,7 +20,10 @@ interface Codificador<F> extends EventTarget {
   close(): void;
 }
 interface Avisos {
-  output(pedaco: EncodedVideoChunk | EncodedAudioChunk, info?: { decoderConfig?: { description?: AllowSharedBufferSource } }): void;
+  output(
+    pedaco: EncodedVideoChunk | EncodedAudioChunk,
+    info?: { decoderConfig?: { description?: AllowSharedBufferSource } },
+  ): void;
   error(erro: Error): void;
 }
 interface Saida<C> {
@@ -40,7 +43,12 @@ function compressor<F, C extends Codificador<F>>(Tipo: new (avisos: Avisos) => C
   saida.codificador = new Tipo({
     output(pedaco, info) {
       const ficha = info?.decoderConfig?.description;
-      if (ficha) saida.descricao = new Uint8Array(ArrayBuffer.isView(ficha) ? ficha.buffer.slice(ficha.byteOffset, ficha.byteOffset + ficha.byteLength) as ArrayBuffer : ficha.slice(0) as ArrayBuffer);
+      if (ficha)
+        saida.descricao = new Uint8Array(
+          ArrayBuffer.isView(ficha)
+            ? (ficha.buffer.slice(ficha.byteOffset, ficha.byteOffset + ficha.byteLength) as ArrayBuffer)
+            : (ficha.slice(0) as ArrayBuffer),
+        );
       const dados = new Uint8Array(pedaco.byteLength);
       pedaco.copyTo(dados);
       // o MP4 daqui supõe os quadros na ordem em que são mostrados
@@ -48,7 +56,10 @@ function compressor<F, C extends Codificador<F>>(Tipo: new (avisos: Avisos) => C
       ultimo = pedaco.timestamp;
       saida.amostras.push({ dados, chave: pedaco.type === 'key' });
     },
-    error(erro) { saida.falha = erro; acordar(); }, // depois de um erro a fila não anda mais
+    error(erro) {
+      saida.falha = erro;
+      acordar();
+    }, // depois de um erro a fila não anda mais
   });
   saida.codificador.configure(formato);
   // espera a fila esvaziar um pouco, para a memória não encher
@@ -80,7 +91,10 @@ async function gerar({ formato, formatoDoSom, particulas, tira, quadros, pcm }: 
   const imagem = compressor(VideoEncoder, formato);
   for (let i = 0; i < quadros.length; i++) {
     renderizador.desenhar(quadros[i]);
-    const quadro = new VideoFrame(tela, { timestamp: Math.round(i * 1e6 / framerate), duration: Math.round(1e6 / framerate) });
+    const quadro = new VideoFrame(tela, {
+      timestamp: Math.round((i * 1e6) / framerate),
+      duration: Math.round(1e6 / framerate),
+    });
     imagem.codificador.encode(quadro, { keyFrame: i % (framerate * 2) === 0 });
     quadro.close();
     await imagem.folga(4);
@@ -96,16 +110,29 @@ async function gerar({ formato, formatoDoSom, particulas, tira, quadros, pcm }: 
       const quantos = Math.min(4096, pcm[0].length - i);
       const dados = new Float32Array(quantos * canais); // um canal depois do outro
       pcm.forEach((canal, c) => dados.set(canal.subarray(i, i + quantos), c * quantos));
-      const amostra = new AudioData({ format: 'f32-planar', sampleRate: taxa, numberOfFrames: quantos, numberOfChannels: canais, timestamp: Math.round(i * 1e6 / taxa), data: dados });
+      const amostra = new AudioData({
+        format: 'f32-planar',
+        sampleRate: taxa,
+        numberOfFrames: quantos,
+        numberOfChannels: canais,
+        timestamp: Math.round((i * 1e6) / taxa),
+        data: dados,
+      });
       audio.codificador.encode(amostra);
       amostra.close();
       await audio.folga(16);
     }
     await audio.terminar();
     som = {
-      taxa, canais, bitrate: formatoDoSom.bitrate!, amostras: audio.amostras,
+      taxa,
+      canais,
+      bitrate: formatoDoSom.bitrate!,
+      amostras: audio.amostras,
       descricao: audio.descricao ?? new Uint8Array([0x11, 0x90]), // AAC-LC, 48 kHz, estéreo
     };
   }
-  return criarMp4({ largura: width, altura: height, fps: framerate, descricao: imagem.descricao!, amostras: imagem.amostras }, som);
+  return criarMp4(
+    { largura: width, altura: height, fps: framerate, descricao: imagem.descricao!, amostras: imagem.amostras },
+    som,
+  );
 }

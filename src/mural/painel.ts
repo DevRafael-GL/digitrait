@@ -56,8 +56,10 @@ export function mostrarAjustes() {
   }
   const cor = estado.escolhida!.corBorda ?? '#ffffff';
   $('cor-borda-mural').value = cor;
-  for (const botao of document.querySelectorAll<HTMLElement>('[data-cor-borda]')) botao.setAttribute('aria-pressed', String(botao.dataset.corBorda === cor));
-  for (const botao of document.querySelectorAll<HTMLElement>('[data-espelha]')) botao.setAttribute('aria-pressed', String(!!estado.escolhida!.espelho));
+  for (const botao of document.querySelectorAll<HTMLElement>('[data-cor-borda]'))
+    botao.setAttribute('aria-pressed', String(botao.dataset.corBorda === cor));
+  for (const botao of document.querySelectorAll<HTMLElement>('[data-espelha]'))
+    botao.setAttribute('aria-pressed', String(!!estado.escolhida!.espelho));
   for (const botao of document.querySelectorAll<HTMLElement>('[data-quadro]')) {
     botao.setAttribute('aria-pressed', String(Number(botao.dataset.quadro) === (estado.escolhida!.formato ?? 0)));
   }
@@ -93,7 +95,8 @@ export function ajustarZoom(zoom: number) {
 export function moverFoto(dx: number, dy: number) {
   const c = caixa(estado.escolhida!, previa.width, previa.height);
   const dentro = fotoNoQuadro(estado.escolhida!, c.w, c.h);
-  const sobraX = c.w - dentro.w, sobraY = c.h - dentro.h; // negativa quando a foto passa do quadro
+  const sobraX = c.w - dentro.w,
+    sobraY = c.h - dentro.h; // negativa quando a foto passa do quadro
   if (Math.abs(sobraX) > 0.5) estado.escolhida!.focoX = prenderNoMural((dentro.x + dx) / sobraX, 0, 1);
   if (Math.abs(sobraY) > 0.5) estado.escolhida!.focoY = prenderNoMural((dentro.y + dy) / sobraY, 0, 1);
   desenharPrevia();
@@ -104,7 +107,8 @@ export const controleDe: Record<Aba, string> = { recorte: 'quadro', girar: 'giro
 
 export function mostrarFerramentas(aba = $('editor-mural').dataset.aba as Aba) {
   $('editor-mural').dataset.aba = aba;
-  for (const botao of document.querySelectorAll<HTMLElement>('.abas-editor button')) botao.setAttribute('aria-pressed', String(botao.dataset.aba === aba));
+  for (const botao of document.querySelectorAll<HTMLElement>('.abas-editor button'))
+    botao.setAttribute('aria-pressed', String(botao.dataset.aba === aba));
   for (const botao of document.querySelectorAll<HTMLElement>('[data-escolhe]')) {
     botao.hidden = botao.dataset.tool !== aba;
     botao.setAttribute('aria-pressed', String(botao.dataset.escolhe === controleDe[aba]));

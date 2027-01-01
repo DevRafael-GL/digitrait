@@ -8,8 +8,16 @@ import { pecas, previa, estado, medidas } from './estado.ts';
 const LADO_DA_PREVIA = 1000;
 
 // a foto dentro do quadro, já recortada pelos cantos
-function pintarFoto(ctx: CanvasRenderingContext2D, peca: Peca, esquerda: number, topo: number, largura: number, altura: number, completa?: boolean) {
-  const angulo = (peca.endireitar ?? 0) * Math.PI / 180;
+function pintarFoto(
+  ctx: CanvasRenderingContext2D,
+  peca: Peca,
+  esquerda: number,
+  topo: number,
+  largura: number,
+  altura: number,
+  completa?: boolean,
+) {
+  const angulo = ((peca.endireitar ?? 0) * Math.PI) / 180;
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(esquerda, topo, largura, altura, raioDosCantos(peca, largura, altura));
@@ -33,20 +41,33 @@ const camada = document.createElement('canvas');
 
 const mascara = document.createElement('canvas');
 
-function pintarEsfumada(ctx: CanvasRenderingContext2D, peca: Peca, esquerda: number, topo: number, largura: number, altura: number, completa?: boolean) {
+function pintarEsfumada(
+  ctx: CanvasRenderingContext2D,
+  peca: Peca,
+  esquerda: number,
+  topo: number,
+  largura: number,
+  altura: number,
+  completa?: boolean,
+) {
   camada.width = mascara.width = largura;
   camada.height = mascara.height = altura;
   const c = camada.getContext('2d')!;
   pintarFoto(c, peca, 0, 0, largura, altura, completa);
-  const faixa = peca.esfumado! / 100 * 0.25 * Math.min(largura, altura);
+  const faixa = (peca.esfumado! / 100) * 0.25 * Math.min(largura, altura);
   const m = mascara.getContext('2d')!;
   const longe = largura * 2; // o retângulo fica fora do canvas; só a sombra cai dentro
   m.shadowColor = '#000';
   m.shadowBlur = faixa;
   m.shadowOffsetX = longe;
   m.beginPath();
-  m.roundRect(faixa - longe, faixa, largura - 2 * faixa, altura - 2 * faixa,
-    Math.max(0, raioDosCantos(peca, largura, altura) - faixa));
+  m.roundRect(
+    faixa - longe,
+    faixa,
+    largura - 2 * faixa,
+    altura - 2 * faixa,
+    Math.max(0, raioDosCantos(peca, largura, altura) - faixa),
+  );
   m.fill();
   c.globalCompositeOperation = 'destination-in';
   c.drawImage(mascara, 0, 0);
@@ -55,8 +76,16 @@ function pintarEsfumada(ctx: CanvasRenderingContext2D, peca: Peca, esquerda: num
 }
 
 // a espessura acompanha o mural, e não a foto: todas as bordas iguais ficam iguais
-function pintarBorda(ctx: CanvasRenderingContext2D, peca: Peca, esquerda: number, topo: number, largura: number, altura: number, ladoDoMural: number) {
-  const espessura = peca.borda! / 100 * 0.05 * ladoDoMural;
+function pintarBorda(
+  ctx: CanvasRenderingContext2D,
+  peca: Peca,
+  esquerda: number,
+  topo: number,
+  largura: number,
+  altura: number,
+  ladoDoMural: number,
+) {
+  const espessura = (peca.borda! / 100) * 0.05 * ladoDoMural;
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(esquerda, topo, largura, altura, raioDosCantos(peca, largura, altura));
@@ -74,8 +103,10 @@ export function pintarMural(ctx: CanvasRenderingContext2D, l: number, a: number,
   for (const peca of pecas) {
     const { x, y, w, h } = caixa(peca, l, a);
     // bordas em pixels inteiros: peças encostadas não deixam um risco entre elas
-    const esquerda = Math.round(x), topo = Math.round(y);
-    const largura = Math.max(1, Math.round(x + w) - esquerda), altura = Math.max(1, Math.round(y + h) - topo);
+    const esquerda = Math.round(x),
+      topo = Math.round(y);
+    const largura = Math.max(1, Math.round(x + w) - esquerda),
+      altura = Math.max(1, Math.round(y + h) - topo);
     (peca.esfumado ? pintarEsfumada : pintarFoto)(ctx, peca, esquerda, topo, largura, altura, completa);
     if (peca.borda) pintarBorda(ctx, peca, esquerda, topo, largura, altura, Math.min(l, a));
   }
@@ -91,7 +122,7 @@ function posicionarBotaoDeEditar() {
   const base = c.y + c.h;
   const cabeAbaixo = base + 58 * escalaDaPrevia() < previa.height;
   const botao = $('editar-peca');
-  botao.style.left = `clamp(72px, ${(c.x + c.w / 2) / previa.width * 100}%, calc(100% - 72px))`;
+  botao.style.left = `clamp(72px, ${((c.x + c.w / 2) / previa.width) * 100}%, calc(100% - 72px))`;
   botao.style.top = `calc(${prenderNoMural(base / previa.height, 0, 1) * 100}% + ${cabeAbaixo ? 14 : -52}px)`;
 }
 
@@ -100,20 +131,27 @@ export function desenharPrevia() {
   [previa.width, previa.height] = medidas(LADO_DA_PREVIA);
   const ctx = previa.getContext('2d')!;
   pintarMural(ctx, previa.width, previa.height);
-  if (!pecas.length) { // vazio, o quadro diz por onde começar
+  if (!pecas.length) {
+    // vazio, o quadro diz por onde começar
     ctx.fillStyle = '#948c92';
     ctx.font = `${16 * escalaDaPrevia()}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ['Toque em + Fotos', 'para começar'].forEach((linha, i) =>
-      ctx.fillText(linha, previa.width / 2, previa.height / 2 + (i - 0.5) * 24 * escalaDaPrevia()));
+      ctx.fillText(linha, previa.width / 2, previa.height / 2 + (i - 0.5) * 24 * escalaDaPrevia()),
+    );
   }
   const e = escalaDaPrevia();
   ctx.strokeStyle = '#ff4fa3';
   ctx.lineWidth = e;
   for (const { eixo, em } of estado.guias) {
     ctx.beginPath();
-    if (eixo === 'x') { ctx.moveTo(em, 0); ctx.lineTo(em, previa.height); }
-    else { ctx.moveTo(0, em); ctx.lineTo(previa.width, em); }
+    if (eixo === 'x') {
+      ctx.moveTo(em, 0);
+      ctx.lineTo(em, previa.height);
+    } else {
+      ctx.moveTo(0, em);
+      ctx.lineTo(previa.width, em);
+    }
     ctx.stroke();
   }
   if (!estado.escolhida) return;

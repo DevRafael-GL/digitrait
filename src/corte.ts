@@ -57,12 +57,12 @@ export function iniciar() {
 
   for (const ponta of ['inicio', 'fim']) {
     const controle = $(`corte-${ponta}`);
-    const aplicar = (valor: number) => definirTrecho(
-      ponta === 'inicio' ? valor : trecho.inicio,
-      ponta === 'fim' ? valor : trecho.fim,
-      ponta);
+    const aplicar = (valor: number) =>
+      definirTrecho(ponta === 'inicio' ? valor : trecho.inicio, ponta === 'fim' ? valor : trecho.fim, ponta);
     // ao soltar, a música pula para perto da ponta mexida, para conferir de ouvido
-    const ouvir = () => { musica.currentTime = ponta === 'inicio' ? trecho.inicio : Math.max(trecho.fim - 3, trecho.inicio); };
+    const ouvir = () => {
+      musica.currentTime = ponta === 'inicio' ? trecho.inicio : Math.max(trecho.fim - 3, trecho.inicio);
+    };
     controle.addEventListener('input', () => aplicar(Number(controle.value)));
     controle.addEventListener('change', ouvir);
     // marca a ponta no instante que está tocando

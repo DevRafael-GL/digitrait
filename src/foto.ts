@@ -9,17 +9,21 @@ export const enquadramento = { zoom: 1, x: 0, y: 0 };
 
 // Reduz a foto até que 1 pixel corresponda a 1 número
 // `nitidez` vai de 0 (como na foto) a 1; `contraste`, de -0.5 a 0.5
-export function amostrar(imagem: ImageBitmap, colunas: number, nitidez = 0, contraste = 0, { zoom, x, y } = enquadramento): Amostra {
-  const linhas = Math.max(1, Math.round(colunas * imagem.height / imagem.width));
+export function amostrar(
+  imagem: ImageBitmap,
+  colunas: number,
+  nitidez = 0,
+  contraste = 0,
+  { zoom, x, y } = enquadramento,
+): Amostra {
+  const linhas = Math.max(1, Math.round((colunas * imagem.height) / imagem.width));
   const pequena = document.createElement('canvas');
   pequena.width = colunas;
   pequena.height = linhas;
   const ctx = pequena.getContext('2d')!;
   ctx.imageSmoothingQuality = 'high';
   // a foto pode ser ampliada e deslocada (x e y são frações do retrato); o que sobra fica preto
-  ctx.drawImage(imagem,
-    colunas * ((1 - zoom) / 2 + x), linhas * ((1 - zoom) / 2 + y),
-    colunas * zoom, linhas * zoom);
+  ctx.drawImage(imagem, colunas * ((1 - zoom) / 2 + x), linhas * ((1 - zoom) / 2 + y), colunas * zoom, linhas * zoom);
   const pixels = ctx.getImageData(0, 0, colunas, linhas).data;
   if (contraste !== 0) {
     // afasta (ou aproxima) cada cor do cinza médio

@@ -2,19 +2,38 @@
 // Usa o que o app.ts define: tela, retrato, desenhar, visaoGeral etc.
 import type { Som } from './tipos.ts';
 import {
-  retrato, exportando, definirExportando, aviso, ajustarTela, repetir, qualidadeEscolhida, tamanhoDoPng, renderizador, tela, desenhar, visaoGeral, DURACAO, camera, alvo, definirRevelacao, definirGravando, blocoDaMensagem, revelar,
+  retrato,
+  exportando,
+  definirExportando,
+  aviso,
+  ajustarTela,
+  repetir,
+  qualidadeEscolhida,
+  tamanhoDoPng,
+  renderizador,
+  tela,
+  desenhar,
+  visaoGeral,
+  DURACAO,
+  camera,
+  alvo,
+  definirRevelacao,
+  definirGravando,
+  blocoDaMensagem,
+  revelar,
 } from './app.ts';
 import { temAudio, musica, analisarTrecho, trilhaDaMusica } from './audio.ts';
 import { $ } from './dom.ts';
 import { criarPaleta, criarGif } from './gif.ts';
 import { trecho, duracaoDoTrecho } from './corte.ts';
 
-export const TEMPO_FINAL = 1500;  // quanto o retrato formado aparece no fim, em ms
+export const TEMPO_FINAL = 1500; // quanto o retrato formado aparece no fim, em ms
 const TEMPO_COM_MOVIMENTO = 4000; // no GIF, quando há o que ver depois de formado
 // Tamanho do GIF: imagens deitadas ganham largura, para não saírem baixinhas
-const GIF_PONTOS = 200000;  // total aproximado de pixels (400 × 500)
-const GIF_LARGURA_MINIMA = 400, GIF_LARGURA_MAXIMA = 960;
-const GIF_ATRASO = 8;      // centésimos de segundo por quadro (12,5 por segundo)
+const GIF_PONTOS = 200000; // total aproximado de pixels (400 × 500)
+const GIF_LARGURA_MINIMA = 400,
+  GIF_LARGURA_MAXIMA = 960;
+const GIF_ATRASO = 8; // centésimos de segundo por quadro (12,5 por segundo)
 export const TEMPO_DA_REVELACAO = 4000; // fim do vídeo, quando há mensagem escondida
 const LADO_DO_BLOCO = 2048; // o PNG é montado em pedaços deste tamanho
 
@@ -33,8 +52,12 @@ export async function exportar(tarefa: () => Promise<void>, repetirDepois = true
   if (!retrato || exportando) return;
   definirExportando(true);
   // só os que estão ligados: os outros continuam desligados depois
-  const controles = [...document.querySelectorAll<HTMLInputElement>('.painel :is(input, button, select, textarea):not(:disabled)')];
-  controles.forEach(c => { c.disabled = true; });
+  const controles = [
+    ...document.querySelectorAll<HTMLInputElement>('.painel :is(input, button, select, textarea):not(:disabled)'),
+  ];
+  controles.forEach(c => {
+    c.disabled = true;
+  });
   try {
     await tarefa();
     aviso('Arquivo gerado. Veja os downloads do navegador.');
@@ -42,7 +65,9 @@ export async function exportar(tarefa: () => Promise<void>, repetirDepois = true
     console.error(erro);
     aviso('Não foi possível gerar o arquivo. Tente uma qualidade ou um Detalhe menor.');
   } finally {
-    controles.forEach(c => { c.disabled = false; });
+    controles.forEach(c => {
+      c.disabled = false;
+    });
     definirExportando(false);
     ajustarTela();
     if (repetirDepois) repetir();
@@ -84,9 +109,11 @@ async function salvarPng() {
 // Desenha cada instante da animação, um por um, sem depender do relógio
 async function salvarGif() {
   const proporcao = retrato!.largura / retrato!.altura;
-  const largura = Math.min(GIF_LARGURA_MAXIMA,
-    Math.max(GIF_LARGURA_MINIMA, Math.round(Math.sqrt(GIF_PONTOS * proporcao))));
-  const altura = Math.round(largura * retrato!.altura / retrato!.largura);
+  const largura = Math.min(
+    GIF_LARGURA_MAXIMA,
+    Math.max(GIF_LARGURA_MINIMA, Math.round(Math.sqrt(GIF_PONTOS * proporcao))),
+  );
+  const altura = Math.round((largura * retrato!.altura) / retrato!.largura);
   const copia = document.createElement('canvas');
   copia.width = largura;
   copia.height = altura;
@@ -120,7 +147,7 @@ async function salvarGif() {
   const total = Math.ceil((DURACAO + final) / (GIF_ATRASO * 10));
   for (let i = 0; i < total; i++) {
     gif.adicionar(quadroEm(i * GIF_ATRASO * 10));
-    aviso(`Gerando GIF: ${Math.round((i + 1) / total * 100)}%`);
+    aviso(`Gerando GIF: ${Math.round(((i + 1) / total) * 100)}%`);
     await pausa(0); // deixa a página atualizar o aviso
   }
   baixar(gif.terminar(), 'digitrait.gif');
@@ -134,8 +161,7 @@ export async function salvarVideo() {
   const formatos = comSom
     ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm']
     : ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm'];
-  const tipo = formatos
-    .find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  const tipo = formatos.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
   if (!tipo) throw new Error('sem suporte a gravação de vídeo');
 
   // alguns formatos de vídeo exigem largura e altura pares
@@ -150,10 +176,13 @@ export async function salvarVideo() {
   const gravador = new MediaRecorder(fluxo, { mimeType: tipo, videoBitsPerSecond: 12e6 });
   const pedacos: Blob[] = [];
   gravador.ondataavailable = e => pedacos.push(e.data);
-  const parou = new Promise(ok => { gravador.onstop = ok; });
+  const parou = new Promise(ok => {
+    gravador.onstop = ok;
+  });
   definirGravando(true);
   try {
-    if (comSom) { // o vídeo começa junto com o trecho escolhido
+    if (comSom) {
+      // o vídeo começa junto com o trecho escolhido
       musica.currentTime = trecho.inicio;
       if (musica.seeking) await new Promise(ok => musica.addEventListener('seeked', ok, { once: true }));
     }
@@ -161,13 +190,12 @@ export async function salvarVideo() {
     // com música o vídeo tem a duração escolhida, contando a revelação da mensagem no fim
     const escolhida = $<HTMLSelectElement>('duracao-video').value;
     const segundos = escolhida === 'trecho' ? duracaoDoTrecho() : Number(escolhida);
-    const antesDoFim = comSom
-      ? Math.max(segundos * 1000 - (blocoDaMensagem ? TEMPO_DA_REVELACAO : 0), semSom)
-      : semSom;
+    const antesDoFim = comSom ? Math.max(segundos * 1000 - (blocoDaMensagem ? TEMPO_DA_REVELACAO : 0), semSom) : semSom;
     gravador.start();
     aviso(`Gravando o vídeo${comSom ? ' com a música' : ''}. Deixe esta aba visível.`);
     await pausa(antesDoFim);
-    if (blocoDaMensagem) { // o vídeo termina aproximando e revelando a mensagem
+    if (blocoDaMensagem) {
+      // o vídeo termina aproximando e revelando a mensagem
       revelar();
       await pausa(TEMPO_DA_REVELACAO);
     }

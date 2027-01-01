@@ -3,7 +3,18 @@
 // Onde o navegador não der conta, vale a gravação da tela (salvarVideo, em exportar.ts).
 import type { Quadro, Tira } from './tipos.ts';
 import {
-  retrato, DURACAO, blocoDaMensagem, visaoGeral, vistaDaMensagem, aparencia, argumentosDaTira, tamanhoDoCirculo, aviso, exportando, gravando, somParaDesenho,
+  retrato,
+  DURACAO,
+  blocoDaMensagem,
+  visaoGeral,
+  vistaDaMensagem,
+  aparencia,
+  argumentosDaTira,
+  tamanhoDoCirculo,
+  aviso,
+  exportando,
+  gravando,
+  somParaDesenho,
 } from './app.ts';
 import { temAudio, musica, arquivoDaMusica, analisarTrecho, cortarSom } from './audio.ts';
 import { $ } from './dom.ts';
@@ -16,18 +27,30 @@ export type Qualidade = 'padrao' | 'alta' | 'maxima';
 // 1080 px cada número tem poucos pixels e vira um borrão. O codec diz o tamanho que aceita.
 export const QUALIDADES_DO_VIDEO = {
   padrao: { lado: 1080, maior: 1920, bitrate: 12e6, codec: 'avc1.640028' },
-  alta:   { lado: 1440, maior: 2560, bitrate: 30e6, codec: 'avc1.640033' },
+  alta: { lado: 1440, maior: 2560, bitrate: 30e6, codec: 'avc1.640033' },
   maxima: { lado: 2160, maior: 3840, bitrate: 60e6, codec: 'avc1.640033' },
 };
-const FORMATO_DO_SOM: AudioEncoderConfig & { sampleRate: number } = { codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 };
+const FORMATO_DO_SOM: AudioEncoderConfig & { sampleRate: number } = {
+  codec: 'mp4a.40.2',
+  sampleRate: 48000,
+  numberOfChannels: 2,
+  bitrate: 128000,
+};
 
-interface Trabalho { worker: Worker | null }
-export let trabalho: Trabalho | null = null;        // o vídeo sendo gerado agora (um por vez)
-let usarGravacao = false;   // o segundo plano falhou: o próximo pedido grava a tela
+interface Trabalho {
+  worker: Worker | null;
+}
+export let trabalho: Trabalho | null = null; // o vídeo sendo gerado agora (um por vez)
+let usarGravacao = false; // o segundo plano falhou: o próximo pedido grava a tela
 
 const formatoDaImagem = (largura: number, altura: number, { codec, bitrate }: { codec: string; bitrate: number }) => ({
-  codec, width: largura, height: altura, bitrate,
-  framerate: QUADROS_POR_SEGUNDO, latencyMode: 'quality' as const, avc: { format: 'avc' as const },
+  codec,
+  width: largura,
+  height: altura,
+  bitrate,
+  framerate: QUADROS_POR_SEGUNDO,
+  latencyMode: 'quality' as const,
+  avc: { format: 'avc' as const },
 });
 
 // ---------- Na página ----------
@@ -35,7 +58,7 @@ const formatoDaImagem = (largura: number, altura: number, { codec, bitrate }: { 
 function tamanhoDoVideo({ lado: menor, maior }: { lado: number; maior: number }) {
   const { largura, altura } = retrato!;
   const escala = Math.min(menor / Math.min(largura, altura), maior / Math.max(largura, altura));
-  const par = (lado: number) => Math.round(lado * escala / 2) * 2;
+  const par = (lado: number) => Math.round((lado * escala) / 2) * 2;
   return [par(largura), par(altura)];
 }
 
@@ -60,8 +83,8 @@ function anotarPedido() {
   let revelar = 0;
   const base = { ...aparencia(), margem: temAudio(), alcanceMouse: 0, forcaMouse: 0 };
   const quadros: Quadro[] = [];
-  for (let i = 0; i < Math.ceil(duracao * QUADROS_POR_SEGUNDO / 1000); i++) {
-    const ms = i * 1000 / QUADROS_POR_SEGUNDO;
+  for (let i = 0; i < Math.ceil((duracao * QUADROS_POR_SEGUNDO) / 1000); i++) {
+    const ms = (i * 1000) / QUADROS_POR_SEGUNDO;
     if (destino && ms >= antesDoFim) {
       for (let passo = 0; passo < 2; passo++) {
         for (const k of ['x', 'y', 'zoom'] as const) camera[k] += (destino[k] - camera[k]) * 0.06;
@@ -77,12 +100,23 @@ function anotarPedido() {
     quadros,
     formato: formatoDaImagem(largura, altura, qualidade),
     acimaDoPadrao: qualidade !== QUALIDADES_DO_VIDEO.padrao,
-    particulas: { largura: retrato!.largura, altura: retrato!.altura, total: retrato!.total, atributos: structuredClone(retrato!.atributos) },
+    particulas: {
+      largura: retrato!.largura,
+      altura: retrato!.altura,
+      total: retrato!.total,
+      atributos: structuredClone(retrato!.atributos),
+    },
     tira: [...argumentosDaTira!] as Tira,
-    musica: comSom ? {
-      arquivo: arquivoDaMusica, parte: { ...trecho }, segundos: duracao / 1000,
-      estilo: $<HTMLSelectElement>('estilo-som').selectedIndex, intensidade: Number($('intensidade').value), circulo: tamanhoDoCirculo(),
-    } : null,
+    musica: comSom
+      ? {
+          arquivo: arquivoDaMusica,
+          parte: { ...trecho },
+          segundos: duracao / 1000,
+          estilo: $<HTMLSelectElement>('estilo-som').selectedIndex,
+          intensidade: Number($('intensidade').value),
+          circulo: tamanhoDoCirculo(),
+        }
+      : null,
   };
 }
 
@@ -90,14 +124,15 @@ async function daConta(pedido: ReturnType<typeof anotarPedido>) {
   if (usarGravacao || !window.Worker || !window.OffscreenCanvas || !window.VideoEncoder) return false;
   if (pedido.musica && !window.AudioEncoder) return false;
   const imagem = await VideoEncoder.isConfigSupported(pedido.formato);
-  const som = !pedido.musica || await AudioEncoder.isConfigSupported(FORMATO_DO_SOM);
+  const som = !pedido.musica || (await AudioEncoder.isConfigSupported(FORMATO_DO_SOM));
   return imagem.supported && (som === true || som.supported);
 }
 
 function mostrarAndamento(etapa: string, feito?: number) {
   $('video-andamento').hidden = false;
   $('video-etapa').textContent = etapa;
-  if (feito === undefined) $<HTMLProgressElement>('video-progresso').removeAttribute('value'); // barra em espera
+  if (feito === undefined)
+    $<HTMLProgressElement>('video-progresso').removeAttribute('value'); // barra em espera
   else $<HTMLProgressElement>('video-progresso').value = feito;
 }
 
@@ -111,7 +146,7 @@ function terminarTrabalho(mensagem: string) {
 
 async function gerarVideo() {
   if (!retrato || trabalho || exportando || gravando) return;
-  const atual: Trabalho = trabalho = { worker: null };
+  const atual: Trabalho = (trabalho = { worker: null });
   const cancelado = () => trabalho !== atual;
   $('video').disabled = true;
   try {
@@ -133,7 +168,8 @@ async function gerarVideo() {
       const { arquivo, parte, segundos, estilo, intensidade, circulo } = pedido.musica;
       const escutado = await analisarTrecho(segundos, arquivo, parte);
       pcm = await cortarSom(arquivo!, parte, segundos, FORMATO_DO_SOM.sampleRate);
-      for (const quadro of pedido.quadros) quadro.musica = somParaDesenho(escutado(quadro.tempo!), estilo, intensidade, circulo);
+      for (const quadro of pedido.quadros)
+        quadro.musica = somParaDesenho(escutado(quadro.tempo!), estilo, intensidade, circulo);
     }
     if (cancelado()) return;
     mostrarAndamento('Gerando o vídeo: 0%', 0);
@@ -161,5 +197,7 @@ async function gerarVideo() {
 // Liga os controles; chamado por principal.ts
 export function iniciar() {
   $('video').addEventListener('click', gerarVideo);
-  $('video-cancelar').addEventListener('click', () => { if (trabalho) terminarTrabalho('Vídeo cancelado.'); });
+  $('video-cancelar').addEventListener('click', () => {
+    if (trabalho) terminarTrabalho('Vídeo cancelado.');
+  });
 }

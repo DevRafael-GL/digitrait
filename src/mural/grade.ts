@@ -5,7 +5,7 @@ import { proporcaoDaPeca, caixa, prenderNoMural } from './geometria.ts';
 import { escalaDaPrevia } from './desenho.ts';
 import type { Eixo, Guia } from './tipos.ts';
 
-const IMA = 8;               // a quantos pixels da tela uma borda "gruda" numa linha
+const IMA = 8; // a quantos pixels da tela uma borda "gruda" numa linha
 
 // depois de um ajuste à mão, não há mais uma grade para desfazer
 export function esquecerGrade() {
@@ -28,14 +28,18 @@ export function montarGrade() {
     const linha = Math.floor(i / colunas);
     const nestaLinha = Math.min(colunas, celulas - linha * colunas); // a última, incompleta, fica centrada
     peca.largura = 1 / colunas;
-    peca.corte = proporcaoDoMural() * linhas / colunas;
-    peca.x = (i % colunas + 0.5 + (colunas - nestaLinha) / 2) / colunas;
+    peca.corte = (proporcaoDoMural() * linhas) / colunas;
+    peca.x = ((i % colunas) + 0.5 + (colunas - nestaLinha) / 2) / colunas;
     peca.y = (linha + 0.5) / linhas;
   });
   if (comDestaque) {
     const peca = pecas.at(-1)!;
     peca.corte = peca.formato;
-    Object.assign(peca, { x: 0.5, y: 0.5, largura: Math.min(0.38, 0.45 * proporcaoDaPeca(peca) / proporcaoDoMural()) });
+    Object.assign(peca, {
+      x: 0.5,
+      y: 0.5,
+      largura: Math.min(0.38, (0.45 * proporcaoDaPeca(peca)) / proporcaoDoMural()),
+    });
   }
 }
 
@@ -61,9 +65,11 @@ export function grudarPosicao(l: number, a: number) {
     const [inicio, lado, tamanho] = eixo === 'x' ? [c.x, c.w, l] : [c.y, c.h, a];
     let melhor: { falta: number; em: number } | null = null;
     for (const em of linhasDeApoio(eixo, l, a)) {
-      for (const borda of [inicio + lado / 2, inicio, inicio + lado]) { // o meio tem preferência
+      for (const borda of [inicio + lado / 2, inicio, inicio + lado]) {
+        // o meio tem preferência
         const falta = em - borda;
-        if (Math.abs(falta) < limite && (!melhor || Math.abs(falta) < Math.abs(melhor.falta) - 0.5)) melhor = { falta, em };
+        if (Math.abs(falta) < limite && (!melhor || Math.abs(falta) < Math.abs(melhor.falta) - 0.5))
+          melhor = { falta, em };
       }
     }
     if (!melhor) continue;
@@ -77,10 +83,15 @@ export function grudarTamanho(l: number, a: number) {
   const limite = IMA * 2 * escalaDaPrevia();
   const largura = estado.escolhida!.largura * l;
   const proporcao = proporcaoDaPeca(estado.escolhida!);
-  const opcoes: { w: number; guia?: Guia }[] = pecas.filter(peca => peca !== estado.escolhida).map(peca => ({ w: peca.largura * l }));
-  for (const em of linhasDeApoio('x', l, a)) opcoes.push({ w: (em - estado.escolhida!.x * l) * 2, guia: { eixo: 'x', em } });
-  for (const em of linhasDeApoio('y', l, a)) opcoes.push({ w: (em - estado.escolhida!.y * a) * 2 * proporcao, guia: { eixo: 'y', em } });
-  const perto = opcoes.filter(o => o.w > 0 && Math.abs(o.w - largura) < limite)
+  const opcoes: { w: number; guia?: Guia }[] = pecas
+    .filter(peca => peca !== estado.escolhida)
+    .map(peca => ({ w: peca.largura * l }));
+  for (const em of linhasDeApoio('x', l, a))
+    opcoes.push({ w: (em - estado.escolhida!.x * l) * 2, guia: { eixo: 'x', em } });
+  for (const em of linhasDeApoio('y', l, a))
+    opcoes.push({ w: (em - estado.escolhida!.y * a) * 2 * proporcao, guia: { eixo: 'y', em } });
+  const perto = opcoes
+    .filter(o => o.w > 0 && Math.abs(o.w - largura) < limite)
     .sort((um, outro) => Math.abs(um.w - largura) - Math.abs(outro.w - largura))[0];
   if (!perto) return;
   estado.escolhida!.largura = prenderNoMural(perto.w / l, 0.1, 2);

@@ -17,8 +17,12 @@ export function atualizarMenu() {
   $('sem-mensagem').hidden = !pixels;
 
   // efeitos feitos para os caracteres saem do menu no modo Pixels
-  for (const [id, padrao] of [['animacao', 'Redemoinho'], ['movimento', 'Nenhum']]) {
-    for (const opcao of $<HTMLSelectElement>(id).options) opcao.hidden = opcao.disabled = pixels && EFEITOS_DE_CARACTERES.includes(opcao.value);
+  for (const [id, padrao] of [
+    ['animacao', 'Redemoinho'],
+    ['movimento', 'Nenhum'],
+  ]) {
+    for (const opcao of $<HTMLSelectElement>(id).options)
+      opcao.hidden = opcao.disabled = pixels && EFEITOS_DE_CARACTERES.includes(opcao.value);
     if ($<HTMLSelectElement>(id).selectedOptions[0].disabled) $(id).value = padrao;
   }
 

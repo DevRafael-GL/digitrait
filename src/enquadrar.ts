@@ -3,9 +3,7 @@
 // Com a seção aberta, arrastar e rolar sobre o retrato ajustam a foto em vez da câmera.
 import type { Ponto } from './tipos.ts';
 import { $ } from './dom.ts';
-import {
-  foto, exportando, gravando, atualizarCores, avisarUso, alvo, visaoGeral, aviso, palco, tela,
-} from './app.ts';
+import { foto, exportando, gravando, atualizarCores, avisarUso, alvo, visaoGeral, aviso, palco, tela } from './app.ts';
 import { enquadramento } from './foto.ts';
 
 const CONTROLES_DO_QUADRO = ['quadro-zoom', 'quadro-x', 'quadro-y'];
@@ -15,7 +13,11 @@ let pedidoDeQuadro = false;
 const enquadrando = () => $<HTMLDetailsElement>('enquadrar').open && !!foto && !exportando && !gravando;
 
 // Guarda o enquadramento, mostra nos controles e redesenha uma vez por quadro de tela
-function enquadrarEm({ zoom = enquadramento.zoom, x = enquadramento.x, y = enquadramento.y }: Partial<typeof enquadramento>) {
+function enquadrarEm({
+  zoom = enquadramento.zoom,
+  x = enquadramento.x,
+  y = enquadramento.y,
+}: Partial<typeof enquadramento>) {
   const prender = (valor: number, minimo: number, maximo: number) => Math.min(Math.max(valor, minimo), maximo);
   Object.assign(enquadramento, { zoom: prender(zoom, 0.5, 3), x: prender(x, -1, 1), y: prender(y, -1, 1) });
   $('quadro-zoom').value = String(Math.round(enquadramento.zoom * 100));
@@ -37,20 +39,27 @@ export const zerarEnquadramento = () => {
 
 // Estes eventos são ouvidos no palco, antes de chegarem ao retrato: assim o zoom e o
 // arraste da câmera (em app.ts) nem ficam sabendo enquanto se enquadra
-const interceptar = <K extends keyof HTMLElementEventMap>(tipo: K, tratar: (evento: HTMLElementEventMap[K]) => void) => palco.addEventListener(tipo, evento => {
-  if (evento.target !== tela || !enquadrando()) return;
-  evento.stopPropagation();
-  tratar(evento);
-}, { capture: true, passive: false });
+const interceptar = <K extends keyof HTMLElementEventMap>(tipo: K, tratar: (evento: HTMLElementEventMap[K]) => void) =>
+  palco.addEventListener(
+    tipo,
+    evento => {
+      if (evento.target !== tela || !enquadrando()) return;
+      evento.stopPropagation();
+      tratar(evento);
+    },
+    { capture: true, passive: false },
+  );
 
 // Liga os controles; chamado por principal.ts
 export function iniciar() {
   for (const id of CONTROLES_DO_QUADRO) {
-    $(id).addEventListener('input', () => enquadrarEm({
-      zoom: Number($('quadro-zoom').value) / 100,
-      x: Number($('quadro-x').value) / 100,
-      y: Number($('quadro-y').value) / 100,
-    }));
+    $(id).addEventListener('input', () =>
+      enquadrarEm({
+        zoom: Number($('quadro-zoom').value) / 100,
+        x: Number($('quadro-x').value) / 100,
+        y: Number($('quadro-y').value) / 100,
+      }),
+    );
   }
   $('centralizar').addEventListener('click', () => enquadrarEm({ zoom: 1, x: 0, y: 0 }));
 
@@ -80,6 +89,9 @@ export function iniciar() {
     });
     arrasteDaFoto = { x: e.clientX, y: e.clientY };
   });
-  for (const fim of ['pointerup', 'pointercancel'] as const) interceptar(fim, () => { arrasteDaFoto = null; });
+  for (const fim of ['pointerup', 'pointercancel'] as const)
+    interceptar(fim, () => {
+      arrasteDaFoto = null;
+    });
   interceptar('click', () => {}); // o clique não aproxima a câmera
 }

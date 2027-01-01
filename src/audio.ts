@@ -6,12 +6,16 @@ import { manterNoTrecho, trecho } from './corte.ts';
 // A posição na lista é o número que o shader recebe
 export const ESTILOS_DE_SOM = ['Pulso', 'Equalizador', 'Anéis'];
 
-const BARRAS = 16;      // faixas do equalizador, dos graves aos agudos
-const ANEIS = 4;        // quantos anéis podem estar abertos ao mesmo tempo
+const BARRAS = 16; // faixas do equalizador, dos graves aos agudos
+const ANEIS = 4; // quantos anéis podem estar abertos ao mesmo tempo
 const VIDA_DO_ANEL = 2; // segundos
 
 // faixas de frequência, em hertz
-const FAIXAS = [[40, 160], [300, 2000], [4000, 10000]];
+const FAIXAS = [
+  [40, 160],
+  [300, 2000],
+  [4000, 10000],
+];
 
 export const musica = new Audio();
 
@@ -34,7 +38,7 @@ interface Analisador {
 
 // o que já foi ouvido: há um para a música tocando e outro a cada análise para o GIF
 const criarEscuta = (): Escuta => ({
-  som: [0, 0, 0],   // o que o desenho usa
+  som: [0, 0, 0], // o que o desenho usa
   media: [0, 0, 0], // volume habitual de cada faixa, para destacar as batidas
   barras: new Float32Array(BARRAS),
   inicioDosAneis: new Array(ANEIS).fill(-Infinity), // em segundos
@@ -108,13 +112,15 @@ function volumeDaFaixa(amostras: Uint8Array, taxa: number, de: number, ate: numb
 }
 
 // quantos segundos tem cada anel no instante `agora`
-const idadesDosAneis = (escuta: Escuta, agora: number) => escuta.inicioDosAneis.map(inicio => Math.min(agora - inicio, VIDA_DO_ANEL));
+const idadesDosAneis = (escuta: Escuta, agora: number) =>
+  escuta.inicioDosAneis.map(inicio => Math.min(agora - inicio, VIDA_DO_ANEL));
 
 // Atualiza o estado com o som do instante `agora` (em segundos)
 function ouvir(escuta: Escuta, fonte: Analisador, agora: number, tocando: boolean) {
   const amostras = new Uint8Array(fonte.frequencyBinCount);
   fonte.getByteFrequencyData(amostras);
-  const volumeEntre = (de: number, ate: number) => (tocando ? volumeDaFaixa(amostras, fonte.context.sampleRate, de, ate) : 0);
+  const volumeEntre = (de: number, ate: number) =>
+    tocando ? volumeDaFaixa(amostras, fonte.context.sampleRate, de, ate) : 0;
   const { som, media, barras, inicioDosAneis } = escuta;
 
   // equalizador: faixas cada vez mais largas, como o ouvido percebe, de 40 Hz a 10 kHz
@@ -162,38 +168,49 @@ export function atualizarSom() {
   manterNoTrecho(); // definido em corte.ts; aqui é conferido a cada quadro, sem atraso
   const agora = performance.now() / 1000;
   ouvir(aoVivo, analisador, agora, !musica.paused);
-  return !musica.paused || aoVivo.presenca > 0 || aoVivo.som.some(Boolean)
-    || idadesDosAneis(aoVivo, agora).some(idade => idade < VIDA_DO_ANEL);
+  return (
+    !musica.paused ||
+    aoVivo.presenca > 0 ||
+    aoVivo.som.some(Boolean) ||
+    idadesDosAneis(aoVivo, agora).some(idade => idade < VIDA_DO_ANEL)
+  );
 }
 
 // O Firefox não sabe pausar a análise sem tocar (OfflineAudioContext.suspend). Para ele, este
 // analisador faz as contas do AnalyserNode direto nas amostras do som, como a especificação
 // do Web Audio descreve: janela de Blackman, FFT, suavização e decibéis convertidos em bytes.
 function criarAnalisadorDeReserva(
-  contexto: BaseAudioContext, som: AudioBuffer, parte: Trecho,
+  contexto: BaseAudioContext,
+  som: AudioBuffer,
+  parte: Trecho,
   { fftSize, smoothingTimeConstant, minDecibels, maxDecibels }: AnalyserNode,
 ) {
   const taxa = som.sampleRate;
   const canais = Array.from({ length: som.numberOfChannels }, (_, c) => som.getChannelData(c));
   const inicio = Math.round(parte.inicio * taxa);
   const tamanho = Math.max(Math.min(Math.round(parte.fim * taxa), som.length) - inicio, 1);
-  const janela = Float32Array.from({ length: fftSize },
-    (_, i) => 0.42 - 0.5 * Math.cos(2 * Math.PI * i / fftSize) + 0.08 * Math.cos(4 * Math.PI * i / fftSize));
+  const janela = Float32Array.from(
+    { length: fftSize },
+    (_, i) => 0.42 - 0.5 * Math.cos((2 * Math.PI * i) / fftSize) + 0.08 * Math.cos((4 * Math.PI * i) / fftSize),
+  );
   const suave = new Float32Array(fftSize / 2);
-  const real = new Float32Array(fftSize), imaginario = new Float32Array(fftSize);
+  const real = new Float32Array(fftSize),
+    imaginario = new Float32Array(fftSize);
   let fim = 0; // até qual amostra já foi ouvido
 
   return {
     context: contexto,
     frequencyBinCount: fftSize / 2,
-    ouvirAte(amostra: number) { fim = amostra; },
+    ouvirAte(amostra: number) {
+      fim = amostra;
+    },
     getByteFrequencyData(destino: Uint8Array) {
       // as últimas `fftSize` amostras, em mono; antes do começo é silêncio, e o trecho se repete
       for (let i = 0; i < fftSize; i++) {
         const n = fim - fftSize + i;
         let valor = 0;
-        if (n >= 0) for (const canal of canais) valor += canal[inicio + n % tamanho];
-        real[i] = valor / canais.length * janela[i];
+        if (n >= 0) for (const canal of canais) valor += canal[inicio + (n % tamanho)];
+        real[i] = (valor / canais.length) * janela[i];
         imaginario[i] = 0;
       }
       transformarFourier(real, imaginario);
@@ -201,7 +218,7 @@ function criarAnalisadorDeReserva(
         const forca = Math.hypot(real[k], imaginario[k]) / fftSize;
         suave[k] = smoothingTimeConstant * suave[k] + (1 - smoothingTimeConstant) * forca;
         const decibeis = 20 * Math.log10(suave[k]);
-        destino[k] = Math.min(Math.max(255 / (maxDecibels - minDecibels) * (decibeis - minDecibels), 0), 255);
+        destino[k] = Math.min(Math.max((255 / (maxDecibels - minDecibels)) * (decibeis - minDecibels), 0), 255);
       }
     },
   };
@@ -210,7 +227,8 @@ function criarAnalisadorDeReserva(
 // Transformada rápida de Fourier, no próprio lugar (o tamanho precisa ser uma potência de 2)
 function transformarFourier(real: Float32Array, imaginario: Float32Array) {
   const total = real.length;
-  for (let i = 1, j = 0; i < total; i++) { // reordena as amostras pelos bits invertidos
+  for (let i = 1, j = 0; i < total; i++) {
+    // reordena as amostras pelos bits invertidos
     let bit = total >> 1;
     for (; j & bit; bit >>= 1) j ^= bit;
     j ^= bit;
@@ -220,11 +238,13 @@ function transformarFourier(real: Float32Array, imaginario: Float32Array) {
     }
   }
   for (let bloco = 2; bloco <= total; bloco *= 2) {
-    const angulo = -2 * Math.PI / bloco;
+    const angulo = (-2 * Math.PI) / bloco;
     for (let i = 0; i < total; i += bloco) {
       for (let k = 0; k < bloco / 2; k++) {
-        const cos = Math.cos(angulo * k), sen = Math.sin(angulo * k);
-        const a = i + k, b = a + bloco / 2;
+        const cos = Math.cos(angulo * k),
+          sen = Math.sin(angulo * k);
+        const a = i + k,
+          b = a + bloco / 2;
         const r = real[b] * cos - imaginario[b] * sen;
         const m = real[b] * sen + imaginario[b] * cos;
         real[b] = real[a] - r;
@@ -265,7 +285,12 @@ export async function analisarTrecho(segundos: number, arquivo = arquivoDaMusica
     fonte.start(0, parte.inicio);
     await contexto.startRendering();
   } else {
-    const reserva = criarAnalisadorDeReserva(contexto, fonte.buffer, { inicio: parte.inicio, fim: fonte.loopEnd }, leitor);
+    const reserva = criarAnalisadorDeReserva(
+      contexto,
+      fonte.buffer,
+      { inicio: parte.inicio, fim: fonte.loopEnd },
+      leitor,
+    );
     for (let n = 1; n * PASSO < segundos; n++) {
       // o navegador pausa em blocos de 128 amostras: paramos nos mesmos pontos que ele
       reserva.ouvirAte(Math.ceil(Math.floor(n * PASSO * contexto.sampleRate) / 128) * 128);

@@ -11,14 +11,21 @@ function quebrarLinhas(texto: string, largura: number) {
   const linhas: string[][] = [];
   let linha: string[] = []; // lista de caracteres, para um emoji não ser cortado ao meio
   for (let palavra of texto.split(/\s+/).filter(Boolean).map(separarCaracteres)) {
-    while (palavra.length > largura) { // palavra maior que a linha: aí não há jeito
-      if (linha.length) { linhas.push(linha); linha = []; }
+    while (palavra.length > largura) {
+      // palavra maior que a linha: aí não há jeito
+      if (linha.length) {
+        linhas.push(linha);
+        linha = [];
+      }
       linhas.push(palavra.slice(0, largura));
       palavra = palavra.slice(largura);
     }
     const junta = linha.length ? [...linha, ' ', ...palavra] : palavra;
     if (junta.length <= largura) linha = junta;
-    else { linhas.push(linha); linha = palavra; }
+    else {
+      linhas.push(linha);
+      linha = palavra;
+    }
   }
   if (linha.length) linhas.push(linha);
   return linhas;
@@ -62,7 +69,10 @@ export function esconderMensagem(retrato: Particulas, letras: string[], texto: s
   // centraliza o bloco no ponto escolhido, sem deixá-lo sair do retrato
   const prender = (valor: number, maximo: number) => Math.min(Math.max(Math.round(valor), 0), maximo);
   const posicaoDoBloco = lugar
-    ? { x: prender(lugar.x * colunas - largura / 2, colunas - largura), y: prender(lugar.y * linhas - altura / 2, linhas - altura) }
+    ? {
+        x: prender(lugar.x * colunas - largura / 2, colunas - largura),
+        y: prender(lugar.y * linhas - altura / 2, linhas - altura),
+      }
     : acharLugar(retrato.atributos.corFoto[0], colunas, linhas, largura, altura);
   const bloco = { ...posicaoDoBloco, largura, altura };
 

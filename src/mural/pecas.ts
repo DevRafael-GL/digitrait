@@ -11,10 +11,16 @@ import type { Arrumacao } from './tipos.ts';
 
 const MAXIMO_DE_PECAS = 20;
 
-const LADO_DA_PECA = telaDeToque ? 1200 : 2000;   // fotos grandes são reduzidas ao entrar
+const LADO_DA_PECA = telaDeToque ? 1200 : 2000; // fotos grandes são reduzidas ao entrar
 
 // onde cada foto nova aparece, para não caírem todas uma em cima da outra
-const LUGARES = [[0.3, 0.3], [0.7, 0.7], [0.7, 0.3], [0.3, 0.7], [0.5, 0.5]];
+const LUGARES = [
+  [0.3, 0.3],
+  [0.7, 0.7],
+  [0.7, 0.3],
+  [0.3, 0.7],
+  [0.5, 0.5],
+];
 
 export function criarPeca(imagem: ImageBitmap) {
   esquecerGrade();
@@ -43,8 +49,12 @@ export async function reduzida(origem: ImageBitmapSource) {
 export async function adicionarFotos(arquivos: Iterable<File>) {
   let falhas = 0;
   let sobraram = 0;
-  for (const arquivo of arquivos) { // uma de cada vez, para manter a ordem escolhida
-    if (pecas.length >= MAXIMO_DE_PECAS) { sobraram++; continue; }
+  for (const arquivo of arquivos) {
+    // uma de cada vez, para manter a ordem escolhida
+    if (pecas.length >= MAXIMO_DE_PECAS) {
+      sobraram++;
+      continue;
+    }
     try {
       criarPeca(await reduzida(arquivo));
       atualizarMural();
@@ -52,10 +62,14 @@ export async function adicionarFotos(arquivos: Iterable<File>) {
       falhas++;
     }
   }
-  avisoDoMural([
-    falhas && `${falhas} arquivo(s) não puderam ser abertos.`,
-    sobraram && `O mural aceita até ${MAXIMO_DE_PECAS} fotos.`,
-  ].filter(Boolean).join(' '));
+  avisoDoMural(
+    [
+      falhas && `${falhas} arquivo(s) não puderam ser abertos.`,
+      sobraram && `O mural aceita até ${MAXIMO_DE_PECAS} fotos.`,
+    ]
+      .filter(Boolean)
+      .join(' '),
+  );
 }
 
 // a última removida fica guardada para o Desfazer
@@ -108,7 +122,10 @@ export function alternarGrade() {
     }
     estado.antesDaGrade = null;
   } else {
-    estado.antesDaGrade = pecas.map((peca): Arrumacao[number] => [peca, { x: peca.x, y: peca.y, largura: peca.largura, corte: peca.corte }]);
+    estado.antesDaGrade = pecas.map((peca): Arrumacao[number] => [
+      peca,
+      { x: peca.x, y: peca.y, largura: peca.largura, corte: peca.corte },
+    ]);
     montarGrade();
   }
   atualizarMural();

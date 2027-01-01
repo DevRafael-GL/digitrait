@@ -15,12 +15,12 @@ export function criarParticulas({ colunas, linhas, pixels }: Amostra): Particula
   const total = colunas * linhas;
   const destino = new Float32Array(total * 2); // posição final
   const corFoto = new Float32Array(total * 3); // cor do pixel
-  const acaso = new Float32Array(total * 4);   // sorteios do movimento
-  const digito = new Float32Array(total);      // qual caractere (preenchido por distribuirCaracteres)
-  const destaque = new Float32Array(total);    // 1 = letra da mensagem escondida
+  const acaso = new Float32Array(total * 4); // sorteios do movimento
+  const digito = new Float32Array(total); // qual caractere (preenchido por distribuirCaracteres)
+  const destaque = new Float32Array(total); // 1 = letra da mensagem escondida
 
   for (let i = 0; i < total; i++) {
-    destino[i * 2] = (i % colunas + 0.5) * CELULA;
+    destino[i * 2] = ((i % colunas) + 0.5) * CELULA;
     destino[i * 2 + 1] = (Math.floor(i / colunas) + 0.5) * CELULA;
     for (let c = 0; c < 4; c++) acaso[i * 4 + c] = Math.random();
   }
@@ -43,7 +43,11 @@ export function criarParticulas({ colunas, linhas, pixels }: Amostra): Particula
 
 // Escolhe o caractere de cada partícula: sorteado, em sequência para
 // formar um texto, ou pelo brilho do ponto (ASCII)
-export function distribuirCaracteres({ atributos, largura }: Particulas, quantos: number, { emOrdem, porBrilho }: Pick<Caracteres, 'emOrdem' | 'porBrilho'>) {
+export function distribuirCaracteres(
+  { atributos, largura }: Particulas,
+  quantos: number,
+  { emOrdem, porBrilho }: Pick<Caracteres, 'emOrdem' | 'porBrilho'>,
+) {
   const [cores] = atributos.corFoto;
   const [digito] = atributos.digito;
   const colunas = largura / CELULA;
@@ -60,6 +64,6 @@ export function distribuirCaracteres({ atributos, largura }: Particulas, quantos
       digito[i] = Math.floor(nivel + Math.random());
       continue;
     }
-    digito[i] = emOrdem ? (inicioDaLinha + i % colunas) % quantos : Math.floor(Math.random() * quantos);
+    digito[i] = emOrdem ? (inicioDaLinha + (i % colunas)) % quantos : Math.floor(Math.random() * quantos);
   }
 }

@@ -10,11 +10,19 @@ export function criarPaleta(amostras: Uint8ClampedArray[]) {
   }
 
   function medir(grupo: number[][]) {
-    let canal = 0, faixa = 0;
+    let canal = 0,
+      faixa = 0;
     for (let c = 0; c < 3; c++) {
-      let min = 255, max = 0;
-      for (const p of grupo) { if (p[c] < min) min = p[c]; if (p[c] > max) max = p[c]; }
-      if (max - min > faixa) { faixa = max - min; canal = c; }
+      let min = 255,
+        max = 0;
+      for (const p of grupo) {
+        if (p[c] < min) min = p[c];
+        if (p[c] > max) max = p[c];
+      }
+      if (max - min > faixa) {
+        faixa = max - min;
+        canal = c;
+      }
     }
     return { grupo, canal, peso: faixa * grupo.length };
   }
@@ -41,16 +49,22 @@ export function criarPaleta(amostras: Uint8ClampedArray[]) {
 function indexar(dados: Uint8ClampedArray, paleta: Uint8Array, memoria: Int16Array) {
   const indices = new Uint8Array(dados.length / 4);
   for (let i = 0; i < indices.length; i++) {
-    const r = dados[i * 4] >> 3, g = dados[i * 4 + 1] >> 3, b = dados[i * 4 + 2] >> 3;
+    const r = dados[i * 4] >> 3,
+      g = dados[i * 4 + 1] >> 3,
+      b = dados[i * 4 + 2] >> 3;
     const chave = (r << 10) | (g << 5) | b;
     if (memoria[chave] < 0) {
-      let melhor = 0, menor = Infinity;
+      let melhor = 0,
+        menor = Infinity;
       for (let c = 0; c < 256; c++) {
         const dr = paleta[c * 3] - r * 8 - 4;
         const dg = paleta[c * 3 + 1] - g * 8 - 4;
         const db = paleta[c * 3 + 2] - b * 8 - 4;
         const distancia = dr * dr + dg * dg + db * db;
-        if (distancia < menor) { menor = distancia; melhor = c; }
+        if (distancia < menor) {
+          menor = distancia;
+          melhor = c;
+        }
       }
       memoria[chave] = melhor;
     }
@@ -62,10 +76,14 @@ function indexar(dados: Uint8ClampedArray, paleta: Uint8Array, memoria: Int16Arr
 // ---------- 3. Comprimir com LZW ----------
 // Sequências que se repetem ganham um código próprio num dicionário.
 function comprimir(indices: Uint8Array) {
-  const LIMPAR = 256, FIM = 257;
+  const LIMPAR = 256,
+    FIM = 257;
   const saida: number[] = [];
   const dicionario = new Map<number, number>();
-  let proximo = 258, bits = 9, acumulado = 0, sobra = 0;
+  let proximo = 258,
+    bits = 9,
+    acumulado = 0,
+    sobra = 0;
 
   function emitir(codigo: number) {
     acumulado |= codigo << sobra;
@@ -82,9 +100,13 @@ function comprimir(indices: Uint8Array) {
   for (let i = 1; i < indices.length; i++) {
     const chave = (atual << 8) | indices[i];
     const codigo = dicionario.get(chave);
-    if (codigo !== undefined) { atual = codigo; continue; }
+    if (codigo !== undefined) {
+      atual = codigo;
+      continue;
+    }
     emitir(atual);
-    if (proximo === 4096) { // dicionário cheio: recomeça
+    if (proximo === 4096) {
+      // dicionário cheio: recomeça
       emitir(LIMPAR);
       dicionario.clear();
       proximo = 258;

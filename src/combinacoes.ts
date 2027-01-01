@@ -4,8 +4,17 @@ import { $ } from './dom.ts';
 
 // o que um tema pode definir: só o nome e as quatro escolhas são obrigatórios
 interface Combinacao {
-  nome: string; estilo: string; caracteres: string; entrada: string; movimento: string;
-  detalhe?: number; brilho?: number; contraste?: number; nitidez?: number; granulado?: number; fundo?: boolean;
+  nome: string;
+  estilo: string;
+  caracteres: string;
+  entrada: string;
+  movimento: string;
+  detalhe?: number;
+  brilho?: number;
+  contraste?: number;
+  nitidez?: number;
+  granulado?: number;
+  fundo?: boolean;
 }
 
 // Todo tema parte destes ajustes, para dar o mesmo resultado não importa o que foi mexido antes.
@@ -13,17 +22,20 @@ interface Combinacao {
 const AJUSTES_PADRAO = { detalhe: 300, brilho: 1.2, contraste: 0, nitidez: 0, granulado: 0, fundo: false };
 
 const COMBINACOES: Combinacao[] = [
-  { nome: 'Clássico', estilo: 'foto',     caracteres: 'Números', entrada: 'Redemoinho', movimento: 'Nenhum' },
-  { nome: 'Terminal', estilo: 'terminal', caracteres: '0 e 1',   entrada: 'Digitação',  movimento: 'Nenhum' },
-  { nome: 'Cinema',   estilo: 'cinza',    caracteres: 'Números', entrada: 'Das luzes',  movimento: 'Relevo 3D' },
-  { nome: 'Oceano',   estilo: 'gelo',     caracteres: 'Números', entrada: 'Onda',       movimento: 'Água' },
-  { nome: 'Retrô',    estilo: 'ambar',    caracteres: 'ASCII',   entrada: 'Blocos',     movimento: 'Reflexo' },
-  { nome: 'Rosé',     estilo: 'rosado',   caracteres: 'Letras',  entrada: 'Espiral',    movimento: 'Respirar' },
+  { nome: 'Clássico', estilo: 'foto', caracteres: 'Números', entrada: 'Redemoinho', movimento: 'Nenhum' },
+  { nome: 'Terminal', estilo: 'terminal', caracteres: '0 e 1', entrada: 'Digitação', movimento: 'Nenhum' },
+  { nome: 'Cinema', estilo: 'cinza', caracteres: 'Números', entrada: 'Das luzes', movimento: 'Relevo 3D' },
+  { nome: 'Oceano', estilo: 'gelo', caracteres: 'Números', entrada: 'Onda', movimento: 'Água' },
+  { nome: 'Retrô', estilo: 'ambar', caracteres: 'ASCII', entrada: 'Blocos', movimento: 'Reflexo' },
+  { nome: 'Rosé', estilo: 'rosado', caracteres: 'Letras', entrada: 'Espiral', movimento: 'Respirar' },
 ];
 
 // Muda os próprios controles, para o painel mostrar o que foi escolhido
 function usarCombinacao(combinacao: Combinacao) {
-  const { estilo, caracteres, entrada, movimento, detalhe, brilho, contraste, nitidez, granulado, fundo } = { ...AJUSTES_PADRAO, ...combinacao };
+  const { estilo, caracteres, entrada, movimento, detalhe, brilho, contraste, nitidez, granulado, fundo } = {
+    ...AJUSTES_PADRAO,
+    ...combinacao,
+  };
   const escolher = (id: string, valor: string | number, evento: string) => {
     $(id).value = String(valor);
     $(id).dispatchEvent(new Event(evento));
@@ -49,20 +61,24 @@ function usarCombinacao(combinacao: Combinacao) {
 // Um tema fica marcado só enquanto todos os controles estiverem como ele define
 function temaEmUso(combinacao: Combinacao) {
   const t = { ...AJUSTES_PADRAO, ...combinacao };
-  return document.querySelector<HTMLInputElement>('input[name="estilo"]:checked')?.value === t.estilo
-    && $('caracteres').value === t.caracteres
-    && $('animacao').value === t.entrada
-    && $('movimento').value === t.movimento
-    && Number($('colunas').value) === t.detalhe
-    && Number($('brilho').value) === t.brilho
-    && Number($('contraste').value) === t.contraste
-    && Number($('nitidez').value) === t.nitidez
-    && Number($('granulado').value) === t.granulado
-    && $('fundo').checked === t.fundo;
+  return (
+    document.querySelector<HTMLInputElement>('input[name="estilo"]:checked')?.value === t.estilo &&
+    $('caracteres').value === t.caracteres &&
+    $('animacao').value === t.entrada &&
+    $('movimento').value === t.movimento &&
+    Number($('colunas').value) === t.detalhe &&
+    Number($('brilho').value) === t.brilho &&
+    Number($('contraste').value) === t.contraste &&
+    Number($('nitidez').value) === t.nitidez &&
+    Number($('granulado').value) === t.granulado &&
+    $('fundo').checked === t.fundo
+  );
 }
 
 function marcarTema() {
-  [...$('combinacoes').children].forEach((botao, i) => botao.setAttribute('aria-pressed', String(temaEmUso(COMBINACOES[i]))));
+  [...$('combinacoes').children].forEach((botao, i) =>
+    botao.setAttribute('aria-pressed', String(temaEmUso(COMBINACOES[i]))),
+  );
 }
 
 // Liga os controles; chamado por principal.ts

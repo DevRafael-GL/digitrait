@@ -192,7 +192,7 @@ function createFallbackAnalyser(
   const channels = Array.from({ length: sound.numberOfChannels }, (_, c) => sound.getChannelData(c));
   const start = Math.round(part.start * sampleRateHz);
   const size = Math.max(Math.min(Math.round(part.end * sampleRateHz), sound.length) - start, 1);
-  const dialog = Float32Array.from(
+  const blackmanWindow = Float32Array.from(
     { length: fftSize },
     (_, i) => 0.42 - 0.5 * Math.cos((2 * Math.PI * i) / fftSize) + 0.08 * Math.cos((4 * Math.PI * i) / fftSize),
   );
@@ -213,7 +213,7 @@ function createFallbackAnalyser(
         const n = end - fftSize + i;
         let value = 0;
         if (n >= 0) for (const channel of channels) value += channel[start + (n % size)];
-        real[i] = (value / channels.length) * dialog[i];
+        real[i] = (value / channels.length) * blackmanWindow[i];
         imaginary[i] = 0;
       }
       fourierTransform(real, imaginary);

@@ -5,51 +5,51 @@ import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { PROJETO, PASTA_TEMPORARIA, PUBLICADO } from './browser.mjs';
+import { PROJECT_ROOT, TEMP_DIR, PUBLISHED_DIR } from './browser.mjs';
 
 // monta em uma pasta temporária a versão que serve de referência
-async function prepararReferencia(referencia) {
-  const codigo = path.join(PASTA_TEMPORARIA, 'codigo');
-  for (const pasta of [codigo, PUBLICADO]) fs.rmSync(pasta, { recursive: true, force: true });
-  fs.mkdirSync(codigo, { recursive: true });
-  const pacote = path.join(PASTA_TEMPORARIA, 'codigo.tar');
-  execFileSync('git', ['archive', '--format=tar', `--output=${pacote}`, referencia], { cwd: PROJETO });
-  execFileSync('tar', ['-xf', '../codigo.tar'], { cwd: codigo });
+async function prepareReference(reference) {
+  const code = path.join(TEMP_DIR, 'codigo');
+  for (const folder of [code, PUBLISHED_DIR]) fs.rmSync(folder, { recursive: true, force: true });
+  fs.mkdirSync(code, { recursive: true });
+  const tarFile = path.join(TEMP_DIR, 'codigo.tar');
+  execFileSync('git', ['archive', '--format=tar', `--output=${tarFile}`, reference], { cwd: PROJECT_ROOT });
+  execFileSync('tar', ['-xf', '../codigo.tar'], { cwd: code });
 
   // a versão antiga, em JavaScript puro, é publicada como está; a com Vite precisa ser compilada
-  if (!fs.existsSync(path.join(codigo, 'vite.config.js'))) return fs.cpSync(codigo, PUBLICADO, { recursive: true });
-  const vite = await import(pathToFileURL(path.join(PROJETO, 'node_modules/vite/dist/node/index.js')).href);
-  await vite.build({ root: codigo, configFile: false, base: './', build: { outDir: PUBLICADO }, logLevel: 'error' });
+  if (!fs.existsSync(path.join(code, 'vite.config.js'))) return fs.cpSync(code, PUBLISHED_DIR, { recursive: true });
+  const vite = await import(pathToFileURL(path.join(PROJECT_ROOT, 'node_modules/vite/dist/node/index.js')).href);
+  await vite.build({ root: code, configFile: false, base: './', build: { outDir: PUBLISHED_DIR }, logLevel: 'error' });
 }
 
-const rodar = argumentos =>
+const run = args =>
   new Promise(ok => {
-    const processo = spawn(process.execPath, argumentos, { cwd: import.meta.dirname });
-    let saida = '';
-    processo.stdout.on('data', parte => (saida += parte));
-    processo.stderr.on('data', parte => (saida += parte));
-    const limite = setTimeout(() => processo.kill(), 180000);
-    processo.on('close', codigo => {
-      clearTimeout(limite);
-      console.log(saida);
-      ok(codigo === 0 ? null : argumentos.join(' '));
+    const child = spawn(process.execPath, args, { cwd: import.meta.dirname });
+    let output = '';
+    child.stdout.on('data', chunk => (output += chunk));
+    child.stderr.on('data', chunk => (output += chunk));
+    const timer = setTimeout(() => child.kill(), 180000);
+    child.on('close', code => {
+      clearTimeout(timer);
+      console.log(output);
+      ok(code === 0 ? null : args.join(' '));
     });
   });
 
-const referencia = process.argv[2] ?? 'origin/master';
-await prepararReferencia(referencia);
-console.log(`Comparando dist/ com ${referencia}\n`);
+const reference = process.argv[2] ?? 'origin/master';
+await prepareReference(reference);
+console.log(`Comparando dist/ com ${reference}\n`);
 
 // de duas em duas, para não abrir navegadores demais ao mesmo tempo
-const falhas = [];
-for (const dupla of [
+const failures = [];
+for (const batch of [
   [['controls.mjs'], ['gestures.mjs', 'celular']],
   [
     ['gestures.mjs', 'desktop'],
     ['gestures.mjs', 'arquivos'],
   ],
 ]) {
-  falhas.push(...(await Promise.all(dupla.map(rodar))).filter(Boolean));
+  failures.push(...(await Promise.all(batch.map(run))).filter(Boolean));
 }
-console.log(falhas.length ? `DIFERENÇAS ou falhas em: ${falhas.join(', ')}` : 'Nenhuma diferença.');
-process.exit(falhas.length ? 1 : 0);
+console.log(failures.length ? `DIFERENÇAS ou falhas em: ${failures.join(', ')}` : 'Nenhuma diferença.');
+process.exit(failures.length ? 1 : 0);

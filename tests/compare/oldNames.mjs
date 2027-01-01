@@ -1,15 +1,15 @@
 // Nomes do HTML antes da tradução para o inglês. A comparação com uma versão antiga do site
 // usa esta tabela para achar cada elemento. Cada linha é "antigo=novo".
-const tabela = texto =>
+const table = text =>
   Object.fromEntries(
-    texto
+    text
       .trim()
       .split(/\s+/)
-      .map(par => par.split('=').reverse()),
+      .map(pair => pair.split('=').reverse()),
   );
 
 // de novo para antigo
-export const IDS = tabela(`
+export const IDS = table(`
   arquivo=photo-input abrir-mural=open-mural aba-aparencia=tab-appearance aba-animacao=tab-animation
   aba-musica=tab-music aba-mensagem=tab-message painel-aparencia=panel-appearance painel-animacao=panel-animation
   painel-musica=panel-music painel-mensagem=panel-message combinacoes=presets estilos=color-styles
@@ -48,7 +48,7 @@ export const IDS = tabela(`
   tela-cheia=fullscreen-button
 `);
 
-export const CLASSES = tabela(`
+export const CLASSES = table(`
   aba=tab-panel abas=tabs abas-editor=editor-tabs ajustes=settings amostras=swatches andamento=progress-box
   botao=button coluna=column combinacoes=presets controle=control controles=controls corpo=dialog-body
   divisoria=divider dupla=pair escolha=chooser escolhas=photo-choices estilos=color-styles fim=editor-footer
@@ -61,33 +61,33 @@ export const CLASSES = tabela(`
   ligado=switched-on cheia=fullscreen editando=editing ativo=active
 `);
 
-export const ATRIBUTOS = tabela(`
+export const ATTRIBUTES = table(`
   data-aba=data-tab data-cor-borda=data-border-color data-ctl=data-control data-escolhe=data-chooses
   data-espelha=data-mirror data-formato=data-format data-giro=data-rotate data-quadro=data-ratio
 `);
 
 // valores dos atributos data-*
-export const VALORES_DE_DADOS = {
-  ferramenta: tabela('recorte=crop girar=rotate forma=outline cor=color'),
-  controle: tabela(`borda=border brilho=brightness cantos=corners contraste=contrast endireitar=straighten
+export const DATA_VALUES = {
+  tool: table('recorte=crop girar=rotate forma=outline cor=color'),
+  control: table(`borda=border brilho=brightness cantos=corners contraste=contrast endireitar=straighten
     esfumado=feather giro=rotation quadro=crop saturacao=saturation tamanho=size temperatura=temperature`),
-  formato: tabela('imagem=image texto=text'),
+  format: table('imagem=image texto=text'),
 };
 
 // nomes dos botões de escolha única (radio)
-export const NOMES_DE_GRUPO = tabela('formato=format qualidade=quality estilo=color-style');
+export const GROUP_NAMES = table('formato=format qualidade=quality estilo=color-style');
 
 // valores de campos, por id novo
-export const VALORES = {
-  animation: tabela(`Nenhuma=none Redemoinho=swirl Chuva=rain Explosão=explosion Espiral=spiral Onda=wave
+export const VALUES = {
+  animation: table(`Nenhuma=none Redemoinho=swirl Chuva=rain Explosão=explosion Espiral=spiral Onda=wave
     Digitação=typing Blocos=blocks Encontro=converge Decodificação=decoding`),
-  movement: tabela('Nenhum=none Bandeira=flag Água=water Respirar=breathe Reflexo=shine Crista=crest Cintilar=sparkle'),
-  charset: tabela('Números=numbers Letras=letters Símbolos=symbols ASCII=ascii Pixels=pixels'),
-  'sound-style': tabela('Pulso=pulse Equalizador=equalizer Anéis=rings'),
-  'video-quality': tabela('padrao=standard alta=high maxima=maximum'),
-  'video-duration': tabela('trecho=clip'),
+  movement: table('Nenhum=none Bandeira=flag Água=water Respirar=breathe Reflexo=shine Crista=crest Cintilar=sparkle'),
+  charset: table('Números=numbers Letras=letters Símbolos=symbols ASCII=ascii Pixels=pixels'),
+  'sound-style': table('Pulso=pulse Equalizador=equalizer Anéis=rings'),
+  'video-quality': table('padrao=standard alta=high maxima=maximum'),
+  'video-duration': table('trecho=clip'),
 };
 // nomes antigos com espaço não cabem na tabela acima
-Object.assign(VALORES.animation, { fromLights: 'Das luzes' });
-Object.assign(VALORES.movement, { relief3d: 'Relevo 3D', codeRain: 'Chuva de código' });
-Object.assign(VALORES.charset, { binary: '0 e 1', custom: 'Meu texto' });
+Object.assign(VALUES.animation, { fromLights: 'Das luzes' });
+Object.assign(VALUES.movement, { relief3d: 'Relevo 3D', codeRain: 'Chuva de código' });
+Object.assign(VALUES.charset, { binary: '0 e 1', custom: 'Meu texto' });

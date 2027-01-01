@@ -46,16 +46,18 @@ A foto é processada no seu computador e não é enviada a lugar nenhum.
 
 ## Como rodar no computador
 
-Precisa do [Node.js](https://nodejs.org) 22.13 ou mais novo.
+Precisa do [Node.js](https://nodejs.org) 22.18 ou mais novo.
 
 ```bash
 npm install               # só na primeira vez
 npm run dev               # abre um servidor local que atualiza ao salvar
-npm run tipos             # confere os tipos, sem gerar nada
+npm run tipos             # confere os tipos do app e dos testes
 npm run build             # confere os tipos e gera a pasta dist/, a mesma que é publicada
 npm run lint              # procura erros comuns (ESLint)
-npm run formatar          # formata o código em src/ (Prettier)
+npm run formatar          # formata o código em src/ e testes/ (Prettier)
 npm run conferir-formato  # avisa o que está fora do formato
+npm test                  # testa as contas e as regras de dependência
+npm run comparar          # compara com o site publicado (usa o Chrome)
 ```
 
 A publicação no GitHub Pages é automática a cada push na `master`
@@ -79,6 +81,8 @@ foto → amostragem → partículas → placa de vídeo
 ├── eslint.config.js    regras do verificador de código
 ├── .prettierrc.json    regras de formatação
 ├── css/estilo.css      aparência
+├── testes/             testes automáticos
+│   └── comparacao/     compara a versão nova com o site publicado
 └── src/
     ├── principal.ts    ponto de entrada: liga os módulos
     ├── dom.ts          atalhos da página

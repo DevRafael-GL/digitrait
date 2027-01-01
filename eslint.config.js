@@ -4,4 +4,10 @@ import js from '@eslint/js';
 import { defineConfig } from 'eslint/config';
 import ts from 'typescript-eslint';
 
-export default defineConfig({ ignores: ['dist/'] }, js.configs.recommended, ts.configs.recommended);
+export default defineConfig({ ignores: ['dist/'] }, js.configs.recommended, ts.configs.recommended, {
+  // os roteiros de comparação rodam no Node
+  files: ['testes/**/*.mjs'],
+  languageOptions: {
+    globals: { process: 'readonly', console: 'readonly', fetch: 'readonly', WebSocket: 'readonly', setTimeout: 'readonly', clearTimeout: 'readonly' },
+  },
+});

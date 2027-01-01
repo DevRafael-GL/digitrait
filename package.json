@@ -5,14 +5,17 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "tipos": "tsc",
+    "tipos": "tsc && tsc -p testes",
     "preview": "vite preview",
     "lint": "eslint .",
-    "formatar": "prettier --write src",
-    "conferir-formato": "prettier --check src"
+    "formatar": "prettier --write src testes",
+    "conferir-formato": "prettier --check src testes",
+    "test": "node --test \"testes/*.test.ts\"",
+    "comparar": "npm run build && node testes/comparacao/comparar.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
     "@typescript/native": "npm:typescript@^7.1.2",
     "eslint": "^10.17.0",
     "prettier": "^3.10.3",

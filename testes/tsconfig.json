@@ -1,0 +1,8 @@
+{
+  // os testes rodam no Node: mesmas regras do app, mais os tipos do Node
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client"]
+  },
+  "include": ["."]
+}

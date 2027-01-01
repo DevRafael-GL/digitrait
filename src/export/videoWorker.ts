@@ -97,35 +97,51 @@ async function generate({ aspect, audioFormat, particles, strip, frames, pcm }: 
   renderer.setCharacters(...strip);
   renderer.load(particles);
 
-  const encodeVideo = async (format: typeof aspect) => {
-    const image = encoder(VideoEncoder, format);
+  // `segment`: de quantos em quantos quadros o compressor é trocado por um novo
+  const encodeVideo = async (format: typeof aspect, segment = Infinity) => {
+    let image = encoder(VideoEncoder, format);
+    const samples: EncodedSample[] = [];
+    let description: Uint8Array | null = null;
+    const close = async () => {
+      await image.finish();
+      samples.push(...image.samples);
+      description ??= image.description;
+    };
     for (let i = 0; i < frames.length; i++) {
+      if (i > 0 && i % segment === 0) {
+        await close();
+        image = encoder(VideoEncoder, format);
+      }
       renderer.draw(frames[i]);
       const frame = new VideoFrame(canvas, {
         timestamp: Math.round((i * 1e6) / framerate),
         duration: Math.round(1e6 / framerate),
       });
-      image.encoder.encode(frame, { keyFrame: i % (framerate * 2) === 0 });
+      image.encoder.encode(frame, { keyFrame: i % segment === 0 || i % (framerate * 2) === 0 });
       frame.close();
       await image.slack(4);
       if (i % 5 === 0) postMessage({ done: (i + 1) / frames.length });
     }
-    await image.finish();
-    return image;
+    await close();
+    return { samples, description };
   };
 
   // O Firefox comprime com B-frames, que saem fora da ordem de exibição, e o MP4 daqui não os
-  // aceita. O perfil Baseline não tem B-frames: comprime um pouco menos, então só entra se precisar
+  // aceita: a segunda tentativa usa o perfil Baseline, que não os tem. Nela o compressor também é
+  // trocado a cada segundo, porque o do Firefox gasta quase tudo nos trechos agitados e depois
+  // borra a imagem até se recuperar; um compressor novo começa sem essa dívida
   let image;
+  let isBt601 = false; // o Firefox converte as cores assim, embora diga que usa BT.709
   try {
     image = await encodeVideo(aspect);
   } catch (error) {
     if (!(error instanceof OutOfOrderError)) throw error;
-    image = await encodeVideo({ ...aspect, codec: baselineProfile(aspect.codec) });
+    image = await encodeVideo({ ...aspect, codec: baselineProfile(aspect.codec) }, framerate);
+    isBt601 = true;
   }
 
   let sound: Mp4Audio | null = null;
-  if (pcm) {
+  if (pcm && audioFormat) {
     const audio = encoder(AudioEncoder, audioFormat);
     const { sampleRate: sampleRateHz, numberOfChannels: channels } = audioFormat;
     for (let i = 0; i < pcm[0].length; i += 4096) {
@@ -145,16 +161,19 @@ async function generate({ aspect, audioFormat, particles, strip, frames, pcm }: 
       await audio.slack(16);
     }
     await audio.finish();
+    const codec = audioFormat.codec === 'opus' ? 'opus' : 'aac';
     sound = {
+      codec,
       sampleRateHz,
       channels,
       bitrate: audioFormat.bitrate!,
       samples: audio.samples,
-      description: audio.description ?? new Uint8Array([0x11, 0x90]), // AAC-LC, 48 kHz, estéreo
+      // sem a ficha do AAC, vale a de AAC-LC, 48 kHz, estéreo
+      description: audio.description ?? (codec === 'aac' ? new Uint8Array([0x11, 0x90]) : null),
     };
   }
   return createMp4(
-    { width: width, height: height, fps: framerate, description: image.description!, samples: image.samples },
+    { width: width, height: height, fps: framerate, description: image.description!, samples: image.samples, isBt601 },
     sound,
   );
 }

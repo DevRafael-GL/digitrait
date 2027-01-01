@@ -21,12 +21,18 @@ export const VIDEO_QUALITIES = {
   high: { side: 1440, largest: 2560, bitrate: 30e6, codec: 'avc1.640033' },
   maximum: { side: 2160, largest: 3840, bitrate: 60e6, codec: 'avc1.640033' },
 };
-const AUDIO_FORMAT: AudioEncoderConfig & { sampleRate: number } = {
-  codec: 'mp4a.40.2',
-  sampleRate: 48000,
-  numberOfChannels: 2,
-  bitrate: 128000,
-};
+const AUDIO_SETTINGS = { sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 };
+// na ordem de preferência: o AAC toca em mais lugares; o Opus é para quem não comprime AAC (Firefox)
+const AUDIO_CODECS = ['mp4a.40.2', 'opus'];
+
+// o primeiro formato de som que este navegador sabe comprimir
+async function supportedAudioFormat() {
+  for (const codec of AUDIO_CODECS) {
+    const format = { codec, ...AUDIO_SETTINGS };
+    if ((await AudioEncoder.isConfigSupported(format)).supported) return format;
+  }
+  return null;
+}
 
 let useScreenRecording = false; // o segundo plano falhou: o próximo pedido grava a tela
 
@@ -113,12 +119,10 @@ function recordRequest() {
   };
 }
 
-async function isEnough(request: ReturnType<typeof recordRequest>) {
+async function isEnough(request: ReturnType<typeof recordRequest>, audioFormat: AudioEncoderConfig | null) {
   if (useScreenRecording || !window.Worker || !window.OffscreenCanvas || !window.VideoEncoder) return false;
-  if (request.music && !window.AudioEncoder) return false;
-  const image = await VideoEncoder.isConfigSupported(request.aspect);
-  const sound = !request.music || (await AudioEncoder.isConfigSupported(AUDIO_FORMAT));
-  return image.supported && (sound === true || sound.supported);
+  if (request.music && !audioFormat) return false;
+  return (await VideoEncoder.isConfigSupported(request.aspect)).supported;
 }
 
 function showProgress(stage: string, done?: number) {
@@ -146,7 +150,8 @@ async function generateVideo() {
   try {
     const request = recordRequest();
     showProgress('Preparando o vídeo...');
-    const isSupported = await isEnough(request);
+    const audioFormat = request.music && window.AudioEncoder ? await supportedAudioFormat() : null;
+    const isSupported = await isEnough(request, audioFormat);
     if (isCancelled()) return;
     if (!isSupported && request.isAboveDefault && !useScreenRecording) {
       return finishVideoJob('Este navegador não gera o vídeo nessa qualidade. Escolha a Padrão.');
@@ -161,7 +166,7 @@ async function generateVideo() {
       showProgress('Analisando a música...');
       const { file, part, seconds, style, intensity, circle } = request.music;
       const analyzedSound = await analyzeClip(seconds, file, part);
-      pcm = await cutAudio(file!, part, seconds, AUDIO_FORMAT.sampleRate);
+      pcm = await cutAudio(file!, part, seconds, AUDIO_SETTINGS.sampleRate);
       for (const frame of request.frames)
         frame.music = soundForDrawing(analyzedSound(frame.time!), style, intensity, circle);
     }
@@ -176,7 +181,7 @@ async function generateVideo() {
       };
       current.worker!.onerror = e => fail(new Error(e.message));
       // o arquivo da música fica aqui: o worker recebe o som já cortado, em pcm
-      current.worker!.postMessage({ ...request, music: undefined, audioFormat: AUDIO_FORMAT, pcm });
+      current.worker!.postMessage({ ...request, music: undefined, audioFormat, pcm });
     });
     download(blob, 'digitrait.mp4');
     finishVideoJob('Vídeo gerado. Veja os downloads do navegador.');

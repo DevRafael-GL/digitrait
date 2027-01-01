@@ -1,4 +1,4 @@
-// Junta o vídeo (H.264) e o som (AAC), já comprimidos pelo navegador, num arquivo MP4.
+// Junta o vídeo (H.264) e o som (AAC ou Opus), já comprimidos pelo navegador, num arquivo MP4.
 // O MP4 é uma árvore de "caixas": 4 bytes de tamanho, 4 de nome e o conteúdo.
 // Roda dentro do worker (videoWorker.ts): não use nada da página aqui.
 
@@ -12,12 +12,14 @@ export interface Mp4Video {
   fps: number;
   description: Uint8Array;
   samples: EncodedSample[];
+  isBt601?: boolean; // as cores foram convertidas pela fórmula antiga (BT.601)
 }
 export interface Mp4Audio {
+  codec: 'aac' | 'opus';
   sampleRateHz: number;
   channels: number;
   bitrate: number;
-  description: Uint8Array;
+  description: Uint8Array | null; // a ficha que o compressor devolve (no Opus, o cabeçalho "OpusHead")
   samples: EncodedSample[];
 }
 interface Chunk {
@@ -32,7 +34,27 @@ interface Track {
   step: number;
   samples: EncodedSample[];
   entrance: Uint8Array;
+  skip?: number; // amostras do começo que o player não deve tocar
   chunks?: Chunk[];
+}
+
+// A "avcC" diz ao player como decodificar o vídeo: leva os blocos SPS e PPS do H.264. O Firefox
+// pode entregar essa ficha com um byte repetido, e o leitor do Windows recusa o arquivo. Quando o
+// primeiro quadro traz os mesmos blocos (caso do Firefox), a ficha é montada a partir deles
+function videoDescription({ description, samples }: Mp4Video) {
+  const frame = samples[0].data;
+  const blocks = new Map<number, Uint8Array>();
+  // cada bloco do quadro vem depois do próprio tamanho, em 4 bytes; o tipo está no primeiro byte
+  for (let at = 0; at + 4 < frame.length;) {
+    const size = new DataView(frame.buffer, frame.byteOffset + at).getUint32(0);
+    const block = frame.subarray(at + 4, at + 4 + size);
+    blocks.set(block[0] & 31, block);
+    at += 4 + size;
+  }
+  const sps = blocks.get(7);
+  const pps = blocks.get(8);
+  if (!sps || !pps || sps[1] !== 66) return description; // 66: perfil Baseline
+  return new Uint8Array([1, ...sps.subarray(1, 4), 0xff, 0xe1, 0, sps.length, ...sps, 1, 0, pps.length, ...pps]);
 }
 
 export function createMp4(video: Mp4Video, sound: Mp4Audio | null) {
@@ -74,11 +96,15 @@ export function createMp4(video: Mp4Video, sound: Mp4Audio | null) {
         u16(1),
         zeros(32),
         u16(24, 0xffff),
-        box('avcC', video.description),
+        box('avcC', videoDescription(video)),
+        // sem o aviso, o player supõe BT.709 em vídeos grandes e o vermelho puxa para o laranja.
+        // Os números: primárias BT.709, curva BT.709, fórmula BT.601, faixa limitada
+        ...(video.isBt601 ? [box('colr', text('nclx'), u16(1, 1, 6), u8(0))] : []),
       ),
     },
   ];
-  if (sound) {
+  // a ficha do AAC
+  function aacEntry(sound: Mp4Audio) {
     // o "esds" é a ficha do AAC, em blocos aninhados (número do bloco, tamanho, conteúdo)
     const block = (value: number, ...content: Uint8Array[]) => {
       const c = join(content);
@@ -88,23 +114,34 @@ export function createMp4(video: Mp4Video, sound: Mp4Audio | null) {
       3,
       u16(1),
       u8(0),
-      block(4, u8(0x40, 0x15, 0, 0, 0), u32(sound.bitrate, sound.bitrate), block(5, sound.description)),
+      block(4, u8(0x40, 0x15, 0, 0, 0), u32(sound.bitrate, sound.bitrate), block(5, sound.description!)),
       block(6, u8(2)),
     );
+    return soundEntry('mp4a', sound, isComplete('esds', 0, esds));
+  }
+
+  // os campos que toda trilha de som tem, seguidos da ficha do formato
+  function soundEntry(name: string, { channels, sampleRateHz }: Mp4Audio, details: Uint8Array) {
+    return box(name, zeros(6), u16(1), zeros(8), u16(channels, 16, 0, 0), u32(sampleRateHz * 65536), details);
+  }
+
+  if (sound) {
+    const isOpus = sound.codec === 'opus';
+    // o OpusHead guarda os números com o byte menor primeiro; o MP4, com o maior
+    const preSkip = isOpus && sound.description ? sound.description[10] | (sound.description[11] << 8) : 312;
     tracks.push({
       type: 'soun',
       scale: sound.sampleRateHz,
-      step: 1024,
+      step: isOpus ? 960 : 1024, // amostras por pacote: 20 ms no Opus
+      skip: isOpus ? preSkip : 0,
       samples: sound.samples,
-      entrance: box(
-        'mp4a',
-        zeros(6),
-        u16(1),
-        zeros(8),
-        u16(sound.channels, 16, 0, 0),
-        u32(sound.sampleRateHz * 65536),
-        isComplete('esds', 0, esds),
-      ),
+      entrance: isOpus
+        ? soundEntry(
+            'Opus',
+            sound,
+            box('dOps', u8(0, sound.channels), u16(preSkip), u32(sound.sampleRateHz), u16(0), u8(0)),
+          )
+        : aacEntry(sound),
     });
   }
 
@@ -154,6 +191,8 @@ export function createMp4(video: Mp4Video, sound: Mp4Audio | null) {
         matrix,
         u32(isVideo ? video.width * 65536 : 0, isVideo ? video.height * 65536 : 0),
       ),
+      // o Opus começa com um trecho de aquecimento: a lista de edição manda pular
+      ...(track.skip ? [box('edts', isComplete('elst', 0, u32(1, durationInMs, track.skip, 0x10000)))] : []),
       box(
         'mdia',
         isComplete('mdhd', 0, u32(0, 0, scale, total), u16(0x55c4, 0)),

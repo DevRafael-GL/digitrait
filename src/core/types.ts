@@ -138,7 +138,7 @@ export interface VideoRequest {
 
 // o pedido como chega ao worker
 export interface WorkerRequest extends VideoRequest {
-  audioFormat: AudioEncoderConfig;
+  audioFormat: AudioEncoderConfig | null; // null quando o vídeo não tem música
   pcm: Float32Array<ArrayBuffer>[] | null;
 }
 

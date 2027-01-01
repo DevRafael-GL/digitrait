@@ -1,12 +1,12 @@
 // Mural: várias fotos arrastadas, redimensionadas e sobrepostas. No fim viram uma imagem só,
 // que segue o mesmo caminho de uma foto comum: o resto do programa nem fica sabendo.
 // Os outros arquivos desta pasta cuidam de cada parte; aqui ficam a entrada e os controles.
-import type { Piece } from '../tipos.ts';
-import { isTouchScreen, $ } from '../dom.ts';
+import type { Piece } from '../core/types.ts';
+import { isTouchScreen, $ } from '../core/dom.ts';
 import { usePhoto } from '../app.ts';
-import { forgetGrid, snapPosition, snapSize, buildGrid } from './grade.ts';
-import { state, preview, muralDialog, measurements, pieces, select } from './estado.ts';
-import { clampToRange, box, fullPhotoZoom } from './geometria.ts';
+import { forgetGrid, snapPosition, snapSize, buildGrid } from './grid.ts';
+import { state, preview, muralDialog, measurements, pieces, select } from './state.ts';
+import { clampToRange, box, fullPhotoZoom } from './geometry.ts';
 import {
   showMuralNotice,
   panPhoto,
@@ -18,14 +18,14 @@ import {
   setColorAdjustment,
   setBorderColor,
   setPieceSize,
-} from './painel.ts';
-import { createPiece, downscaled, reorder, remove, toggleGrid, addPhotos } from './pecas.ts';
-import { updateMural } from './vista.ts';
-import { paintMural, previewScale, drawPreview } from './desenho.ts';
+} from './panel.ts';
+import { createPiece, downscaled, reorder, remove, toggleGrid, addPhotos } from './pieces.ts';
+import { updateMural } from './view.ts';
+import { paintMural, previewScale, drawPreview } from './drawing.ts';
 import { openEditor, closeEditor, restore, cancelEdit, rotate, setFrame } from './editor.ts';
-import { COLOR_ADJUSTMENTS } from './imagens.ts';
-import type { Gesture, EditorTab } from './tipos.ts';
-import { photo } from '../estado.ts';
+import { COLOR_ADJUSTMENTS } from './images.ts';
+import type { Gesture, EditorTab } from './types.ts';
+import { photo } from '../core/state.ts';
 
 const MURAL_SIDE = isTouchScreen ? 1080 : 1920; // maior lado da imagem gerada
 
@@ -83,7 +83,7 @@ async function exportMural() {
   usePhoto(image);
 }
 
-// Liga os controles; chamado por principal.ts
+// Liga os controles; chamado por main.ts
 export function init() {
   muralList.addEventListener('pointerdown', event => {
     const button = (event.target as Element).closest('button');

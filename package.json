@@ -5,13 +5,13 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "tipos": "tsc && tsc -p testes",
+    "tipos": "tsc && tsc -p tests",
     "preview": "vite preview",
     "lint": "eslint .",
-    "formatar": "prettier --write src testes",
-    "conferir-formato": "prettier --check src testes",
-    "test": "node --test \"testes/*.test.ts\"",
-    "comparar": "npm run build && node testes/comparacao/comparar.mjs"
+    "formatar": "prettier --write src tests",
+    "conferir-formato": "prettier --check src tests",
+    "test": "node --test \"tests/*.test.ts\"",
+    "comparar": "npm run build && node tests/compare/compare.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

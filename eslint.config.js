@@ -6,7 +6,7 @@ import ts from 'typescript-eslint';
 
 export default defineConfig({ ignores: ['dist/'] }, js.configs.recommended, ts.configs.recommended, {
   // os roteiros de comparação rodam no Node
-  files: ['testes/**/*.mjs'],
+  files: ['tests/**/*.mjs'],
   languageOptions: {
     globals: { process: 'readonly', console: 'readonly', fetch: 'readonly', WebSocket: 'readonly', setTimeout: 'readonly', clearTimeout: 'readonly' },
   },

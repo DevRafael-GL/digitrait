@@ -1,11 +1,11 @@
 // A edição de uma foto: abrir e fechar o painel, girar, recortar e restaurar.
-import type { Piece } from '../tipos.ts';
-import { state, pieces, preview } from './estado.ts';
-import { showMuralNotice, showTools } from './painel.ts';
-import { updateMural } from './vista.ts';
-import { createThumbnail, COLOR_ADJUSTMENTS } from './imagens.ts';
-import { pieceAspectRatio, clampToRange, keepArea } from './geometria.ts';
-import { forgetGrid } from './grade.ts';
+import type { Piece } from '../core/types.ts';
+import { state, pieces, preview } from './state.ts';
+import { showMuralNotice, showTools } from './panel.ts';
+import { updateMural } from './view.ts';
+import { createThumbnail, COLOR_ADJUSTMENTS } from './images.ts';
+import { pieceAspectRatio, clampToRange, keepArea } from './geometry.ts';
+import { forgetGrid } from './grid.ts';
 
 const isKept = (image: ImageBitmap) => !!state.beforeEdit?.pieces.some(({ data }) => data.image === image);
 

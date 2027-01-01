@@ -1,20 +1,30 @@
 // Liga a interface às outras partes: controles, câmera e animação.
-import type { Appearance, Block, PngTile, ColorStyle, Particles, Point, SoundFrame, Strip, View } from './tipos.ts';
-import { $, isTouchScreen } from './dom.ts';
-import { createRenderer, WAVE_MARGIN } from './renderizador.ts';
-import { STYLES } from './estilos.ts';
-import { openPhoto, samplePhoto } from './foto.ts';
-import { updateMenu } from './menu.ts';
-import { CHARSETS, readCharacters } from './caracteres.ts';
-import { paintParticles, createParticles, distributeCharacters, CELL } from './particulas.ts';
-import { embedMessage } from './mensagem.ts';
-import { hasAudio, liveSound, updateSound, SOUND_STYLES, loadAudio, removeAudio, play } from './audio.ts';
-import { MOVEMENTS, ANIMATIONS } from './animacoes.ts';
-import { openTab } from './abas.ts';
-import { wait } from './utilidades.ts';
-import { videoJob, photo, setPhoto, isPixelMode } from './estado.ts';
-import { resetFraming } from './controlesDoQuadro.ts';
-import { music } from './musica.ts';
+import type {
+  Appearance,
+  Block,
+  PngTile,
+  ColorStyle,
+  Particles,
+  Point,
+  SoundFrame,
+  Strip,
+  View,
+} from './core/types.ts';
+import { $, isTouchScreen } from './core/dom.ts';
+import { createRenderer, WAVE_MARGIN } from './portrait/renderer.ts';
+import { STYLES } from './core/colorStyles.ts';
+import { openPhoto, samplePhoto } from './portrait/photo.ts';
+import { updateMenu } from './ui/menu.ts';
+import { CHARSETS, readCharacters } from './core/charsets.ts';
+import { paintParticles, createParticles, distributeCharacters, CELL } from './portrait/particles.ts';
+import { embedMessage } from './portrait/hiddenMessage.ts';
+import { hasAudio, liveSound, updateSound, SOUND_STYLES, loadAudio, removeAudio, play } from './audio/soundReaction.ts';
+import { MOVEMENTS, ANIMATIONS } from './core/animations.ts';
+import { openTab } from './ui/tabs.ts';
+import { wait } from './core/utils.ts';
+import { videoJob, photo, setPhoto, isPixelMode } from './core/state.ts';
+import { resetFraming } from './ui/framingControls.ts';
+import { music } from './audio/musicPlayer.ts';
 
 // um ponto da janela, como vem nos eventos do mouse e do toque
 interface ClientPoint {
@@ -85,7 +95,7 @@ export async function usePhoto(newImage: ImageBitmap) {
   stopPicking();
   for (const id of ['replay', 'open-download', 'save-png', 'save-gif', 'save-video', 'copy-text'])
     $(id).disabled = false;
-  if (videoJob) $('save-video').disabled = true; // um vídeo por vez (video.ts)
+  if (videoJob) $('save-video').disabled = true; // um vídeo por vez (videoExport.ts)
   showUsageHint();
   resetFraming(); // o da foto anterior não serve para esta
   buildPortrait();
@@ -497,7 +507,7 @@ export function setReveal(value: number) {
   reveal = value;
 }
 
-// Liga os controles; chamado por principal.ts
+// Liga os controles; chamado por main.ts
 export function init() {
   if (isTouchScreen) $('columns').max = '480';
 

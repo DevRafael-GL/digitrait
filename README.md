@@ -54,7 +54,7 @@ npm run dev               # abre um servidor local que atualiza ao salvar
 npm run tipos             # confere os tipos do app e dos testes
 npm run build             # confere os tipos e gera a pasta dist/, a mesma que é publicada
 npm run lint              # procura erros comuns (ESLint)
-npm run formatar          # formata o código em src/ e testes/ (Prettier)
+npm run formatar          # formata o código em src/ e tests/ (Prettier)
 npm run conferir-formato  # avisa o que está fora do formato
 npm test                  # testa as contas e as regras de dependência
 npm run comparar          # compara com o site publicado (usa o Chrome)
@@ -75,60 +75,70 @@ foto → amostragem → partículas → placa de vídeo
 
 ## Organização
 
+Os arquivos ficam em pastas por assunto:
+
 ```
-├── index.html          estrutura da página
-├── vite.config.js      compilação
-├── eslint.config.js    regras do verificador de código
-├── .prettierrc.json    regras de formatação
-├── css/estilo.css      aparência
-├── testes/             testes automáticos
-│   └── comparacao/     compara a versão nova com o site publicado
+├── index.html            estrutura da página
+├── vite.config.js        compilação
+├── eslint.config.js      regras do verificador de código
+├── .prettierrc.json      regras de formatação
+├── css/styles.css        aparência
+├── tests/                testes automáticos
+│   └── compare/          compara a versão nova com o site publicado
 └── src/
-    ├── principal.ts    ponto de entrada: liga os módulos
-    ├── dom.ts          atalhos da página
-    ├── estado.ts       o que várias partes precisam saber (a foto, o vídeo em andamento)
-    ├── utilidades.ts   funções pequenas de uso geral
-    ├── tipos.ts        formato dos dados trocados entre os módulos
-    ├── foto.ts         abre e amostra a imagem
-    ├── enquadrar.ts    posiciona a foto dentro do retrato
-    ├── controlesDoQuadro.ts os controles do enquadramento
-    ├── particulas.ts   gera os dados de cada número
-    ├── shaders.ts      programas GLSL (movimento e cor)
-    ├── renderizador.ts conversa com o WebGL
-    ├── animacoes.ts    listas de entradas e movimentos
-    ├── caracteres.ts   conjuntos de caracteres
-    ├── texto.ts        copiar o retrato como texto
-    ├── mensagem.ts     a mensagem escondida no retrato
-    ├── abas.ts         as abas do painel
-    ├── telacheia.ts    retrato em tela cheia
-    ├── baixar.ts       a janela Baixar, com as opções de cada formato
-    ├── mural/          montagem de várias fotos numa imagem só
-    │   ├── mural.ts    entrada: ponteiro, teclado e imagem final
-    │   ├── estado.ts   as fotos e o que está sendo feito com elas
-    │   ├── pecas.ts    adicionar, remover e reordenar
-    │   ├── desenho.ts  pinta a prévia e a imagem final
-    │   ├── vista.ts    atualiza a lista e os botões
-    │   ├── editor.ts   girar, recortar e restaurar uma foto
-    │   ├── painel.ts   os controles de edição
-    │   ├── grade.ts    grade e alinhamento
-    │   ├── geometria.ts contas de posição e tamanho
-    │   ├── imagens.ts  cor e miniaturas
-    │   └── tipos.ts    tipos usados só no mural
-    ├── menu.ts         o que aparece no menu em cada situação
-    ├── video.ts        pede o vídeo ao Web Worker
-    ├── trabalhador.ts  o worker: desenha e comprime o vídeo
-    ├── mp4.ts          monta o arquivo MP4
-    ├── audio.ts        toca e analisa a música
-    ├── musica.ts       o elemento de música e o trecho escolhido
-    ├── corte.ts        início e fim do trecho da música
-    ├── combinacoes.ts  os temas prontos
-    ├── estilos.ts      lista dos estilos de cor
-    ├── app.ts          controles, câmera e animação
-    ├── gif.ts          codificador de GIF
-    └── exportar.ts     salva o PNG, gera o GIF e grava o vídeo
+    ├── main.ts           ponto de entrada: liga os módulos
+    ├── app.ts            controles, câmera e animação
+    ├── core/             a base, usada por todas as outras pastas
+    │   ├── dom.ts          atalhos da página
+    │   ├── state.ts        o que várias partes precisam saber (a foto, o vídeo em andamento)
+    │   ├── types.ts        formato dos dados trocados entre os módulos
+    │   ├── utils.ts        funções pequenas de uso geral
+    │   ├── animations.ts   listas de entradas e movimentos
+    │   ├── charsets.ts     conjuntos de caracteres
+    │   └── colorStyles.ts  lista dos estilos de cor
+    ├── portrait/         da foto aos números na tela
+    │   ├── photo.ts          abre e amostra a imagem
+    │   ├── particles.ts      gera os dados de cada número
+    │   ├── hiddenMessage.ts  a mensagem escondida no retrato
+    │   ├── shaders.ts        programas GLSL (movimento e cor)
+    │   └── renderer.ts       conversa com o WebGL
+    ├── audio/            a música
+    │   ├── soundReaction.ts  toca e analisa o som
+    │   ├── musicPlayer.ts    o elemento de música e o trecho escolhido
+    │   └── musicClip.ts      início e fim do trecho
+    ├── export/           o que sai do app
+    │   ├── exportFiles.ts  salva o PNG, gera o GIF e grava a tela
+    │   ├── videoExport.ts  pede o vídeo ao Web Worker
+    │   ├── videoWorker.ts  o worker: desenha e comprime o vídeo
+    │   ├── mp4Muxer.ts     monta o arquivo MP4
+    │   ├── gifEncoder.ts   codificador de GIF
+    │   └── textExport.ts   copiar o retrato como texto
+    ├── mural/            montagem de várias fotos numa imagem só
+    │   ├── mural.ts     entrada: ponteiro, teclado e imagem final
+    │   ├── state.ts     as fotos e o que está sendo feito com elas
+    │   ├── pieces.ts    adicionar, remover e reordenar
+    │   ├── drawing.ts   pinta a prévia e a imagem final
+    │   ├── view.ts      atualiza a lista e os botões
+    │   ├── editor.ts    girar, recortar e restaurar uma foto
+    │   ├── panel.ts     os controles de edição
+    │   ├── grid.ts      grade e alinhamento
+    │   ├── geometry.ts  contas de posição e tamanho
+    │   ├── images.ts    cor e miniaturas
+    │   └── types.ts     tipos usados só no mural
+    └── ui/               partes da interface
+        ├── tabs.ts             as abas do painel
+        ├── menu.ts             o que aparece no menu em cada situação
+        ├── presets.ts          os temas prontos
+        ├── framingGestures.ts  posiciona a foto dentro do retrato
+        ├── framingControls.ts  os controles do enquadramento
+        ├── downloadDialog.ts   a janela Baixar, com as opções de cada formato
+        └── fullscreen.ts       retrato em tela cheia
 ```
 
+A regra principal: `core/` não importa nada das outras pastas. Assim a base pode ser usada em
+qualquer lugar sem criar dependências circulares, e um teste impede que a regra seja quebrada.
+
 Cada arquivo é um módulo ES: declara com `import` o que usa e expõe com `export` só o que os
-outros precisam. O `index.html` carrega apenas o `principal.ts`, que chama o `iniciar()` de cada
+outros precisam. O `index.html` carrega apenas o `main.ts`, que chama o `iniciar()` de cada
 módulo numa ordem fixa, pois ela decide a ordem em que os eventos são tratados. Por serem
 módulos, a página precisa de um servidor (`npm run dev`) e não abre com duplo clique.

@@ -2,7 +2,7 @@
 // nenhuma opção aparecer onde não tem efeito.
 import { $, telaDeToque } from './dom.ts';
 import { EFEITOS_DE_CARACTERES } from './animacoes.ts';
-import { temAudio, ESTILOS_DE_SOM } from './audio.ts';
+import { temAudio } from './audio.ts';
 import { modoPixel, foto } from './estado.ts';
 
 export function atualizarMenu() {
@@ -18,8 +18,8 @@ export function atualizarMenu() {
 
   // efeitos feitos para os caracteres saem do menu no modo Pixels
   for (const [id, padrao] of [
-    ['animacao', 'Redemoinho'],
-    ['movimento', 'Nenhum'],
+    ['animacao', 'swirl'],
+    ['movimento', 'none'],
   ]) {
     for (const opcao of $<HTMLSelectElement>(id).options)
       opcao.hidden = opcao.disabled = pixels && EFEITOS_DE_CARACTERES.includes(opcao.value);
@@ -27,14 +27,14 @@ export function atualizarMenu() {
   }
 
   // sem animação de entrada não há o que repetir
-  $('repetir').disabled = !comFoto || $<HTMLSelectElement>('animacao').value === 'Nenhuma';
+  $('repetir').disabled = !comFoto || $<HTMLSelectElement>('animacao').value === 'none';
   $('opcao-mouse').hidden = telaDeToque; // em tela de toque não há cursor para seguir
 
   const comMusica = temAudio();
   $('sem-musica').hidden = comMusica;
-  const aneis = ESTILOS_DE_SOM[$<HTMLSelectElement>('estilo-som').selectedIndex] === 'Anéis';
+  const aneis = $<HTMLSelectElement>('estilo-som').value === 'rings';
   $('controle-circulo').hidden = !aneis;
-  $('dica-aneis').hidden = !aneis || $<HTMLSelectElement>('movimento').value === 'Água';
+  $('dica-aneis').hidden = !aneis || $<HTMLSelectElement>('movimento').value === 'water';
 }
 
 // Liga os controles; chamado por principal.ts

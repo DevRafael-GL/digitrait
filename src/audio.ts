@@ -4,7 +4,12 @@ import type { Som, Trecho } from './tipos.ts';
 import { manterNoTrecho, trecho, musica } from './musica.ts';
 
 // A posição na lista é o número que o shader recebe
-export const ESTILOS_DE_SOM = ['Pulso', 'Equalizador', 'Anéis'];
+export type SoundStyleId = 'pulse' | 'equalizer' | 'rings';
+export const ESTILOS_DE_SOM: { id: SoundStyleId; label: string }[] = [
+  { id: 'pulse', label: 'Pulso' },
+  { id: 'equalizer', label: 'Equalizador' },
+  { id: 'rings', label: 'Anéis' },
+];
 
 const BARRAS = 16; // faixas do equalizador, dos graves aos agudos
 const ANEIS = 4; // quantos anéis podem estar abertos ao mesmo tempo

@@ -59,7 +59,7 @@ async function desktop(p) {
     f = ferramentas(p, js),
     r = {};
   // câmera, sem movimento nem animação para a tela assentar
-  await js(`preencherCampo('animacao', 'Nenhuma', 'change'); await esperar(1500)`);
+  await js(`preencherCampo('animacao', 'none', 'change'); await esperar(1500)`);
   const [tx, ty, tw, th] = await f.caixa('#tela'),
     cx = tx + tw / 2,
     cy = ty + th / 2;
@@ -187,7 +187,7 @@ async function celular(p) {
     const [x, y, w, a] = await f.caixa(sel);
     await dedo(x + w / 2, y + a / 2, 0, 0);
   };
-  await js(`preencherCampo('animacao', 'Nenhuma', 'change'); await esperar(2000)`);
+  await js(`preencherCampo('animacao', 'none', 'change'); await esperar(2000)`);
   r.retrato = await f.tela();
   r.detalheMaximo = await js(`return [$('colunas').max, $('opcao-mouse').hidden]`);
   await toque('#abrir-mural');
@@ -218,11 +218,11 @@ async function arquivosGerados(p) {
       `const b = await __blobs['${nome}']; return await new Promise(ok => { const l = new FileReader(); l.onload = () => ok(l.result.split(',')[1]); l.readAsDataURL(b); })`,
     );
   await js(
-    `preencherCampo('animacao', 'Nenhuma', 'change'); await esperar(800); $('salvar').click(); await aguardarAte(() => __saidas.includes('digitrait.png')); await esperar(800)`,
+    `preencherCampo('animacao', 'none', 'change'); await esperar(800); $('salvar').click(); await aguardarAte(() => __saidas.includes('digitrait.png')); await esperar(800)`,
   );
   r.png = await blob('digitrait.png');
   await js(
-    `preencherCampo('animacao', 'Redemoinho', 'change'); $('gif').click(); await aguardarAte(() => __saidas.includes('digitrait.gif'), 60000); await esperar(800)`,
+    `preencherCampo('animacao', 'swirl', 'change'); $('gif').click(); await aguardarAte(() => __saidas.includes('digitrait.gif'), 60000); await esperar(800)`,
   );
   r.gif = await blob('digitrait.gif');
   await js(

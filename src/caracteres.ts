@@ -3,14 +3,16 @@
 
 import type { Caracteres, Conjunto } from './tipos.ts';
 
+export type CharsetId = 'numbers' | 'binary' | 'letters' | 'symbols' | 'ascii' | 'custom' | 'pixels';
+
 export const CONJUNTOS: Conjunto[] = [
-  { nome: 'Números', letras: '0123456789' },
-  { nome: '0 e 1', letras: '01' },
-  { nome: 'Letras', letras: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' },
-  { nome: 'Símbolos', letras: '@#$%&*+=?' },
-  { nome: 'ASCII', letras: ' .:-=+*#%@', porBrilho: true }, // do mais vazio ao mais cheio
-  { nome: 'Meu texto', proprio: true }, // escrito em sequência nas linhas, para ler de perto
-  { nome: 'Pixels', letras: '0', pixels: true }, // sem caracteres: a própria foto, ponto por ponto
+  { id: 'numbers', label: 'Números', letras: '0123456789' },
+  { id: 'binary', label: '0 e 1', letras: '01' },
+  { id: 'letters', label: 'Letras', letras: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' },
+  { id: 'symbols', label: 'Símbolos', letras: '@#$%&*+=?' },
+  { id: 'ascii', label: 'ASCII', letras: ' .:-=+*#%@', porBrilho: true }, // do mais vazio ao mais cheio
+  { id: 'custom', label: 'Meu texto', proprio: true }, // escrito em sequência nas linhas, para ler de perto
+  { id: 'pixels', label: 'Pixels', letras: '0', pixels: true }, // sem caracteres: a própria foto, ponto por ponto
 ];
 
 // Separa um texto em caracteres como a pessoa os vê: um emoji pode ocupar várias posições na string

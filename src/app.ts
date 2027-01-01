@@ -498,13 +498,13 @@ export function iniciar() {
 
   // ---------- Eventos ----------
   // "Nenhuma" vem no topo da lista, mas a entrada padrão continua sendo o Redemoinho
-  for (const nome of ANIMACOES)
-    $<HTMLSelectElement>('animacao').add(new Option(nome, nome, nome === 'Redemoinho', nome === 'Redemoinho'));
-  for (const { nome } of MOVIMENTOS) $<HTMLSelectElement>('movimento').add(new Option(nome));
+  for (const { id, label } of ANIMACOES)
+    $<HTMLSelectElement>('animacao').add(new Option(label, id, id === 'swirl', id === 'swirl'));
+  for (const { id, label } of MOVIMENTOS) $<HTMLSelectElement>('movimento').add(new Option(label, id));
   $<HTMLSelectElement>('animacao').addEventListener('change', () => {
     if (retrato) repetir();
   });
-  for (const { nome } of CONJUNTOS) $<HTMLSelectElement>('caracteres').add(new Option(nome));
+  for (const { id, label } of CONJUNTOS) $<HTMLSelectElement>('caracteres').add(new Option(label, id));
   $<HTMLSelectElement>('caracteres').addEventListener('change', aplicarCaracteres);
   $('texto').addEventListener('input', aplicarCaracteres);
   $('mensagem').addEventListener('input', () => {
@@ -568,7 +568,7 @@ export function iniciar() {
   });
 
   // ---------- Música ----------
-  for (const nome of ESTILOS_DE_SOM) $<HTMLSelectElement>('estilo-som').add(new Option(nome));
+  for (const { id, label } of ESTILOS_DE_SOM) $<HTMLSelectElement>('estilo-som').add(new Option(label, id));
   for (const id of ['estilo-som', 'circulo'])
     $(id).addEventListener('input', () => {
       mudou = true;

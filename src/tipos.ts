@@ -1,5 +1,8 @@
 // Formato dos dados que passam de um módulo para outro. Só tipos: nada daqui existe quando o app roda.
 
+import type { CharsetId } from './caracteres.ts';
+import type { MovementId } from './animacoes.ts';
+
 export interface Ponto {
   x: number;
   y: number;
@@ -27,11 +30,13 @@ export interface Estilo {
   coresDaFoto?: boolean;
 }
 export interface Movimento {
-  nome: string;
+  id: MovementId;
+  label: string;
   encolhe?: boolean;
 }
 export interface Conjunto {
-  nome: string;
+  id: CharsetId;
+  label: string;
   letras?: string;
   porBrilho?: boolean;
   proprio?: boolean;

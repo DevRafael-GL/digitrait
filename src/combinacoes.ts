@@ -1,14 +1,16 @@
 // Combinações prontas: um toque escolhe cor, caracteres e animações de uma vez.
 // Para criar uma nova, basta acrescentar uma linha.
 import { $ } from './dom.ts';
+import type { AnimationId, MovementId } from './animacoes.ts';
+import type { CharsetId } from './caracteres.ts';
 
 // o que um tema pode definir: só o nome e as quatro escolhas são obrigatórios
 interface Combinacao {
   nome: string;
   estilo: string;
-  caracteres: string;
-  entrada: string;
-  movimento: string;
+  caracteres: CharsetId;
+  entrada: AnimationId;
+  movimento: MovementId;
   detalhe?: number;
   brilho?: number;
   contraste?: number;
@@ -22,12 +24,12 @@ interface Combinacao {
 const AJUSTES_PADRAO = { detalhe: 300, brilho: 1.2, contraste: 0, nitidez: 0, granulado: 0, fundo: false };
 
 const COMBINACOES: Combinacao[] = [
-  { nome: 'Clássico', estilo: 'foto', caracteres: 'Números', entrada: 'Redemoinho', movimento: 'Nenhum' },
-  { nome: 'Terminal', estilo: 'terminal', caracteres: '0 e 1', entrada: 'Digitação', movimento: 'Nenhum' },
-  { nome: 'Cinema', estilo: 'cinza', caracteres: 'Números', entrada: 'Das luzes', movimento: 'Relevo 3D' },
-  { nome: 'Oceano', estilo: 'gelo', caracteres: 'Números', entrada: 'Onda', movimento: 'Água' },
-  { nome: 'Retrô', estilo: 'ambar', caracteres: 'ASCII', entrada: 'Blocos', movimento: 'Reflexo' },
-  { nome: 'Rosé', estilo: 'rosado', caracteres: 'Letras', entrada: 'Espiral', movimento: 'Respirar' },
+  { nome: 'Clássico', estilo: 'foto', caracteres: 'numbers', entrada: 'swirl', movimento: 'none' },
+  { nome: 'Terminal', estilo: 'terminal', caracteres: 'binary', entrada: 'typing', movimento: 'none' },
+  { nome: 'Cinema', estilo: 'cinza', caracteres: 'numbers', entrada: 'fromLights', movimento: 'relief3d' },
+  { nome: 'Oceano', estilo: 'gelo', caracteres: 'numbers', entrada: 'wave', movimento: 'water' },
+  { nome: 'Retrô', estilo: 'ambar', caracteres: 'ascii', entrada: 'blocks', movimento: 'shine' },
+  { nome: 'Rosé', estilo: 'rosado', caracteres: 'letters', entrada: 'spiral', movimento: 'breathe' },
 ];
 
 // Muda os próprios controles, para o painel mostrar o que foi escolhido

@@ -88,7 +88,7 @@ Os arquivos ficam em pastas por assunto:
 │   └── compare/          compara a versão nova com o site publicado
 └── src/
     ├── main.ts           ponto de entrada: liga os módulos
-    ├── app.ts            liga os controles, monta o retrato e anima
+    ├── app.ts            liga os controles e roda a animação
     ├── core/             a base, usada por todas as outras pastas
     │   ├── dom.ts          atalhos da página
     │   ├── state.ts        o que várias partes compartilham (a foto, o retrato, a câmera)
@@ -106,7 +106,8 @@ Os arquivos ficam em pastas por assunto:
     │   ├── renderer.ts       conversa com o WebGL
     │   ├── stage.ts          o canvas e o ajuste ao tamanho da janela
     │   ├── camera.ts         zoom e posição do cursor no retrato
-    │   └── draw.ts           desenha um quadro com as escolhas do menu
+    │   ├── draw.ts           desenha um quadro com as escolhas do menu
+    │   └── composition.ts    monta o retrato: amostra, caracteres e cores
     ├── audio/            a música
     │   ├── soundReaction.ts  toca e analisa o som
     │   ├── musicPlayer.ts    o elemento de música e o trecho escolhido
@@ -117,7 +118,8 @@ Os arquivos ficam em pastas por assunto:
     │   ├── videoWorker.ts  o worker: desenha e comprime o vídeo
     │   ├── mp4Muxer.ts     monta o arquivo MP4
     │   ├── gifEncoder.ts   codificador de GIF
-    │   └── textExport.ts   copiar o retrato como texto
+    │   ├── textExport.ts   copiar o retrato como texto
+    │   └── exportSize.ts     o tamanho do PNG em cada qualidade
     ├── mural/            montagem de várias fotos numa imagem só
     │   ├── mural.ts     entrada: ponteiro, teclado e imagem final
     │   ├── state.ts     as fotos e o que está sendo feito com elas

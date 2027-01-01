@@ -2,7 +2,8 @@
 // Usa o canvas e o desenho de portrait/, e o replay e a revelação do app.ts.
 import type { SoundFrame } from '../core/types.ts';
 import { fitCanvas, renderer, canvas } from '../portrait/stage.ts';
-import { replay, selectedQuality, pngSize, revealMessage } from '../app.ts';
+import { replay, revealMessage } from '../app.ts';
+import { selectedQuality, pngSize } from './exportSize.ts';
 import { draw, DURATION } from '../portrait/draw.ts';
 import { overview } from '../portrait/camera.ts';
 import { hasAudio, analyzeClip, musicTrack } from '../audio/soundReaction.ts';

@@ -2,7 +2,7 @@
 import { $ } from './dom.ts';
 import { CHARSETS } from './charsets.ts';
 import { STYLES } from './colorStyles.ts';
-import type { Block, ClientPoint, Particles, Strip } from './types.ts';
+import type { Block, ClientPoint, Particles, Point, Strip } from './types.ts';
 
 export interface VideoJob {
   worker: Worker | null;
@@ -15,6 +15,7 @@ export const session = {
   camera: { x: 0, y: 0, zoom: 1 }, // o que a tela mostra agora
   targetView: { x: 0, y: 0, zoom: 1 }, // para onde a câmera está indo
   messageBlock: null as Block | null, // onde a mensagem está, em células
+  messageSpot: null as Point | null, // ponto escolhido no retrato; null = automático
   stripArguments: null as Strip | null, // últimos caracteres desenhados (o vídeo repete)
   reveal: 0, // vai suavemente de 0 a 1
   needsRedraw: true, // só redesenha quando algo mudou

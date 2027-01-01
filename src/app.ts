@@ -1,27 +1,32 @@
 // Coordena o app: recebe a foto, monta o retrato, liga os controles e roda a animação.
-import type { ClientPoint, ColorStyle, Point } from './core/types.ts';
+import type { ClientPoint, ColorStyle } from './core/types.ts';
 import { $, isTouchScreen } from './core/dom.ts';
 import { STYLES } from './core/colorStyles.ts';
-import { openPhoto, samplePhoto } from './portrait/photo.ts';
+import { openPhoto } from './portrait/photo.ts';
 import { updateMenu } from './ui/menu.ts';
-import { CHARSETS, readCharacters } from './core/charsets.ts';
-import { paintParticles, createParticles, distributeCharacters, CELL } from './portrait/particles.ts';
-import { embedMessage } from './portrait/hiddenMessage.ts';
+import { CHARSETS } from './core/charsets.ts';
 import { updateSound, SOUND_STYLES, loadAudio, removeAudio, play } from './audio/soundReaction.ts';
 import { MOVEMENTS, ANIMATIONS } from './core/animations.ts';
 import { openTab } from './ui/tabs.ts';
 import { wait } from './core/utils.ts';
-import { session, isPixelMode } from './core/state.ts';
+import { session } from './core/state.ts';
 import { resetFraming } from './ui/framingControls.ts';
 import { music } from './audio/musicPlayer.ts';
 import { showNotice, showUsageHint } from './core/notice.ts';
 import { canvas, stage, renderer, fitCanvas } from './portrait/stage.ts';
 import { MAX_ZOOM, overview, clampView, toPortraitPoint, moveMouse, messageView } from './portrait/camera.ts';
 import { DURATION, draw } from './portrait/draw.ts';
+import {
+  buildPortrait,
+  composeCharacters,
+  repaintColors,
+  selectedCharset,
+  type Composition,
+} from './portrait/composition.ts';
+import { showExportSize } from './export/exportSize.ts';
 
 let start = 0;
 let isRevealed = false;
-let messageSpot: Point | null = null; // ponto escolhido no retrato; null = automático
 let isPickingSpot = false; // o próximo clique no retrato marca o local
 
 // os ajustes do mouse só aparecem com o efeito ligado
@@ -49,88 +54,46 @@ export async function usePhoto(newImage: ImageBitmap) {
   while (session.isExporting || session.isRecording) await wait(200);
   session.photo = newImage;
   stage.classList.add('has-photo');
-  messageSpot = null; // o local escolhido valia para a foto anterior
+  session.messageSpot = null; // o local escolhido valia para a foto anterior
   stopPicking();
   for (const id of ['replay', 'open-download', 'save-png', 'save-gif', 'save-video', 'copy-text'])
     $(id).disabled = false;
   if (session.videoJob) $('save-video').disabled = true; // um vídeo por vez (videoExport.ts)
   showUsageHint();
   resetFraming(); // o da foto anterior não serve para esta
-  buildPortrait();
+  rebuildPortrait();
   replay();
   updateMenu();
 }
 
-// Em fotos muito altas, o Detalhe escolhido daria números demais: aí ele é reduzido
-const MAX_DIGITS = 1500000;
-// telas de toque costumam ser celulares e tablets, com bem menos memória
-// no modo Pixels cada ponto é um pixel da foto: não há Detalhe para escolher
-const MAX_PIXELS = isTouchScreen ? 500000 : 2000000;
-
-function photoColumns() {
-  const [requested, maximum] = isPixelMode()
-    ? [session.photo!.width, MAX_PIXELS]
-    : [Number($('columns').value), MAX_DIGITS];
-  return Math.min(requested, Math.floor(Math.sqrt((maximum * session.photo!.width) / session.photo!.height)));
-}
-
-const currentSample = () =>
-  samplePhoto(session.photo!, photoColumns(), Number($('sharpness').value) / 100, Number($('contrast').value) / 100);
-
-// Contraste e nitidez só mudam as cores: o zoom e os caracteres sorteados continuam
-export function updateColors() {
-  paintParticles(session.portrait!.attributes.photoColor[0], currentSample().pixels);
-  // no ASCII o caractere depende do brilho, então precisa ser escolhido de novo
-  if (!CHARSETS[$<HTMLSelectElement>('charset').selectedIndex].byBrightness) {
-    renderer!.load(session.portrait!);
-    session.needsRedraw = true;
-    return;
-  }
-  const before = session.messageBlock;
-  applyCharacters();
-  // no local automático a mensagem pode ter mudado de lugar: se está revelada, a câmera vai junto
-  const after = session.messageBlock;
-  if (isRevealed && after && (after.x !== before!.x || after.y !== before!.y)) revealMessage();
-}
-
-function buildPortrait() {
-  session.portrait = createParticles(currentSample());
-  session.portrait!.pixels = isPixelMode();
+// Atualiza a interface depois de uma montagem (portrait/composition.ts)
+function showComposition(composition: Composition | null) {
+  if (!composition) return;
+  const { letters, isPixelCharset, isRebuilt } = composition;
+  $('reveal').disabled = !session.messageBlock;
+  $('pick-spot').disabled = !session.messageBlock;
+  const unit = isPixelCharset ? 'pixels' : letters.every(letter => /\d/.test(letter)) ? 'números' : 'caracteres';
+  $('total').textContent = `${session.portrait!.total.toLocaleString('pt-BR')} ${unit}`;
+  if (!isRebuilt) return;
   hideMessage();
-  applyCharacters();
-  Object.assign(session.targetView, overview());
-  Object.assign(session.camera, session.targetView);
   fitCanvas();
   showExportSize();
 }
 
-// Redesenha a tira e diz a cada partícula qual caractere usar
+const rebuildPortrait = () => showComposition(buildPortrait());
+
 function applyCharacters() {
-  const charset = CHARSETS[$<HTMLSelectElement>('charset').selectedIndex];
-  $('custom-text').hidden = !charset.isCustom;
-  // entrar ou sair do modo Pixels muda a quantidade de pontos: a foto é lida de novo
-  if (session.portrait && session.portrait!.pixels !== !!charset.pixels) return buildPortrait();
-  const characters = readCharacters(charset, $('custom-text').value);
-  const { letters } = characters;
-  session.needsRedraw = true;
-  if (!session.portrait) {
-    renderer?.setCharacters(letters, characters.byBrightness);
-    return;
-  }
-  distributeCharacters(session.portrait, letters.length, characters);
-  // sem caracteres não há onde escrever a mensagem
-  const { strip, block } = charset.pixels
-    ? { strip: letters, block: null }
-    : embedMessage(session.portrait, letters, $('message').value, messageSpot);
-  session.messageBlock = block;
-  $('reveal').disabled = !block;
-  $('pick-spot').disabled = !block;
-  session.stripArguments = [strip, characters.byBrightness, 3, letters.length];
-  renderer!.setCharacters(...session.stripArguments);
-  renderer!.load(session.portrait!);
-  const onlyDigits = letters.every(letter => /\d/.test(letter));
-  $('total').textContent =
-    `${session.portrait!.total.toLocaleString('pt-BR')} ${charset.pixels ? 'pixels' : onlyDigits ? 'números' : 'caracteres'}`;
+  $('custom-text').hidden = !selectedCharset().isCustom;
+  showComposition(composeCharacters());
+}
+
+// Chamado também por ui/framingGestures.ts, quando o enquadramento muda
+export function updateColors() {
+  const before = session.messageBlock;
+  showComposition(repaintColors());
+  // no local automático a mensagem pode ter mudado de lugar: se está revelada, a câmera vai junto
+  const after = session.messageBlock;
+  if (isRevealed && after && (after.x !== before!.x || after.y !== before!.y)) revealMessage();
 }
 
 function frame(now: number) {
@@ -187,7 +150,7 @@ function pickSpot() {
   if (isPickingSpot) {
     // segundo toque no botão: volta ao automático
     stopPicking();
-    messageSpot = null;
+    session.messageSpot = null;
     applyCharacters();
     revealMessage();
     return;
@@ -212,7 +175,7 @@ function stopPicking() {
 
 function markSpot(event: ClientPoint) {
   const point = toPortraitPoint(event, session.camera);
-  messageSpot = { x: point.x / session.portrait!.width, y: point.y / session.portrait!.height };
+  session.messageSpot = { x: point.x / session.portrait!.width, y: point.y / session.portrait!.height };
   stopPicking();
   applyCharacters();
   revealMessage(); // mostra como ficou
@@ -221,42 +184,6 @@ function markSpot(event: ClientPoint) {
 function hideMessage() {
   isRevealed = false;
   $('reveal').textContent = 'Revelar';
-}
-
-export const selectedQuality = () =>
-  Number(document.querySelector<HTMLInputElement>('input[name="quality"]:checked')!.value);
-
-// maior imagem que o Chrome e o Edge conseguem gerar, em pixels (16384 × 16384)
-const PNG_PIXEL_LIMIT = 268435456;
-
-// tamanho do PNG na qualidade 1×: 8 pontos por número, ou 1 por pixel
-export function pngSize() {
-  const side = session.portrait!.pixels ? 1 : CELL;
-  return { side, width: (session.portrait!.width / CELL) * side, height: (session.portrait!.height / CELL) * side };
-}
-
-// Diz o tamanho que o PNG vai ter na qualidade escolhida
-function showExportSize() {
-  if (!session.portrait) return;
-  // desliga as qualidades que não cabem; se a escolhida for uma delas, passa para a maior que cabe
-  const buttons = [...document.querySelectorAll<HTMLInputElement>('input[name="quality"]')];
-  const base = pngSize();
-  for (const button of buttons) {
-    const scaleFactor = Number(button.value);
-    button.disabled = scaleFactor > 1 && base.width * base.height * scaleFactor ** 2 > PNG_PIXEL_LIMIT;
-  }
-  if (buttons.some(button => button.checked && button.disabled))
-    buttons.filter(button => !button.disabled).at(-1)!.checked = true;
-  const width = base.width * selectedQuality();
-  const height = base.height * selectedQuality();
-  const cm = (px: number) => Math.round((px / 300) * 2.54); // impressão nítida usa 300 pontos por polegada
-  $('quality-hint').textContent =
-    `Imprime até ${cm(width)} × ${cm(height)} cm (${width} × ${height} px)` +
-    (buttons.some(button => button.disabled)
-      ? session.portrait!.pixels
-        ? '. Qualidade maior não cabe nesta foto.'
-        : '. Para qualidade maior, reduza o Detalhe.'
-      : '');
 }
 
 function showValues() {
@@ -359,7 +286,7 @@ export function init() {
   $('photo-input').addEventListener('change', e => loadPhoto((e.target as HTMLInputElement).files![0]));
   $('columns').addEventListener('input', () => {
     showValues();
-    if (session.photo) buildPortrait();
+    if (session.photo) rebuildPortrait();
   });
   for (const id of ['contrast', 'sharpness']) {
     $(id).addEventListener('input', () => {

@@ -35,6 +35,15 @@ interface EncoderOutput<C> {
   finish(): Promise<void>;
 }
 
+class OutOfOrderError extends Error {
+  constructor() {
+    super('quadros fora de ordem');
+  }
+}
+
+// o mesmo nível (os dois últimos dígitos), no perfil sem B-frames
+const baselineProfile = (codec: string) => 'avc1.42E0' + codec.slice(-2);
+
 // Cria um compressor que guarda o que sai; devolve também a lista e a ficha do formato
 function encoder<F, C extends Encoder<F>>(Kind: new (notices: Notices) => C, aspect: F) {
   const output = { samples: [], description: null, failure: null } as unknown as EncoderOutput<C>;
@@ -52,7 +61,7 @@ function encoder<F, C extends Encoder<F>>(Kind: new (notices: Notices) => C, asp
       const data = new Uint8Array(chunk.byteLength);
       chunk.copyTo(data);
       // o MP4 daqui supõe os quadros na ordem em que são mostrados
-      if (chunk.timestamp < last) output.failure = new Error('quadros fora de ordem');
+      if (chunk.timestamp < last) output.failure = new OutOfOrderError();
       last = chunk.timestamp;
       output.samples.push({ data, key: chunk.type === 'key' });
     },
@@ -88,19 +97,32 @@ async function generate({ aspect, audioFormat, particles, strip, frames, pcm }: 
   renderer.setCharacters(...strip);
   renderer.load(particles);
 
-  const image = encoder(VideoEncoder, aspect);
-  for (let i = 0; i < frames.length; i++) {
-    renderer.draw(frames[i]);
-    const frame = new VideoFrame(canvas, {
-      timestamp: Math.round((i * 1e6) / framerate),
-      duration: Math.round(1e6 / framerate),
-    });
-    image.encoder.encode(frame, { keyFrame: i % (framerate * 2) === 0 });
-    frame.close();
-    await image.slack(4);
-    if (i % 5 === 0) postMessage({ done: (i + 1) / frames.length });
+  const encodeVideo = async (format: typeof aspect) => {
+    const image = encoder(VideoEncoder, format);
+    for (let i = 0; i < frames.length; i++) {
+      renderer.draw(frames[i]);
+      const frame = new VideoFrame(canvas, {
+        timestamp: Math.round((i * 1e6) / framerate),
+        duration: Math.round(1e6 / framerate),
+      });
+      image.encoder.encode(frame, { keyFrame: i % (framerate * 2) === 0 });
+      frame.close();
+      await image.slack(4);
+      if (i % 5 === 0) postMessage({ done: (i + 1) / frames.length });
+    }
+    await image.finish();
+    return image;
+  };
+
+  // O Firefox comprime com B-frames, que saem fora da ordem de exibição, e o MP4 daqui não os
+  // aceita. O perfil Baseline não tem B-frames: comprime um pouco menos, então só entra se precisar
+  let image;
+  try {
+    image = await encodeVideo(aspect);
+  } catch (error) {
+    if (!(error instanceof OutOfOrderError)) throw error;
+    image = await encodeVideo({ ...aspect, codec: baselineProfile(aspect.codec) });
   }
-  await image.finish();
 
   let sound: Mp4Audio | null = null;
   if (pcm) {

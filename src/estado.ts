@@ -1,21 +1,21 @@
 // O que várias partes do programa precisam saber. Não importa quem o usa, para não criar círculos.
 import { $ } from './dom.ts';
-import { CONJUNTOS } from './caracteres.ts';
+import { CHARSETS } from './caracteres.ts';
 
-export let foto: ImageBitmap | null = null;
+export let photo: ImageBitmap | null = null;
 
-export function definirFoto(nova: ImageBitmap) {
-  foto = nova;
+export function setPhoto(newImage: ImageBitmap) {
+  photo = newImage;
 }
 
-export const modoPixel = () => !!CONJUNTOS[$<HTMLSelectElement>('caracteres').selectedIndex].pixels;
+export const isPixelMode = () => !!CHARSETS[$<HTMLSelectElement>('caracteres').selectedIndex].pixels;
 
-export interface Trabalho {
+export interface VideoJob {
   worker: Worker | null;
 }
 
-export let trabalho: Trabalho | null = null; // o vídeo sendo gerado agora (um por vez)
+export let videoJob: VideoJob | null = null; // o vídeo sendo gerado agora (um por vez)
 
-export function definirTrabalho(novo: Trabalho | null) {
-  trabalho = novo;
+export function setVideoJob(next: VideoJob | null) {
+  videoJob = next;
 }

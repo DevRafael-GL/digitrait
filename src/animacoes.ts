@@ -1,7 +1,7 @@
 // Animações de entrada. A posição na lista é o número que o shader recebe:
 // para criar uma nova, acrescente o id e o texto aqui e o movimento em shaders.ts.
 
-import type { Movimento } from './tipos.ts';
+import type { Movement } from './tipos.ts';
 
 // o `id` é o que o código usa; o `label` é o texto que aparece na tela e pode mudar à vontade
 export type AnimationId =
@@ -19,7 +19,7 @@ export type AnimationId =
 export type MovementId =
   'none' | 'flag' | 'water' | 'breathe' | 'shine' | 'relief3d' | 'crest' | 'codeRain' | 'sparkle';
 
-export const ANIMACOES: { id: AnimationId; label: string }[] = [
+export const ANIMATIONS: { id: AnimationId; label: string }[] = [
   { id: 'none', label: 'Nenhuma' },
   { id: 'swirl', label: 'Redemoinho' },
   { id: 'rain', label: 'Chuva' },
@@ -34,20 +34,18 @@ export const ANIMACOES: { id: AnimationId; label: string }[] = [
 ];
 
 // Movimentos que continuam depois de o retrato se formar. O primeiro é o padrão.
-// `encolhe`: o retrato fica um pouco menor para as bordas não serem cortadas.
-export const MOVIMENTOS: Movimento[] = [
+// `shrinks`: o retrato fica um pouco menor para as bordas não serem cortadas.
+export const MOVEMENTS: Movement[] = [
   { id: 'none', label: 'Nenhum' },
-  { id: 'flag', label: 'Bandeira', encolhe: true },
-  { id: 'water', label: 'Água', encolhe: true },
-  { id: 'breathe', label: 'Respirar', encolhe: true },
+  { id: 'flag', label: 'Bandeira', shrinks: true },
+  { id: 'water', label: 'Água', shrinks: true },
+  { id: 'breathe', label: 'Respirar', shrinks: true },
   { id: 'shine', label: 'Reflexo' },
-  { id: 'relief3d', label: 'Relevo 3D', encolhe: true },
-  { id: 'crest', label: 'Crista', encolhe: true },
+  { id: 'relief3d', label: 'Relevo 3D', shrinks: true },
+  { id: 'crest', label: 'Crista', shrinks: true },
   { id: 'codeRain', label: 'Chuva de código' },
   { id: 'sparkle', label: 'Cintilar' },
 ];
 
 // Só fazem sentido com caracteres: no modo Pixels saem do menu
-export const EFEITOS_DE_CARACTERES: string[] = ['decoding', 'codeRain', 'sparkle'] satisfies (
-  AnimationId | MovementId
-)[];
+export const CHARACTER_EFFECTS: string[] = ['decoding', 'codeRain', 'sparkle'] satisfies (AnimationId | MovementId)[];

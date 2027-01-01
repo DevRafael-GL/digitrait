@@ -1,62 +1,62 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { esconderMensagem } from '../src/mensagem.ts';
-import { CELULA } from '../src/particulas.ts';
-import type { Particulas } from '../src/tipos.ts';
+import { embedMessage } from '../src/mensagem.ts';
+import { CELL } from '../src/particulas.ts';
+import type { Particles } from '../src/tipos.ts';
 
-const NUMEROS = Array.from('0123456789');
-const COLUNAS = 40;
-const LINHAS = 30;
+const DIGITS = Array.from('0123456789');
+const COLUMNS = 40;
+const ROWS = 30;
 
 // só o que a mensagem lê e escreve num retrato
-function criarRetrato() {
-  const celulas = COLUNAS * LINHAS;
-  const atributos = {
-    destaque: [new Float32Array(celulas).fill(1)],
-    digito: [new Float32Array(celulas)],
-    corFoto: [new Float32Array(celulas * 3)],
+function createPortrait() {
+  const cells = COLUMNS * ROWS;
+  const attributes = {
+    destaque: [new Float32Array(cells).fill(1)],
+    digito: [new Float32Array(cells)],
+    corFoto: [new Float32Array(cells * 3)],
   };
-  return { largura: COLUNAS * CELULA, altura: LINHAS * CELULA, atributos } as unknown as Particulas;
+  return { width: COLUMNS * CELL, height: ROWS * CELL, attributes } as unknown as Particles;
 }
 
-const destacadas = (retrato: Particulas) => retrato.atributos.destaque[0].reduce((soma, valor) => soma + valor, 0);
+const highlighted = (portrait: Particles) => portrait.attributes.destaque[0].reduce((sum, value) => sum + value, 0);
 
 test('sem mensagem, a tira não muda e nada fica destacado', () => {
-  const retrato = criarRetrato();
-  const { tira, bloco } = esconderMensagem(retrato, NUMEROS, '   ', null);
-  assert.deepEqual(tira, NUMEROS);
-  assert.equal(bloco, null);
-  assert.equal(destacadas(retrato), 0);
+  const portrait = createPortrait();
+  const { strip, block } = embedMessage(portrait, DIGITS, '   ', null);
+  assert.deepEqual(strip, DIGITS);
+  assert.equal(block, null);
+  assert.equal(highlighted(portrait), 0);
 });
 
 test('a mensagem entra no ponto escolhido e as letras vão para o fim da tira', () => {
-  const retrato = criarRetrato();
-  const { tira, bloco } = esconderMensagem(retrato, NUMEROS, 'oi', { x: 0.5, y: 0.5 });
-  assert.deepEqual(tira, [...NUMEROS, 'o', 'i']);
-  assert.deepEqual(bloco, { x: 14, y: 15, largura: 12, altura: 1 });
-  const primeira = 15 * COLUNAS + 14 + 5; // linha, coluna do bloco e a folga para centralizar
-  assert.deepEqual([...retrato.atributos.digito[0].slice(primeira, primeira + 2)], [10, 11]);
-  assert.equal(destacadas(retrato), 2);
+  const portrait = createPortrait();
+  const { strip, block } = embedMessage(portrait, DIGITS, 'oi', { x: 0.5, y: 0.5 });
+  assert.deepEqual(strip, [...DIGITS, 'o', 'i']);
+  assert.deepEqual(block, { x: 14, y: 15, width: 12, height: 1 });
+  const first = 15 * COLUMNS + 14 + 5; // linha, coluna do bloco e a folga para centralizar
+  assert.deepEqual([...portrait.attributes.digito[0].slice(first, first + 2)], [10, 11]);
+  assert.equal(highlighted(portrait), 2);
 });
 
 test('as palavras quebram de linha inteiras, uma linha sim e outra não', () => {
-  const retrato = criarRetrato();
-  const { bloco } = esconderMensagem(retrato, NUMEROS, 'aaaaaaaaaa bbbbbbbbbb', { x: 0, y: 0 });
-  assert.equal(bloco!.altura, 3);
-  assert.equal(destacadas(retrato), 20);
+  const portrait = createPortrait();
+  const { block } = embedMessage(portrait, DIGITS, 'aaaaaaaaaa bbbbbbbbbb', { x: 0, y: 0 });
+  assert.equal(block!.height, 3);
+  assert.equal(highlighted(portrait), 20);
 });
 
 test('uma palavra maior que a linha é cortada sem perder letras', () => {
-  const retrato = criarRetrato();
-  const { tira, bloco } = esconderMensagem(retrato, NUMEROS, 'x'.repeat(30), { x: 1, y: 1 });
-  assert.equal(bloco!.altura, 5);
-  assert.equal(destacadas(retrato), 30);
-  assert.deepEqual(tira, [...NUMEROS, 'x']);
+  const portrait = createPortrait();
+  const { strip, block } = embedMessage(portrait, DIGITS, 'x'.repeat(30), { x: 1, y: 1 });
+  assert.equal(block!.height, 5);
+  assert.equal(highlighted(portrait), 30);
+  assert.deepEqual(strip, [...DIGITS, 'x']);
 });
 
 test('no local automático, a mensagem procura a área clara', () => {
-  const retrato = criarRetrato();
-  const [cores] = retrato.atributos.corFoto;
-  for (let y = 0; y < LINHAS; y++) cores.fill(1, y * COLUNAS * 3, (y * COLUNAS + 14) * 3);
-  assert.equal(esconderMensagem(retrato, NUMEROS, 'oi', null).bloco!.x, 2);
+  const portrait = createPortrait();
+  const [colors] = portrait.attributes.corFoto;
+  for (let y = 0; y < ROWS; y++) colors.fill(1, y * COLUMNS * 3, (y * COLUMNS + 14) * 3);
+  assert.equal(embedMessage(portrait, DIGITS, 'oi', null).block!.x, 2);
 });

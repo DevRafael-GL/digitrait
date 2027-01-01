@@ -1,34 +1,34 @@
 // Redesenha o mural e põe lista e botões de acordo com o estado.
 import { $ } from '../dom.ts';
-import { pecas, estado, selecionar, janelaMural } from './estado.ts';
-import { pintarMiniatura } from './imagens.ts';
-import { mostrarAjustes } from './painel.ts';
-import { desenharPrevia } from './desenho.ts';
+import { pieces, state, select, muralDialog } from './estado.ts';
+import { paintThumbnail } from './imagens.ts';
+import { showAdjustments } from './painel.ts';
+import { drawPreview } from './desenho.ts';
 
 // a lista de miniaturas e os botões acompanham a escolha
-export function atualizarMural() {
-  pecas.forEach(pintarMiniatura);
+export function updateMural() {
+  pieces.forEach(paintThumbnail);
   $('lista-mural').replaceChildren(
-    ...pecas.map((peca, i) => {
-      const botao = document.createElement('button');
-      botao.type = 'button';
-      botao.setAttribute('aria-label', `Foto ${i + 1}`);
-      botao.setAttribute('aria-pressed', String(peca === estado.escolhida));
-      botao.append(peca.miniatura);
-      botao.addEventListener('click', () => {
-        selecionar(peca);
-        atualizarMural();
+    ...pieces.map((piece, i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-label', `Foto ${i + 1}`);
+      button.setAttribute('aria-pressed', String(piece === state.selected));
+      button.append(piece.thumbnail);
+      button.addEventListener('click', () => {
+        select(piece);
+        updateMural();
       });
-      return botao;
+      return button;
     }),
   );
-  $('gerar-mural').disabled = !pecas.length;
-  $('grade-mural').disabled = pecas.length < 2;
-  $('grade-mural').textContent = estado.antesDaGrade ? 'Desfazer grade' : 'Organizar em grade';
-  estado.editando &&= !!estado.escolhida;
-  janelaMural.classList.toggle('editando', estado.editando);
-  $('editor-mural').hidden = !estado.editando;
-  $('editar-peca').hidden = !estado.escolhida || estado.editando;
-  if (estado.editando) mostrarAjustes();
-  desenharPrevia();
+  $('gerar-mural').disabled = !pieces.length;
+  $('grade-mural').disabled = pieces.length < 2;
+  $('grade-mural').textContent = state.beforeGrid ? 'Desfazer grade' : 'Organizar em grade';
+  state.isEditing &&= !!state.selected;
+  muralDialog.classList.toggle('editando', state.isEditing);
+  $('editor-mural').hidden = !state.isEditing;
+  $('editar-peca').hidden = !state.selected || state.isEditing;
+  if (state.isEditing) showAdjustments();
+  drawPreview();
 }

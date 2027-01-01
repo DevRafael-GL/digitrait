@@ -1,99 +1,99 @@
 // Organizar em grade e o ímã que alinha as fotos.
 import { $ } from '../dom.ts';
-import { estado, pecas, proporcaoDoMural } from './estado.ts';
-import { proporcaoDaPeca, caixa, prenderNoMural } from './geometria.ts';
-import { escalaDaPrevia } from './desenho.ts';
-import type { Eixo, Guia } from './tipos.ts';
+import { state, pieces, muralAspectRatio } from './estado.ts';
+import { pieceAspectRatio, box, clampToRange } from './geometria.ts';
+import { previewScale } from './desenho.ts';
+import type { Axis, Guide } from './tipos.ts';
 
-const IMA = 8; // a quantos pixels da tela uma borda "gruda" numa linha
+const SNAP_DISTANCE = 8; // a quantos pixels da tela uma borda "gruda" numa linha
 
 // depois de um ajuste à mão, não há mais uma grade para desfazer
-export function esquecerGrade() {
-  if (!estado.antesDaGrade) return;
-  estado.antesDaGrade = null;
+export function forgetGrid() {
+  if (!state.beforeGrid) return;
+  state.beforeGrid = null;
   $('grade-mural').textContent = 'Organizar em grade';
 }
 
 // ---------- Grade ----------
 // Células do mesmo tamanho; cada foto é recortada para encher a sua.
 // Com número ímpar a partir de 5, a foto de cima fica no centro, sobre as outras.
-export function montarGrade() {
-  const comDestaque = pecas.length >= 5 && pecas.length % 2 === 1;
-  const celulas = pecas.length - (comDestaque ? 1 : 0);
-  let colunas = Math.ceil(Math.sqrt(celulas));
-  if (celulas === 3 || celulas === 8) colunas = celulas === 3 ? 3 : 4;
-  let linhas = Math.ceil(celulas / colunas);
-  if (proporcaoDoMural() < 1 && colunas * linhas === celulas) [colunas, linhas] = [linhas, colunas]; // em pé, empilha
-  pecas.slice(0, celulas).forEach((peca, i) => {
-    const linha = Math.floor(i / colunas);
-    const nestaLinha = Math.min(colunas, celulas - linha * colunas); // a última, incompleta, fica centrada
-    peca.largura = 1 / colunas;
-    peca.corte = (proporcaoDoMural() * linhas) / colunas;
-    peca.x = ((i % colunas) + 0.5 + (colunas - nestaLinha) / 2) / colunas;
-    peca.y = (linha + 0.5) / linhas;
+export function buildGrid() {
+  const hasHighlight = pieces.length >= 5 && pieces.length % 2 === 1;
+  const cells = pieces.length - (hasHighlight ? 1 : 0);
+  let columns = Math.ceil(Math.sqrt(cells));
+  if (cells === 3 || cells === 8) columns = cells === 3 ? 3 : 4;
+  let lines = Math.ceil(cells / columns);
+  if (muralAspectRatio() < 1 && columns * lines === cells) [columns, lines] = [lines, columns]; // em pé, empilha
+  pieces.slice(0, cells).forEach((piece, i) => {
+    const line = Math.floor(i / columns);
+    const inThisRow = Math.min(columns, cells - line * columns); // a última, incompleta, fica centrada
+    piece.width = 1 / columns;
+    piece.crop = (muralAspectRatio() * lines) / columns;
+    piece.x = ((i % columns) + 0.5 + (columns - inThisRow) / 2) / columns;
+    piece.y = (line + 0.5) / lines;
   });
-  if (comDestaque) {
-    const peca = pecas.at(-1)!;
-    peca.corte = peca.formato;
-    Object.assign(peca, {
+  if (hasHighlight) {
+    const piece = pieces.at(-1)!;
+    piece.crop = piece.aspect;
+    Object.assign(piece, {
       x: 0.5,
       y: 0.5,
-      largura: Math.min(0.38, (0.45 * proporcaoDaPeca(peca)) / proporcaoDoMural()),
+      width: Math.min(0.38, (0.45 * pieceAspectRatio(piece)) / muralAspectRatio()),
     });
   }
 }
 
 // ---------- Ímã ----------
 // Linhas em que vale a pena alinhar: bordas e meio do mural e das outras fotos
-function linhasDeApoio(eixo: Eixo, l: number, a: number) {
-  const tamanho = eixo === 'x' ? l : a;
-  const linhas = [0, tamanho / 2, tamanho];
-  for (const peca of pecas) {
-    if (peca === estado.escolhida) continue;
-    const c = caixa(peca, l, a);
-    const [inicio, lado] = eixo === 'x' ? [c.x, c.w] : [c.y, c.h];
-    linhas.push(inicio, inicio + lado / 2, inicio + lado);
+function snapLines(axis: Axis, l: number, a: number) {
+  const size = axis === 'x' ? l : a;
+  const lines = [0, size / 2, size];
+  for (const piece of pieces) {
+    if (piece === state.selected) continue;
+    const c = box(piece, l, a);
+    const [start, side] = axis === 'x' ? [c.x, c.w] : [c.y, c.h];
+    lines.push(start, start + side / 2, start + side);
   }
-  return linhas;
+  return lines;
 }
 
 // Ao mover: se uma borda ou o meio da foto passa perto de uma linha, encaixa nela
-export function grudarPosicao(l: number, a: number) {
-  const limite = IMA * escalaDaPrevia();
-  for (const eixo of ['x', 'y'] as const) {
-    const c = caixa(estado.escolhida!, l, a);
-    const [inicio, lado, tamanho] = eixo === 'x' ? [c.x, c.w, l] : [c.y, c.h, a];
-    let melhor: { falta: number; em: number } | null = null;
-    for (const em of linhasDeApoio(eixo, l, a)) {
-      for (const borda of [inicio + lado / 2, inicio, inicio + lado]) {
+export function snapPosition(l: number, a: number) {
+  const limit = SNAP_DISTANCE * previewScale();
+  for (const axis of ['x', 'y'] as const) {
+    const c = box(state.selected!, l, a);
+    const [start, side, size] = axis === 'x' ? [c.x, c.w, l] : [c.y, c.h, a];
+    let best: { remaining: number; position: number } | null = null;
+    for (const position of snapLines(axis, l, a)) {
+      for (const borda of [start + side / 2, start, start + side]) {
         // o meio tem preferência
-        const falta = em - borda;
-        if (Math.abs(falta) < limite && (!melhor || Math.abs(falta) < Math.abs(melhor.falta) - 0.5))
-          melhor = { falta, em };
+        const remaining = position - borda;
+        if (Math.abs(remaining) < limit && (!best || Math.abs(remaining) < Math.abs(best.remaining) - 0.5))
+          best = { remaining, position };
       }
     }
-    if (!melhor) continue;
-    estado.escolhida![eixo] = prenderNoMural(estado.escolhida![eixo] + melhor.falta / tamanho, 0, 1);
-    estado.guias.push({ eixo, em: melhor.em });
+    if (!best) continue;
+    state.selected![axis] = clampToRange(state.selected![axis] + best.remaining / size, 0, 1);
+    state.guides.push({ axis, position: best.position });
   }
 }
 
 // Ao redimensionar: encaixa na largura de outra foto ou numa linha de apoio
-export function grudarTamanho(l: number, a: number) {
-  const limite = IMA * 2 * escalaDaPrevia();
-  const largura = estado.escolhida!.largura * l;
-  const proporcao = proporcaoDaPeca(estado.escolhida!);
-  const opcoes: { w: number; guia?: Guia }[] = pecas
-    .filter(peca => peca !== estado.escolhida)
-    .map(peca => ({ w: peca.largura * l }));
-  for (const em of linhasDeApoio('x', l, a))
-    opcoes.push({ w: (em - estado.escolhida!.x * l) * 2, guia: { eixo: 'x', em } });
-  for (const em of linhasDeApoio('y', l, a))
-    opcoes.push({ w: (em - estado.escolhida!.y * a) * 2 * proporcao, guia: { eixo: 'y', em } });
-  const perto = opcoes
-    .filter(o => o.w > 0 && Math.abs(o.w - largura) < limite)
-    .sort((um, outro) => Math.abs(um.w - largura) - Math.abs(outro.w - largura))[0];
-  if (!perto) return;
-  estado.escolhida!.largura = prenderNoMural(perto.w / l, 0.1, 2);
-  if (perto.guia) estado.guias.push(perto.guia);
+export function snapSize(l: number, a: number) {
+  const limit = SNAP_DISTANCE * 2 * previewScale();
+  const width = state.selected!.width * l;
+  const aspectRatio = pieceAspectRatio(state.selected!);
+  const options: { w: number; guide?: Guide }[] = pieces
+    .filter(piece => piece !== state.selected)
+    .map(piece => ({ w: piece.width * l }));
+  for (const position of snapLines('x', l, a))
+    options.push({ w: (position - state.selected!.x * l) * 2, guide: { axis: 'x', position } });
+  for (const position of snapLines('y', l, a))
+    options.push({ w: (position - state.selected!.y * a) * 2 * aspectRatio, guide: { axis: 'y', position } });
+  const nearest = options
+    .filter(o => o.w > 0 && Math.abs(o.w - width) < limit)
+    .sort((first, second) => Math.abs(first.w - width) - Math.abs(second.w - width))[0];
+  if (!nearest) return;
+  state.selected!.width = clampToRange(nearest.w / l, 0.1, 2);
+  if (nearest.guide) state.guides.push(nearest.guide);
 }

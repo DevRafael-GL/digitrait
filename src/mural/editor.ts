@@ -1,124 +1,124 @@
 // A edição de uma foto: abrir e fechar o painel, girar, recortar e restaurar.
-import type { Peca } from '../tipos.ts';
-import { estado, pecas, previa } from './estado.ts';
-import { avisoDoMural, mostrarFerramentas } from './painel.ts';
-import { atualizarMural } from './vista.ts';
-import { criarMiniatura, CORES } from './imagens.ts';
-import { proporcaoDaPeca, prenderNoMural, manterArea } from './geometria.ts';
-import { esquecerGrade } from './grade.ts';
+import type { Piece } from '../tipos.ts';
+import { state, pieces, preview } from './estado.ts';
+import { showMuralNotice, showTools } from './painel.ts';
+import { updateMural } from './vista.ts';
+import { createThumbnail, COLOR_ADJUSTMENTS } from './imagens.ts';
+import { pieceAspectRatio, clampToRange, keepArea } from './geometria.ts';
+import { forgetGrid } from './grade.ts';
 
-const guardada = (imagem: ImageBitmap) => !!estado.antesDeEditar?.pecas.some(({ dados }) => dados.imagem === imagem);
+const isKept = (image: ImageBitmap) => !!state.beforeEdit?.pieces.some(({ data }) => data.image === image);
 
-export function abrirEditor() {
-  if (!estado.escolhida) return;
-  estado.editando = true;
-  estado.antesDeEditar = {
-    antesDaGrade: estado.antesDaGrade,
-    pecas: pecas.map(peca => ({ peca, dados: { ...peca } })),
+export function openEditor() {
+  if (!state.selected) return;
+  state.isEditing = true;
+  state.beforeEdit = {
+    beforeGrid: state.beforeGrid,
+    pieces: pieces.map(piece => ({ piece, data: { ...piece } })),
   };
-  avisoDoMural('');
-  mostrarFerramentas();
-  atualizarMural();
-  previa.focus();
+  showMuralNotice('');
+  showTools();
+  updateMural();
+  preview.focus();
 }
 
-export function fecharEditor() {
+export function closeEditor() {
   // as imagens guardadas que ninguém mais usa podem sair da memória
-  for (const { peca, dados } of estado.antesDeEditar?.pecas ?? []) {
-    if (dados.imagem !== peca.imagem && dados.imagem !== dados.original) dados.imagem.close();
+  for (const { piece, data } of state.beforeEdit?.pieces ?? []) {
+    if (data.image !== piece.image && data.image !== data.original) data.image.close();
   }
-  estado.antesDeEditar = null;
-  estado.editando = false;
-  atualizarMural();
+  state.beforeEdit = null;
+  state.isEditing = false;
+  updateMural();
 }
 
-export function cancelarEdicao() {
-  if (girando || !estado.antesDeEditar) return;
-  for (const { peca, dados } of estado.antesDeEditar.pecas) {
-    if (!pecas.includes(peca)) continue;
-    if (peca.imagem !== dados.imagem && peca.imagem !== peca.original) peca.imagem.close();
-    for (const nome of Object.keys(peca)) delete peca[nome as keyof Peca];
-    Object.assign(peca, dados);
+export function cancelEdit() {
+  if (isRotating || !state.beforeEdit) return;
+  for (const { piece, data } of state.beforeEdit.pieces) {
+    if (!pieces.includes(piece)) continue;
+    if (piece.image !== data.image && piece.image !== piece.original) piece.image.close();
+    for (const name of Object.keys(piece)) delete piece[name as keyof Piece];
+    Object.assign(piece, data);
   }
-  estado.antesDaGrade = estado.antesDeEditar.antesDaGrade;
-  estado.antesDeEditar = null;
-  estado.editando = false;
-  atualizarMural();
+  state.beforeGrid = state.beforeEdit.beforeGrid;
+  state.beforeEdit = null;
+  state.isEditing = false;
+  updateMural();
 }
 
-let girando = false; // um giro de cada vez: cada um parte do resultado do anterior
+let isRotating = false; // um giro de cada vez: cada um parte do resultado do anterior
 
 // ---------- Girar e espelhar ----------
 // A imagem da peça é refeita: assim o recorte, a grade e o tamanho continuam valendo sem contas extras
-async function transformar(peca: Peca, giro: number, espelhar: boolean) {
-  const { imagem } = peca;
-  const deitada = giro % 180 !== 0;
-  const tela = document.createElement('canvas');
-  tela.width = deitada ? imagem.height : imagem.width;
-  tela.height = deitada ? imagem.width : imagem.height;
-  const ctx = tela.getContext('2d')!;
-  ctx.translate(tela.width / 2, tela.height / 2);
-  if (espelhar) ctx.scale(-1, 1);
-  ctx.rotate((giro * Math.PI) / 180);
-  ctx.drawImage(imagem, -imagem.width / 2, -imagem.height / 2);
-  trocarImagem(peca, await createImageBitmap(tela));
+async function transform(piece: Piece, rotation: number, mirror: boolean) {
+  const { image } = piece;
+  const isSideways = rotation % 180 !== 0;
+  const canvas = document.createElement('canvas');
+  canvas.width = isSideways ? image.height : image.width;
+  canvas.height = isSideways ? image.width : image.height;
+  const ctx = canvas.getContext('2d')!;
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  if (mirror) ctx.scale(-1, 1);
+  ctx.rotate((rotation * Math.PI) / 180);
+  ctx.drawImage(image, -image.width / 2, -image.height / 2);
+  replaceImage(piece, await createImageBitmap(canvas));
 }
 
-function trocarImagem(peca: Peca, nova: ImageBitmap) {
-  if (peca.imagem !== peca.original && !guardada(peca.imagem)) peca.imagem.close();
-  peca.imagem = nova;
-  peca.miniatura = criarMiniatura(nova);
+function replaceImage(piece: Piece, newImage: ImageBitmap) {
+  if (piece.image !== piece.original && !isKept(piece.image)) piece.image.close();
+  piece.image = newImage;
+  piece.thumbnail = createThumbnail(newImage);
 }
 
-export async function girar(giro: number, espelhar = false) {
-  const peca = estado.escolhida;
-  if (!peca || girando) return;
-  girando = true;
-  const antes = proporcaoDaPeca(peca);
-  await transformar(peca, giro, espelhar);
-  girando = false;
-  delete peca.focoX;
-  delete peca.focoY;
-  if (espelhar) peca.espelho = !peca.espelho;
+export async function rotate(rotation: number, mirror = false) {
+  const piece = state.selected;
+  if (!piece || isRotating) return;
+  isRotating = true;
+  const before = pieceAspectRatio(piece);
+  await transform(piece, rotation, mirror);
+  isRotating = false;
+  delete piece.focusX;
+  delete piece.focusY;
+  if (mirror) piece.isMirrored = !piece.isMirrored;
   // sem recorte, o quadro deita junto e mantém o mesmo tamanho na tela
-  else if (!peca.corte) peca.largura = prenderNoMural(peca.largura / antes, 0.1, 2);
-  atualizarMural();
+  else if (!piece.crop) piece.width = clampToRange(piece.width / before, 0.1, 2);
+  updateMural();
 }
 
 // volta a foto ao que era ao entrar no mural; o lugar e o tamanho do quadro ficam
-export function restaurar() {
-  const peca = estado.escolhida!;
-  const antes = proporcaoDaPeca(peca);
-  trocarImagem(peca, peca.original);
-  for (const nome of [
+export function restore() {
+  const piece = state.selected!;
+  const before = pieceAspectRatio(piece);
+  replaceImage(piece, piece.original);
+  for (const name of [
     'zoom',
-    'focoX',
-    'focoY',
+    'focusX',
+    'focusY',
     'endireitar',
     'cantos',
     'borda',
-    'corBorda',
+    'borderColor',
     'esfumado',
-    'espelho',
-    'formato',
-    ...CORES,
+    'isMirrored',
+    'aspect',
+    ...COLOR_ADJUSTMENTS,
   ] as const)
-    delete peca[nome];
-  if (!estado.antesDaGrade) {
-    delete peca.corte;
-    manterArea(peca, antes);
+    delete piece[name];
+  if (!state.beforeGrid) {
+    delete piece.crop;
+    keepArea(piece, before);
   }
-  atualizarMural();
+  updateMural();
 }
 
 // Muda o formato do quadro (0 = o da própria foto)
-export function mudarQuadro(formato: number) {
-  esquecerGrade();
-  const antes = proporcaoDaPeca(estado.escolhida!);
-  estado.escolhida!.formato = estado.escolhida!.corte = formato || undefined;
-  delete estado.escolhida!.zoom;
-  delete estado.escolhida!.focoX;
-  delete estado.escolhida!.focoY;
-  manterArea(estado.escolhida!, antes);
-  atualizarMural();
+export function setFrame(aspect: number) {
+  forgetGrid();
+  const before = pieceAspectRatio(state.selected!);
+  state.selected!.aspect = state.selected!.crop = aspect || undefined;
+  delete state.selected!.zoom;
+  delete state.selected!.focusX;
+  delete state.selected!.focusY;
+  keepArea(state.selected!, before);
+  updateMural();
 }

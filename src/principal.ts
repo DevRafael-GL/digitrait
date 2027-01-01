@@ -1,29 +1,29 @@
 // Ponto de entrada: o único arquivo que o index.html carrega.
 // Os iniciar() rodam nesta ordem, que decide a ordem dos ouvintes de evento.
-import { iniciar as abas } from './abas.ts';
-import { iniciar as audio } from './audio.ts';
-import { iniciar as app } from './app.ts';
-import { iniciar as mural } from './mural/mural.ts';
-import { iniciar as corte } from './corte.ts';
-import { iniciar as enquadrar } from './enquadrar.ts';
-import { iniciar as combinacoes } from './combinacoes.ts';
-import { iniciar as menu } from './menu.ts';
-import { iniciar as exportar } from './exportar.ts';
-import { iniciar as video } from './video.ts';
-import { iniciar as texto } from './texto.ts';
-import { iniciar as telacheia } from './telacheia.ts';
-import { iniciar as baixar } from './baixar.ts';
+import { init as abas } from './abas.ts';
+import { init as audio } from './audio.ts';
+import { init as app } from './app.ts';
+import { init as mural } from './mural/mural.ts';
+import { init as crop } from './corte.ts';
+import { init as enquadrar } from './enquadrar.ts';
+import { init as combinacoes } from './combinacoes.ts';
+import { init as menu } from './menu.ts';
+import { init as exportFile } from './exportar.ts';
+import { init as video } from './video.ts';
+import { init as text } from './texto.ts';
+import { init as telacheia } from './telacheia.ts';
+import { init as download } from './baixar.ts';
 
 abas();
 audio();
 app();
 mural();
-corte();
+crop();
 enquadrar();
 combinacoes();
 menu();
-exportar();
+exportFile();
 video();
-texto();
+text();
 telacheia();
-baixar();
+download();

@@ -1,91 +1,97 @@
 // Enquadramento: move e redimensiona a foto dentro do retrato. Os efeitos ficam parados
 // no centro, então é assim que se coloca o rosto, por exemplo, dentro do círculo dos anéis.
 // Com a seção aberta, arrastar e rolar sobre o retrato ajustam a foto em vez da câmera.
-import type { Ponto } from './tipos.ts';
+import type { Point } from './tipos.ts';
 import { $ } from './dom.ts';
-import { exportando, gravando, atualizarCores, avisarUso, alvo, visaoGeral, aviso, palco, tela } from './app.ts';
-import { enquadramento } from './foto.ts';
-import { foto } from './estado.ts';
-import { mostrarEnquadramento } from './controlesDoQuadro.ts';
+import {
+  isExporting,
+  isRecording,
+  updateColors,
+  showUsageHint,
+  targetView,
+  overview,
+  showNotice,
+  stage,
+  canvas,
+} from './app.ts';
+import { framing } from './foto.ts';
+import { photo } from './estado.ts';
+import { showFraming } from './controlesDoQuadro.ts';
 
-const CONTROLES_DO_QUADRO = ['quadro-zoom', 'quadro-x', 'quadro-y'];
-let arrasteDaFoto: Ponto | null = null; // último ponto do cursor enquanto a foto é arrastada
-let pedidoDeQuadro = false;
+const FRAMING_CONTROLS = ['quadro-zoom', 'quadro-x', 'quadro-y'];
+let photoDrag: Point | null = null; // último ponto do cursor enquanto a foto é arrastada
+let isFramePending = false;
 
-const enquadrando = () => $<HTMLDetailsElement>('enquadrar').open && !!foto && !exportando && !gravando;
+const isFraming = () => $<HTMLDetailsElement>('enquadrar').open && !!photo && !isExporting && !isRecording;
 
 // Guarda o enquadramento, mostra nos controles e redesenha uma vez por quadro de tela
-function enquadrarEm({
-  zoom = enquadramento.zoom,
-  x = enquadramento.x,
-  y = enquadramento.y,
-}: Partial<typeof enquadramento>) {
-  const prender = (valor: number, minimo: number, maximo: number) => Math.min(Math.max(valor, minimo), maximo);
-  Object.assign(enquadramento, { zoom: prender(zoom, 0.5, 3), x: prender(x, -1, 1), y: prender(y, -1, 1) });
-  mostrarEnquadramento();
-  if (!foto || pedidoDeQuadro) return;
-  pedidoDeQuadro = true;
+function applyFraming({ zoom = framing.zoom, x = framing.x, y = framing.y }: Partial<typeof framing>) {
+  const clamp = (value: number, minimum: number, maximum: number) => Math.min(Math.max(value, minimum), maximum);
+  Object.assign(framing, { zoom: clamp(zoom, 0.5, 3), x: clamp(x, -1, 1), y: clamp(y, -1, 1) });
+  showFraming();
+  if (!photo || isFramePending) return;
+  isFramePending = true;
   requestAnimationFrame(() => {
-    pedidoDeQuadro = false;
-    if (!exportando && !gravando) atualizarCores();
+    isFramePending = false;
+    if (!isExporting && !isRecording) updateColors();
   });
 }
 
 // Estes eventos são ouvidos no palco, antes de chegarem ao retrato: assim o zoom e o
 // arraste da câmera (em app.ts) nem ficam sabendo enquanto se enquadra
-const interceptar = <K extends keyof HTMLElementEventMap>(tipo: K, tratar: (evento: HTMLElementEventMap[K]) => void) =>
-  palco.addEventListener(
-    tipo,
-    evento => {
-      if (evento.target !== tela || !enquadrando()) return;
-      evento.stopPropagation();
-      tratar(evento);
+const intercept = <K extends keyof HTMLElementEventMap>(type: K, handle: (event: HTMLElementEventMap[K]) => void) =>
+  stage.addEventListener(
+    type,
+    event => {
+      if (event.target !== canvas || !isFraming()) return;
+      event.stopPropagation();
+      handle(event);
     },
     { capture: true, passive: false },
   );
 
 // Liga os controles; chamado por principal.ts
-export function iniciar() {
-  for (const id of CONTROLES_DO_QUADRO) {
+export function init() {
+  for (const id of FRAMING_CONTROLS) {
     $(id).addEventListener('input', () =>
-      enquadrarEm({
+      applyFraming({
         zoom: Number($('quadro-zoom').value) / 100,
         x: Number($('quadro-x').value) / 100,
         y: Number($('quadro-y').value) / 100,
       }),
     );
   }
-  $('centralizar').addEventListener('click', () => enquadrarEm({ zoom: 1, x: 0, y: 0 }));
+  $('centralizar').addEventListener('click', () => applyFraming({ zoom: 1, x: 0, y: 0 }));
 
   $('enquadrar').addEventListener('toggle', () => {
-    if (!foto) return;
-    if (!$<HTMLDetailsElement>('enquadrar').open) return avisarUso();
-    Object.assign(alvo, visaoGeral()); // enquadrar se faz vendo o retrato inteiro
-    aviso('Arraste o retrato para mover a foto e role para mudar o tamanho.');
+    if (!photo) return;
+    if (!$<HTMLDetailsElement>('enquadrar').open) return showUsageHint();
+    Object.assign(targetView, overview()); // enquadrar se faz vendo o retrato inteiro
+    showNotice('Arraste o retrato para mover a foto e role para mudar o tamanho.');
   });
 
-  interceptar('wheel', e => {
+  intercept('wheel', e => {
     e.preventDefault();
     const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-    enquadrarEm({ zoom: enquadramento.zoom * Math.exp(-delta * 0.001) });
+    applyFraming({ zoom: framing.zoom * Math.exp(-delta * 0.001) });
   });
-  interceptar('pointerdown', e => {
+  intercept('pointerdown', e => {
     if (e.button !== 0) return;
-    arrasteDaFoto = { x: e.clientX, y: e.clientY };
-    tela.setPointerCapture(e.pointerId);
+    photoDrag = { x: e.clientX, y: e.clientY };
+    canvas.setPointerCapture(e.pointerId);
   });
-  interceptar('pointermove', e => {
-    if (!arrasteDaFoto) return;
-    const r = tela.getBoundingClientRect();
-    enquadrarEm({
-      x: enquadramento.x + (e.clientX - arrasteDaFoto.x) / r.width,
-      y: enquadramento.y + (e.clientY - arrasteDaFoto.y) / r.height,
+  intercept('pointermove', e => {
+    if (!photoDrag) return;
+    const r = canvas.getBoundingClientRect();
+    applyFraming({
+      x: framing.x + (e.clientX - photoDrag.x) / r.width,
+      y: framing.y + (e.clientY - photoDrag.y) / r.height,
     });
-    arrasteDaFoto = { x: e.clientX, y: e.clientY };
+    photoDrag = { x: e.clientX, y: e.clientY };
   });
-  for (const fim of ['pointerup', 'pointercancel'] as const)
-    interceptar(fim, () => {
-      arrasteDaFoto = null;
+  for (const end of ['pointerup', 'pointercancel'] as const)
+    intercept(end, () => {
+      photoDrag = null;
     });
-  interceptar('click', () => {}); // o clique não aproxima a câmera
+  intercept('click', () => {}); // o clique não aproxima a câmera
 }

@@ -1,127 +1,132 @@
 // Os controles do painel de edição: mostram a foto escolhida e aplicam os ajustes.
 import { $ } from '../dom.ts';
-import { estado, pecas, previa } from './estado.ts';
-import { desenharPrevia } from './desenho.ts';
-import { pintarMiniatura, CORES } from './imagens.ts';
-import { esquecerGrade } from './grade.ts';
-import { prenderNoMural, zoomDaFotoInteira, caixa, fotoNoQuadro } from './geometria.ts';
-import type { Cor, Aba } from './tipos.ts';
+import { state, pieces, preview } from './estado.ts';
+import { drawPreview } from './desenho.ts';
+import { paintThumbnail, COLOR_ADJUSTMENTS } from './imagens.ts';
+import { forgetGrid } from './grade.ts';
+import { clampToRange, fullPhotoZoom, box, photoInFrame } from './geometria.ts';
+import type { ColorAdjustment, EditorTab } from './tipos.ts';
 
-export const avisoDoMural = (texto: string, acao?: string, fazer?: () => void) => {
-  $('aviso-mural').textContent = texto;
-  if (!acao) return;
-  const botao = document.createElement('button');
-  botao.type = 'button';
-  botao.className = 'botao';
-  botao.textContent = acao;
-  botao.addEventListener('click', fazer!);
-  $('aviso-mural').append(botao);
+export const showMuralNotice = (text: string, action?: string, onAction?: () => void) => {
+  $('aviso-mural').textContent = text;
+  if (!action) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'botao';
+  button.textContent = action;
+  button.addEventListener('click', onAction!);
+  $('aviso-mural').append(button);
 };
 
 // arrastando um ajuste, no máximo um cálculo por quadro da tela
-let corPendente = 0;
+let pendingColorFrame = 0;
 
-export function mudarCor(nome: Cor, valor: number) {
-  if (valor) estado.escolhida![nome] = valor;
-  else delete estado.escolhida![nome];
-  mostrarCores();
-  const peca = estado.escolhida!;
-  corPendente ||= requestAnimationFrame(() => {
-    corPendente = 0;
-    desenharPrevia();
-    if (pecas.includes(peca)) pintarMiniatura(peca);
+export function setColorAdjustment(name: ColorAdjustment, value: number) {
+  if (value) state.selected![name] = value;
+  else delete state.selected![name];
+  showColorValues();
+  const piece = state.selected!;
+  pendingColorFrame ||= requestAnimationFrame(() => {
+    pendingColorFrame = 0;
+    drawPreview();
+    if (pieces.includes(piece)) paintThumbnail(piece);
   });
 }
 
-function mostrarCores() {
-  for (const nome of CORES) {
-    const valor = estado.escolhida![nome] ?? 0;
-    $(`${nome}-mural`).value = String(valor);
-    $(`valor-${nome}-mural`).textContent = valor > 0 ? `+${valor}` : String(valor);
+function showColorValues() {
+  for (const name of COLOR_ADJUSTMENTS) {
+    const value = state.selected![name] ?? 0;
+    $(`${name}-mural`).value = String(value);
+    $(`valor-${name}-mural`).textContent = value > 0 ? `+${value}` : String(value);
   }
 }
 
 // os controles do painel mostram os valores da peça escolhida
-export function mostrarAjustes() {
-  mostrarTamanhoDaPeca();
-  mostrarZoomDaPeca();
-  mostrarCores();
-  $('endireitar-mural').value = String(estado.escolhida!.endireitar ?? 0);
-  $('valor-endireitar').textContent = `${estado.escolhida!.endireitar ?? 0}°`;
-  $('cantos-mural').value = String(estado.escolhida!.cantos ?? 0);
-  $('valor-cantos').textContent = `${estado.escolhida!.cantos ?? 0}%`;
-  for (const nome of ['borda', 'esfumado'] as const) {
-    $(`${nome}-mural`).value = String(estado.escolhida![nome] ?? 0);
-    $(`valor-${nome}`).textContent = `${estado.escolhida![nome] ?? 0}%`;
+export function showAdjustments() {
+  showPieceSize();
+  showPieceZoom();
+  showColorValues();
+  $('endireitar-mural').value = String(state.selected!.endireitar ?? 0);
+  $('valor-endireitar').textContent = `${state.selected!.endireitar ?? 0}°`;
+  $('cantos-mural').value = String(state.selected!.cantos ?? 0);
+  $('valor-cantos').textContent = `${state.selected!.cantos ?? 0}%`;
+  for (const name of ['borda', 'esfumado'] as const) {
+    $(`${name}-mural`).value = String(state.selected![name] ?? 0);
+    $(`valor-${name}`).textContent = `${state.selected![name] ?? 0}%`;
   }
-  const cor = estado.escolhida!.corBorda ?? '#ffffff';
-  $('cor-borda-mural').value = cor;
-  for (const botao of document.querySelectorAll<HTMLElement>('[data-cor-borda]'))
-    botao.setAttribute('aria-pressed', String(botao.dataset.corBorda === cor));
-  for (const botao of document.querySelectorAll<HTMLElement>('[data-espelha]'))
-    botao.setAttribute('aria-pressed', String(!!estado.escolhida!.espelho));
-  for (const botao of document.querySelectorAll<HTMLElement>('[data-quadro]')) {
-    botao.setAttribute('aria-pressed', String(Number(botao.dataset.quadro) === (estado.escolhida!.formato ?? 0)));
+  const color = state.selected!.borderColor ?? '#ffffff';
+  $('cor-borda-mural').value = color;
+  for (const button of document.querySelectorAll<HTMLElement>('[data-cor-borda]'))
+    button.setAttribute('aria-pressed', String(button.dataset.corBorda === color));
+  for (const button of document.querySelectorAll<HTMLElement>('[data-espelha]'))
+    button.setAttribute('aria-pressed', String(!!state.selected!.isMirrored));
+  for (const button of document.querySelectorAll<HTMLElement>('[data-quadro]')) {
+    button.setAttribute('aria-pressed', String(Number(button.dataset.quadro) === (state.selected!.aspect ?? 0)));
   }
 }
 
-export function mostrarTamanhoDaPeca() {
-  const valor = estado.escolhida ? Math.round(estado.escolhida!.largura * 100) : '';
-  $('tamanho-mural').value = String(valor || 50);
-  $('numero-mural').value = String(valor);
+export function showPieceSize() {
+  const value = state.selected ? Math.round(state.selected!.width * 100) : '';
+  $('tamanho-mural').value = String(value || 50);
+  $('numero-mural').value = String(value);
 }
 
-export function mudarTamanho(porcento: number) {
-  if (!estado.escolhida || !porcento) return;
-  esquecerGrade();
-  estado.escolhida!.largura = prenderNoMural(porcento, 10, 200) / 100;
-  desenharPrevia();
+export function setPieceSize(percent: number) {
+  if (!state.selected || !percent) return;
+  forgetGrid();
+  state.selected!.width = clampToRange(percent, 10, 200) / 100;
+  drawPreview();
 }
 
 // ---------- Enquadramento de uma foto ----------
-function mostrarZoomDaPeca() {
-  $('zoom-mural').min = String(Math.floor(zoomDaFotoInteira(estado.escolhida!) * 100));
-  $('zoom-mural').value = String(Math.round((estado.escolhida!.zoom ?? 1) * 100));
+function showPieceZoom() {
+  $('zoom-mural').min = String(Math.floor(fullPhotoZoom(state.selected!) * 100));
+  $('zoom-mural').value = String(Math.round((state.selected!.zoom ?? 1) * 100));
   $('valor-zoom-mural').textContent = `${$('zoom-mural').value}%`;
 }
 
-export function ajustarZoom(zoom: number) {
-  estado.escolhida!.zoom = prenderNoMural(zoom, zoomDaFotoInteira(estado.escolhida!), 4);
-  mostrarZoomDaPeca();
-  desenharPrevia();
+export function setPieceZoom(zoom: number) {
+  state.selected!.zoom = clampToRange(zoom, fullPhotoZoom(state.selected!), 4);
+  showPieceZoom();
+  drawPreview();
 }
 
 // move a foto dentro do quadro, em pixels da prévia
-export function moverFoto(dx: number, dy: number) {
-  const c = caixa(estado.escolhida!, previa.width, previa.height);
-  const dentro = fotoNoQuadro(estado.escolhida!, c.w, c.h);
-  const sobraX = c.w - dentro.w,
-    sobraY = c.h - dentro.h; // negativa quando a foto passa do quadro
-  if (Math.abs(sobraX) > 0.5) estado.escolhida!.focoX = prenderNoMural((dentro.x + dx) / sobraX, 0, 1);
-  if (Math.abs(sobraY) > 0.5) estado.escolhida!.focoY = prenderNoMural((dentro.y + dy) / sobraY, 0, 1);
-  desenharPrevia();
+export function panPhoto(dx: number, dy: number) {
+  const c = box(state.selected!, preview.width, preview.height);
+  const inside = photoInFrame(state.selected!, c.w, c.h);
+  const leftoverX = c.w - inside.w,
+    leftoverY = c.h - inside.h; // negativa quando a foto passa do quadro
+  if (Math.abs(leftoverX) > 0.5) state.selected!.focusX = clampToRange((inside.x + dx) / leftoverX, 0, 1);
+  if (Math.abs(leftoverY) > 0.5) state.selected!.focusY = clampToRange((inside.y + dy) / leftoverY, 0, 1);
+  drawPreview();
 }
 
 // ferramenta aberta e, no celular, qual controle de cada uma aparece
-export const controleDe: Record<Aba, string> = { recorte: 'quadro', girar: 'giro', forma: 'cantos', cor: 'brilho' };
+export const activeControl: Record<EditorTab, string> = {
+  recorte: 'quadro',
+  girar: 'giro',
+  forma: 'cantos',
+  cor: 'brilho',
+};
 
-export function mostrarFerramentas(aba = $('editor-mural').dataset.aba as Aba) {
-  $('editor-mural').dataset.aba = aba;
-  for (const botao of document.querySelectorAll<HTMLElement>('.abas-editor button'))
-    botao.setAttribute('aria-pressed', String(botao.dataset.aba === aba));
-  for (const botao of document.querySelectorAll<HTMLElement>('[data-escolhe]')) {
-    botao.hidden = botao.dataset.tool !== aba;
-    botao.setAttribute('aria-pressed', String(botao.dataset.escolhe === controleDe[aba]));
+export function showTools(tab = $('editor-mural').dataset.aba as EditorTab) {
+  $('editor-mural').dataset.aba = tab;
+  for (const button of document.querySelectorAll<HTMLElement>('.abas-editor button'))
+    button.setAttribute('aria-pressed', String(button.dataset.aba === tab));
+  for (const button of document.querySelectorAll<HTMLElement>('[data-escolhe]')) {
+    button.hidden = button.dataset.tool !== tab;
+    button.setAttribute('aria-pressed', String(button.dataset.escolhe === activeControl[tab]));
   }
-  for (const controle of document.querySelectorAll<HTMLElement>('.controle')) {
-    controle.classList.toggle('ativo', controle.dataset.ctl === controleDe[aba]);
+  for (const control of document.querySelectorAll<HTMLElement>('.controle')) {
+    control.classList.toggle('ativo', control.dataset.ctl === activeControl[tab]);
   }
 }
 
 // escolher uma cor sem ter borda liga uma fina, para a escolha aparecer
-export function corDaBorda(cor: string) {
-  estado.escolhida!.corBorda = cor;
-  estado.escolhida!.borda ||= 20;
-  mostrarAjustes();
-  desenharPrevia();
+export function setBorderColor(color: string) {
+  state.selected!.borderColor = color;
+  state.selected!.borda ||= 20;
+  showAdjustments();
+  drawPreview();
 }

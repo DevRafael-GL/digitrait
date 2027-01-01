@@ -2,39 +2,39 @@
 // O visual vem da classe "cheia" (CSS), que funciona em qualquer navegador. Onde dá,
 // também pedimos a tela cheia de verdade, que esconde as barras (o Safari do iPhone não deixa).
 import { $ } from './dom.ts';
-import { ajustarTela } from './app.ts';
+import { fitCanvas } from './app.ts';
 
-let telaCheiaDoNavegador = false;
+let browserFullscreen = false;
 
-function mostrarTelaCheia(ligar: boolean) {
-  document.body.classList.toggle('cheia', ligar);
-  document.querySelector<HTMLElement>('.painel')!.inert = ligar; // o menu coberto não recebe o teclado
-  const botao = $('tela-cheia');
-  botao.textContent = ligar ? '✕' : '⛶';
-  botao.title = ligar ? 'Sair da tela cheia' : 'Tela cheia';
-  botao.setAttribute('aria-label', botao.title);
-  ajustarTela();
+function showFullscreen(link: boolean) {
+  document.body.classList.toggle('cheia', link);
+  document.querySelector<HTMLElement>('.painel')!.inert = link; // o menu coberto não recebe o teclado
+  const button = $('tela-cheia');
+  button.textContent = link ? '✕' : '⛶';
+  button.title = link ? 'Sair da tela cheia' : 'Tela cheia';
+  button.setAttribute('aria-label', button.title);
+  fitCanvas();
 }
 
-function alternarTelaCheia() {
-  const ligar = !document.body.classList.contains('cheia');
-  mostrarTelaCheia(ligar);
-  if (ligar) document.documentElement.requestFullscreen?.().catch(() => {});
+function toggleFullscreen() {
+  const link = !document.body.classList.contains('cheia');
+  showFullscreen(link);
+  if (link) document.documentElement.requestFullscreen?.().catch(() => {});
   else if (document.fullscreenElement) document.exitFullscreen();
 }
 
 // Liga os controles; chamado por principal.ts
-export function iniciar() {
-  $('tela-cheia').addEventListener('click', alternarTelaCheia);
+export function init() {
+  $('tela-cheia').addEventListener('click', toggleFullscreen);
   addEventListener('keydown', e => {
-    if (e.key === 'Escape' && document.body.classList.contains('cheia')) alternarTelaCheia();
+    if (e.key === 'Escape' && document.body.classList.contains('cheia')) toggleFullscreen();
   });
   // sair pelo próprio navegador (Esc ou o "voltar" do Android) também traz o menu de volta
   document.addEventListener('fullscreenchange', () => {
-    if (document.fullscreenElement) telaCheiaDoNavegador = true;
-    else if (telaCheiaDoNavegador) {
-      telaCheiaDoNavegador = false;
-      mostrarTelaCheia(false);
+    if (document.fullscreenElement) browserFullscreen = true;
+    else if (browserFullscreen) {
+      browserFullscreen = false;
+      showFullscreen(false);
     }
   });
 }

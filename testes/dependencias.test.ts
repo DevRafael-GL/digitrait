@@ -4,44 +4,44 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
-const raiz = path.join(import.meta.dirname, '..', 'src');
-const modulos = readdirSync(raiz, { recursive: true, encoding: 'utf8' })
-  .map(arquivo => arquivo.replaceAll('\\', '/'))
-  .filter(arquivo => arquivo.endsWith('.ts'));
+const root = path.join(import.meta.dirname, '..', 'src');
+const modules = readdirSync(root, { recursive: true, encoding: 'utf8' })
+  .map(file => file.replaceAll('\\', '/'))
+  .filter(file => file.endsWith('.ts'));
 
 // o que cada módulo importa (os `import type` somem na compilação e não contam)
-const dependencias = new Map(
-  modulos.map(modulo => {
-    const codigo = readFileSync(path.join(raiz, modulo), 'utf8');
-    const importados = [...codigo.matchAll(/^(?:import|export) (?!type )(?:[^;']*?from )?'(\.[^']+)';/gm)];
-    return [modulo, importados.map(achado => path.posix.join(path.posix.dirname(modulo), achado[1]))];
+const dependencies = new Map(
+  modules.map(moduleName => {
+    const code = readFileSync(path.join(root, moduleName), 'utf8');
+    const imports = [...code.matchAll(/^(?:import|export) (?!type )(?:[^;']*?from )?'(\.[^']+)';/gm)];
+    return [moduleName, imports.map(match => path.posix.join(path.posix.dirname(moduleName), match[1]))];
   }),
 );
 
-// todos os módulos que `origem` alcança, direta ou indiretamente
-function alcancados(origem: string, vistos = new Set<string>()) {
-  for (const destino of dependencias.get(origem)!) {
-    if (vistos.has(destino)) continue;
-    vistos.add(destino);
-    alcancados(destino, vistos);
+// todos os módulos que `origin` alcança, direta ou indiretamente
+function reachable(origin: string, visited = new Set<string>()) {
+  for (const destination of dependencies.get(origin)!) {
+    if (visited.has(destination)) continue;
+    visited.add(destination);
+    reachable(destination, visited);
   }
-  return vistos;
+  return visited;
 }
 
 test('não há dependências circulares entre os módulos', () => {
   assert.deepEqual(
-    modulos.filter(modulo => alcancados(modulo).has(modulo)),
+    modules.filter(moduleName => reachable(moduleName).has(moduleName)),
     [],
   );
 });
 
 // acha o módulo pelo nome do arquivo, para a regra continuar valendo se ele mudar de pasta
-function localizar(nome: string) {
-  const modulo = modulos.find(caminho => path.posix.basename(caminho) === nome);
-  assert.ok(modulo, `não achei o módulo ${nome}`);
-  return modulo;
+function locate(name: string) {
+  const moduleName = modules.find(modulePath => path.posix.basename(modulePath) === name);
+  assert.ok(moduleName, `não achei o módulo ${name}`);
+  return moduleName;
 }
 
 test('o worker do vídeo não depende da página', () => {
-  assert.equal(alcancados(localizar('trabalhador.ts')).has(localizar('dom.ts')), false);
+  assert.equal(reachable(locate('trabalhador.ts')).has(locate('dom.ts')), false);
 });

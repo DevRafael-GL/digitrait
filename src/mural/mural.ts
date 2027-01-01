@@ -1,307 +1,307 @@
 // Mural: várias fotos arrastadas, redimensionadas e sobrepostas. No fim viram uma imagem só,
 // que segue o mesmo caminho de uma foto comum: o resto do programa nem fica sabendo.
 // Os outros arquivos desta pasta cuidam de cada parte; aqui ficam a entrada e os controles.
-import type { Peca } from '../tipos.ts';
-import { telaDeToque, $ } from '../dom.ts';
-import { usarFoto } from '../app.ts';
-import { esquecerGrade, grudarPosicao, grudarTamanho, montarGrade } from './grade.ts';
-import { estado, previa, janelaMural, medidas, pecas, selecionar } from './estado.ts';
-import { prenderNoMural, caixa, zoomDaFotoInteira } from './geometria.ts';
+import type { Piece } from '../tipos.ts';
+import { isTouchScreen, $ } from '../dom.ts';
+import { usePhoto } from '../app.ts';
+import { forgetGrid, snapPosition, snapSize, buildGrid } from './grade.ts';
+import { state, preview, muralDialog, measurements, pieces, select } from './estado.ts';
+import { clampToRange, box, fullPhotoZoom } from './geometria.ts';
 import {
-  avisoDoMural,
-  moverFoto,
-  mostrarTamanhoDaPeca,
-  ajustarZoom,
-  mostrarFerramentas,
-  controleDe,
-  mostrarAjustes,
-  mudarCor,
-  corDaBorda,
-  mudarTamanho,
+  showMuralNotice,
+  panPhoto,
+  showPieceSize,
+  setPieceZoom,
+  showTools,
+  activeControl,
+  showAdjustments,
+  setColorAdjustment,
+  setBorderColor,
+  setPieceSize,
 } from './painel.ts';
-import { criarPeca, reduzida, reordenar, remover, alternarGrade, adicionarFotos } from './pecas.ts';
-import { atualizarMural } from './vista.ts';
-import { pintarMural, escalaDaPrevia, desenharPrevia } from './desenho.ts';
-import { abrirEditor, fecharEditor, restaurar, cancelarEdicao, girar, mudarQuadro } from './editor.ts';
-import { CORES } from './imagens.ts';
-import type { Gesto, Aba } from './tipos.ts';
-import { foto } from '../estado.ts';
+import { createPiece, downscaled, reorder, remove, toggleGrid, addPhotos } from './pecas.ts';
+import { updateMural } from './vista.ts';
+import { paintMural, previewScale, drawPreview } from './desenho.ts';
+import { openEditor, closeEditor, restore, cancelEdit, rotate, setFrame } from './editor.ts';
+import { COLOR_ADJUSTMENTS } from './imagens.ts';
+import type { Gesture, EditorTab } from './tipos.ts';
+import { photo } from '../estado.ts';
 
-const LADO_DO_MURAL = telaDeToque ? 1080 : 1920; // maior lado da imagem gerada
+const MURAL_SIDE = isTouchScreen ? 1080 : 1920; // maior lado da imagem gerada
 
 // ---------- Arrastar miniaturas ----------
-const listaDoMural = $('lista-mural');
+const muralList = $('lista-mural');
 
-let miniatura: { peca: Peca; x: number; y: number; arrastando: boolean } | null = null; // a que está sendo segurada
+let thumbnail: { piece: Piece; x: number; y: number; isDragging: boolean } | null = null; // a que está sendo segurada
 
-let fotoVista: ImageBitmap | null = null; // a última foto que o mural já conhece
+let lastSeenPhoto: ImageBitmap | null = null; // a última foto que o mural já conhece
 
 // ---------- Ponteiro (mouse e toque) ----------
-let gesto: Gesto | null = null; // o que está sendo feito com o ponteiro
+let gesture: Gesture | null = null; // o que está sendo feito com o ponteiro
 
-function moverPara(x: number, y: number) {
-  esquecerGrade();
-  estado.escolhida!.x = prenderNoMural(x, 0, 1); // o centro fica dentro: a foto nunca some do mural
-  estado.escolhida!.y = prenderNoMural(y, 0, 1);
+function moveTo(x: number, y: number) {
+  forgetGrid();
+  state.selected!.x = clampToRange(x, 0, 1); // o centro fica dentro: a foto nunca some do mural
+  state.selected!.y = clampToRange(y, 0, 1);
 }
 
-function ponto(evento: MouseEvent) {
-  const r = previa.getBoundingClientRect();
+function point(event: MouseEvent) {
+  const r = preview.getBoundingClientRect();
   return {
-    x: ((evento.clientX - r.left) / r.width) * previa.width,
-    y: ((evento.clientY - r.top) / r.height) * previa.height,
+    x: ((event.clientX - r.left) / r.width) * preview.width,
+    y: ((event.clientY - r.top) / r.height) * preview.height,
   };
 }
 
 // um clique que treme não é um arraste: só vale depois de alguns pixels (o dedo treme mais que o mouse)
-const folgaDoArraste = ({ clientX, clientY, pointerType }: PointerEvent) => ({
+const dragSlack = ({ clientX, clientY, pointerType }: PointerEvent) => ({
   x: clientX,
   y: clientY,
-  raio: pointerType === 'touch' ? 10 : 4,
+  radius: pointerType === 'touch' ? 10 : 4,
 });
 
 // ---------- Botões ----------
-async function abrirMural() {
-  if (janelaMural.open) return;
-  janelaMural.showModal();
-  avisoDoMural('');
+async function openMural() {
+  if (muralDialog.open) return;
+  muralDialog.showModal();
+  showMuralNotice('');
   // a foto aberta no retrato entra no mural (a não ser que ela já seja o próprio mural)
-  if (foto && foto !== fotoVista) {
-    fotoVista = foto;
-    criarPeca(await reduzida(foto));
+  if (photo && photo !== lastSeenPhoto) {
+    lastSeenPhoto = photo;
+    createPiece(await downscaled(photo));
   }
-  atualizarMural();
+  updateMural();
 }
 
-async function gerarMural() {
+async function exportMural() {
   const final = document.createElement('canvas');
-  [final.width, final.height] = medidas(LADO_DO_MURAL);
-  pintarMural(final.getContext('2d')!, final.width, final.height, true);
-  const imagem = await createImageBitmap(final);
-  fotoVista = imagem;
-  janelaMural.close();
-  usarFoto(imagem);
+  [final.width, final.height] = measurements(MURAL_SIDE);
+  paintMural(final.getContext('2d')!, final.width, final.height, true);
+  const image = await createImageBitmap(final);
+  lastSeenPhoto = image;
+  muralDialog.close();
+  usePhoto(image);
 }
 
 // Liga os controles; chamado por principal.ts
-export function iniciar() {
-  listaDoMural.addEventListener('pointerdown', evento => {
-    const botao = (evento.target as Element).closest('button');
-    if (!botao || evento.button !== 0) return;
-    const peca = pecas[[...listaDoMural.children].indexOf(botao)];
-    miniatura = { peca, x: evento.clientX, y: evento.clientY, arrastando: false };
+export function init() {
+  muralList.addEventListener('pointerdown', event => {
+    const button = (event.target as Element).closest('button');
+    if (!button || event.button !== 0) return;
+    const piece = pieces[[...muralList.children].indexOf(button)];
+    thumbnail = { piece, x: event.clientX, y: event.clientY, isDragging: false };
   });
 
-  listaDoMural.addEventListener('pointermove', evento => {
-    if (!miniatura) return;
-    if (!miniatura.arrastando) {
+  muralList.addEventListener('pointermove', event => {
+    if (!thumbnail) return;
+    if (!thumbnail.isDragging) {
       // um pequeno tremor ainda é um clique
-      if (Math.hypot(evento.clientX - miniatura.x, evento.clientY - miniatura.y) < 6) return;
-      miniatura.arrastando = true;
+      if (Math.hypot(event.clientX - thumbnail.x, event.clientY - thumbnail.y) < 6) return;
+      thumbnail.isDragging = true;
       // a lista segura o ponteiro, porque os botões são recriados a cada troca
-      listaDoMural.setPointerCapture(evento.pointerId);
-      selecionar(miniatura.peca);
-      atualizarMural();
+      muralList.setPointerCapture(event.pointerId);
+      select(thumbnail.piece);
+      updateMural();
     }
-    const sob = document.elementFromPoint(evento.clientX, evento.clientY)?.closest('#lista-mural button');
-    if (sob) reordenar(miniatura.peca, [...listaDoMural.children].indexOf(sob));
+    const under = document.elementFromPoint(event.clientX, event.clientY)?.closest('#lista-mural button');
+    if (under) reorder(thumbnail.piece, [...muralList.children].indexOf(under));
   });
 
-  for (const fim of ['pointerup', 'pointercancel'])
-    addEventListener(fim, () => {
-      miniatura = null;
+  for (const end of ['pointerup', 'pointercancel'])
+    addEventListener(end, () => {
+      thumbnail = null;
     });
 
-  listaDoMural.addEventListener('keydown', evento => {
-    const passo = ({ ArrowLeft: -1, ArrowRight: 1 } as Record<string, number>)[evento.key];
-    const de = [...listaDoMural.children].indexOf(evento.target as Element);
-    if (!passo || de < 0) return;
-    evento.preventDefault();
-    selecionar(pecas[de]);
-    reordenar(pecas[de], de + passo);
-    (listaDoMural.children[pecas.indexOf(estado.escolhida!)] as HTMLElement).focus();
+  muralList.addEventListener('keydown', event => {
+    const step = ({ ArrowLeft: -1, ArrowRight: 1 } as Record<string, number>)[event.key];
+    const from = [...muralList.children].indexOf(event.target as Element);
+    if (!step || from < 0) return;
+    event.preventDefault();
+    select(pieces[from]);
+    reorder(pieces[from], from + step);
+    (muralList.children[pieces.indexOf(state.selected!)] as HTMLElement).focus();
   });
 
-  previa.addEventListener('pointerdown', evento => {
-    if (evento.button !== 0) return;
-    const p = ponto(evento);
-    const { width: l, height: a } = previa;
-    previa.setPointerCapture(evento.pointerId);
-    if (estado.escolhida && !estado.editando) {
-      const c = caixa(estado.escolhida!, l, a);
-      if (Math.hypot(p.x - c.x - c.w, p.y - c.y - c.h) < 22 * escalaDaPrevia()) {
+  preview.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    const p = point(event);
+    const { width: l, height: a } = preview;
+    preview.setPointerCapture(event.pointerId);
+    if (state.selected && !state.isEditing) {
+      const c = box(state.selected!, l, a);
+      if (Math.hypot(p.x - c.x - c.w, p.y - c.y - c.h) < 22 * previewScale()) {
         // o centro fica parado; a distância até ele diz quanto aumentar
-        gesto = {
-          tipo: 'tamanho',
-          distancia: Math.hypot(c.w, c.h) / 2,
-          largura: estado.escolhida!.largura,
-          folga: folgaDoArraste(evento),
+        gesture = {
+          type: 'tamanho',
+          distance: Math.hypot(c.w, c.h) / 2,
+          width: state.selected!.width,
+          slack: dragSlack(event),
         };
         return;
       }
     }
-    selecionar(
-      pecas.findLast(peca => {
+    select(
+      pieces.findLast(piece => {
         // a de cima primeiro
-        const c = caixa(peca, l, a);
+        const c = box(piece, l, a);
         return p.x >= c.x && p.x <= c.x + c.w && p.y >= c.y && p.y <= c.y + c.h;
       }) ?? null,
     );
-    if (!estado.escolhida) gesto = null;
-    else if (estado.editando) gesto = { tipo: 'foto', x: p.x, y: p.y };
-    else gesto = { tipo: 'mover', dx: estado.escolhida!.x - p.x / l, dy: estado.escolhida!.y - p.y / a };
-    if (gesto) gesto.folga = folgaDoArraste(evento);
-    atualizarMural();
+    if (!state.selected) gesture = null;
+    else if (state.isEditing) gesture = { type: 'foto', x: p.x, y: p.y };
+    else gesture = { type: 'mover', dx: state.selected!.x - p.x / l, dy: state.selected!.y - p.y / a };
+    if (gesture) gesture.slack = dragSlack(event);
+    updateMural();
   });
 
-  previa.addEventListener('pointermove', evento => {
-    if (!gesto) return;
-    const p = ponto(evento);
-    const { width: l, height: a } = previa;
-    if (gesto.tipo === 'foto') {
-      moverFoto(p.x - gesto.x, p.y - gesto.y);
-      Object.assign(gesto, { x: p.x, y: p.y });
+  preview.addEventListener('pointermove', event => {
+    if (!gesture) return;
+    const p = point(event);
+    const { width: l, height: a } = preview;
+    if (gesture.type === 'foto') {
+      panPhoto(p.x - gesture.x, p.y - gesture.y);
+      Object.assign(gesture, { x: p.x, y: p.y });
       return;
     }
-    if (gesto.folga) {
-      if (Math.hypot(evento.clientX - gesto.folga.x, evento.clientY - gesto.folga.y) < gesto.folga.raio) return;
-      delete gesto.folga; // passou da folga: daqui em diante acompanha tudo
+    if (gesture.slack) {
+      if (Math.hypot(event.clientX - gesture.slack.x, event.clientY - gesture.slack.y) < gesture.slack.radius) return;
+      delete gesture.slack; // passou da folga: daqui em diante acompanha tudo
     }
-    estado.guias = [];
-    const solto = evento.altKey; // com Alt, sem ímã: ajuste fino
-    if (gesto.tipo === 'mover') {
-      moverPara(p.x / l + gesto.dx, p.y / a + gesto.dy);
-      if (!solto) grudarPosicao(l, a);
+    state.guides = [];
+    const dropped = event.altKey; // com Alt, sem ímã: ajuste fino
+    if (gesture.type === 'mover') {
+      moveTo(p.x / l + gesture.dx, p.y / a + gesture.dy);
+      if (!dropped) snapPosition(l, a);
     } else {
-      esquecerGrade();
-      const distancia = Math.hypot(p.x - estado.escolhida!.x * l, p.y - estado.escolhida!.y * a);
-      estado.escolhida!.largura = prenderNoMural((gesto.largura * distancia) / gesto.distancia, 0.1, 2);
-      if (!solto) grudarTamanho(l, a);
-      mostrarTamanhoDaPeca();
+      forgetGrid();
+      const distance = Math.hypot(p.x - state.selected!.x * l, p.y - state.selected!.y * a);
+      state.selected!.width = clampToRange((gesture.width * distance) / gesture.distance, 0.1, 2);
+      if (!dropped) snapSize(l, a);
+      showPieceSize();
     }
-    desenharPrevia();
+    drawPreview();
   });
 
-  for (const fim of ['pointerup', 'pointercancel'])
-    previa.addEventListener(fim, () => {
-      gesto = null;
-      estado.guias = [];
-      desenharPrevia();
+  for (const end of ['pointerup', 'pointercancel'])
+    preview.addEventListener(end, () => {
+      gesture = null;
+      state.guides = [];
+      drawPreview();
     });
 
-  previa.addEventListener('keydown', evento => {
-    if (!estado.escolhida) return;
-    const seta = (
+  preview.addEventListener('keydown', event => {
+    if (!state.selected) return;
+    const arrow = (
       { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, number[]>
-    )[evento.key];
-    if (evento.key === 'Delete') return remover();
-    if (!seta) return;
-    evento.preventDefault();
-    if (estado.editando) return moverFoto(seta[0] * 8, seta[1] * 8);
-    moverPara(estado.escolhida!.x + seta[0] * 0.01, estado.escolhida!.y + seta[1] * 0.01);
-    desenharPrevia();
+    )[event.key];
+    if (event.key === 'Delete') return remove();
+    if (!arrow) return;
+    event.preventDefault();
+    if (state.isEditing) return panPhoto(arrow[0] * 8, arrow[1] * 8);
+    moveTo(state.selected!.x + arrow[0] * 0.01, state.selected!.y + arrow[1] * 0.01);
+    drawPreview();
   });
 
-  $('abrir-mural').addEventListener('click', abrirMural);
-  $('fechar-mural').addEventListener('click', () => janelaMural.close()); // a montagem fica guardada
-  $('gerar-mural').addEventListener('click', gerarMural);
+  $('abrir-mural').addEventListener('click', openMural);
+  $('fechar-mural').addEventListener('click', () => muralDialog.close()); // a montagem fica guardada
+  $('gerar-mural').addEventListener('click', exportMural);
   $<HTMLSelectElement>('formato-mural').addEventListener('change', () => {
-    if (estado.antesDaGrade) montarGrade(); // as células mudam junto com o formato
-    desenharPrevia();
+    if (state.beforeGrid) buildGrid(); // as células mudam junto com o formato
+    drawPreview();
   });
-  $('grade-mural').addEventListener('click', alternarGrade);
-  $('zoom-mural').addEventListener('input', () => ajustarZoom(Number($('zoom-mural').value) / 100));
-  $('foto-inteira').addEventListener('click', () => ajustarZoom(zoomDaFotoInteira(estado.escolhida!)));
-  $('editar-peca').addEventListener('click', abrirEditor);
-  previa.addEventListener('dblclick', () => {
-    if (!estado.editando) abrirEditor();
+  $('grade-mural').addEventListener('click', toggleGrid);
+  $('zoom-mural').addEventListener('input', () => setPieceZoom(Number($('zoom-mural').value) / 100));
+  $('foto-inteira').addEventListener('click', () => setPieceZoom(fullPhotoZoom(state.selected!)));
+  $('editar-peca').addEventListener('click', openEditor);
+  preview.addEventListener('dblclick', () => {
+    if (!state.isEditing) openEditor();
   });
   // enquanto se arrasta, o botão sai da frente
-  previa.addEventListener('pointerdown', () => $('editar-peca').classList.add('arrastando'));
-  for (const fim of ['pointerup', 'pointercancel'])
-    addEventListener(fim, () => $('editar-peca').classList.remove('arrastando'));
-  $('concluir-editor').addEventListener('click', fecharEditor);
-  $('restaurar-peca').addEventListener('click', restaurar);
-  $('cancelar-editor').addEventListener('click', cancelarEdicao);
-  for (const botao of document.querySelectorAll<HTMLElement>('[data-giro]'))
-    botao.addEventListener('click', () => girar(Number(botao.dataset.giro)));
-  for (const botao of document.querySelectorAll<HTMLElement>('[data-espelha]'))
-    botao.addEventListener('click', () => girar(0, true));
-  for (const botao of document.querySelectorAll<HTMLElement>('.abas-editor button')) {
-    botao.addEventListener('click', () => mostrarFerramentas(botao.dataset.aba as Aba));
+  preview.addEventListener('pointerdown', () => $('editar-peca').classList.add('arrastando'));
+  for (const end of ['pointerup', 'pointercancel'])
+    addEventListener(end, () => $('editar-peca').classList.remove('arrastando'));
+  $('concluir-editor').addEventListener('click', closeEditor);
+  $('restaurar-peca').addEventListener('click', restore);
+  $('cancelar-editor').addEventListener('click', cancelEdit);
+  for (const button of document.querySelectorAll<HTMLElement>('[data-giro]'))
+    button.addEventListener('click', () => rotate(Number(button.dataset.giro)));
+  for (const button of document.querySelectorAll<HTMLElement>('[data-espelha]'))
+    button.addEventListener('click', () => rotate(0, true));
+  for (const button of document.querySelectorAll<HTMLElement>('.abas-editor button')) {
+    button.addEventListener('click', () => showTools(button.dataset.aba as EditorTab));
   }
-  for (const botao of document.querySelectorAll<HTMLElement>('[data-escolhe]')) {
-    botao.addEventListener('click', () => {
-      controleDe[botao.dataset.tool as Aba] = botao.dataset.escolhe!;
-      mostrarFerramentas();
+  for (const button of document.querySelectorAll<HTMLElement>('[data-escolhe]')) {
+    button.addEventListener('click', () => {
+      activeControl[button.dataset.tool as EditorTab] = button.dataset.escolhe!;
+      showTools();
     });
   }
-  for (const botao of document.querySelectorAll<HTMLElement>('[data-quadro]')) {
-    botao.addEventListener('click', () => mudarQuadro(Number(botao.dataset.quadro)));
+  for (const button of document.querySelectorAll<HTMLElement>('[data-quadro]')) {
+    button.addEventListener('click', () => setFrame(Number(button.dataset.quadro)));
   }
-  for (const [id, nome] of [
+  for (const [id, name] of [
     ['endireitar-mural', 'endireitar'],
     ['cantos-mural', 'cantos'],
     ['borda-mural', 'borda'],
     ['esfumado-mural', 'esfumado'],
   ] as const) {
     $(id).addEventListener('input', () => {
-      estado.escolhida![nome] = Number($(id).value);
-      mostrarAjustes();
-      desenharPrevia();
+      state.selected![name] = Number($(id).value);
+      showAdjustments();
+      drawPreview();
     });
   }
-  for (const nome of CORES)
-    $(`${nome}-mural`).addEventListener('input', evento =>
-      mudarCor(nome, Number((evento.target as HTMLInputElement).value)),
+  for (const name of COLOR_ADJUSTMENTS)
+    $(`${name}-mural`).addEventListener('input', event =>
+      setColorAdjustment(name, Number((event.target as HTMLInputElement).value)),
     );
-  for (const botao of document.querySelectorAll<HTMLElement>('[data-cor-borda]'))
-    botao.addEventListener('click', () => corDaBorda(botao.dataset.corBorda!));
-  $('cor-borda-mural').addEventListener('input', evento => corDaBorda((evento.target as HTMLInputElement).value));
+  for (const button of document.querySelectorAll<HTMLElement>('[data-cor-borda]'))
+    button.addEventListener('click', () => setBorderColor(button.dataset.corBorda!));
+  $('cor-borda-mural').addEventListener('input', event => setBorderColor((event.target as HTMLInputElement).value));
   // Esc fecha primeiro o painel, depois o mural
-  janelaMural.addEventListener('cancel', evento => {
-    if (!estado.editando) return;
-    evento.preventDefault();
-    fecharEditor();
+  muralDialog.addEventListener('cancel', event => {
+    if (!state.isEditing) return;
+    event.preventDefault();
+    closeEditor();
   });
-  previa.addEventListener(
+  preview.addEventListener(
     'wheel',
-    evento => {
-      if (!estado.editando) return;
-      evento.preventDefault();
-      ajustarZoom((estado.escolhida!.zoom ?? 1) * Math.exp(-evento.deltaY * 0.001));
+    event => {
+      if (!state.isEditing) return;
+      event.preventDefault();
+      setPieceZoom((state.selected!.zoom ?? 1) * Math.exp(-event.deltaY * 0.001));
     },
     { passive: false },
   );
-  $('remover-peca').addEventListener('click', remover);
+  $('remover-peca').addEventListener('click', remove);
   $('tamanho-mural').addEventListener('input', () => {
-    mudarTamanho(Number($('tamanho-mural').value));
+    setPieceSize(Number($('tamanho-mural').value));
     $('numero-mural').value = $('tamanho-mural').value;
   });
   // digitando, só vale um número já completo; ao sair do campo ele é ajustado aos limites
   $('numero-mural').addEventListener('input', () => {
-    const valor = Number($('numero-mural').value);
-    if (valor < 10 || valor > 200) return;
-    mudarTamanho(valor);
-    $('tamanho-mural').value = String(valor);
+    const value = Number($('numero-mural').value);
+    if (value < 10 || value > 200) return;
+    setPieceSize(value);
+    $('tamanho-mural').value = String(value);
   });
   $('numero-mural').addEventListener('change', () => {
-    mudarTamanho(Number($('numero-mural').value));
-    mostrarTamanhoDaPeca();
+    setPieceSize(Number($('numero-mural').value));
+    showPieceSize();
   });
-  $('arquivos-mural').addEventListener('change', evento => {
-    adicionarFotos([...(evento.target as HTMLInputElement).files!]);
-    (evento.target as HTMLInputElement).value = ''; // permite escolher a mesma foto de novo
+  $('arquivos-mural').addEventListener('change', event => {
+    addPhotos([...(event.target as HTMLInputElement).files!]);
+    (event.target as HTMLInputElement).value = ''; // permite escolher a mesma foto de novo
   });
 
   // com o mural aberto, o que for solto entra nele, e não no retrato (app.ts)
-  janelaMural.addEventListener('dragover', evento => {
-    evento.preventDefault();
-    evento.stopPropagation();
+  muralDialog.addEventListener('dragover', event => {
+    event.preventDefault();
+    event.stopPropagation();
   });
-  janelaMural.addEventListener('drop', evento => {
-    evento.preventDefault();
-    evento.stopPropagation();
-    adicionarFotos([...evento.dataTransfer!.files]);
+  muralDialog.addEventListener('drop', event => {
+    event.preventDefault();
+    event.stopPropagation();
+    addPhotos([...event.dataTransfer!.files]);
   });
 }

@@ -1,69 +1,69 @@
 // A versão colorida de cada foto e a miniatura dela.
-import type { Peca } from '../tipos.ts';
-import type { Cor } from './tipos.ts';
+import type { Piece } from '../tipos.ts';
+import type { ColorAdjustment } from './tipos.ts';
 
 // ---------- Cor ----------
 // Calculada pixel a pixel (o ctx.filter não é confiável no Safari). A foto da peça nunca é alterada:
 // a versão colorida é feita à parte, então voltar os ajustes a zero devolve as cores originais.
-export const CORES: Cor[] = ['brilho', 'contraste', 'saturacao', 'temperatura']; // de -100 a 100
+export const COLOR_ADJUSTMENTS: ColorAdjustment[] = ['brilho', 'contraste', 'saturacao', 'temperatura']; // de -100 a 100
 
-const LADO_DA_COR = 640; // na prévia, menor para o controle não engasgar; o mural final é calculado em tamanho cheio
+const COLOR_PREVIEW_SIDE = 640; // na prévia, menor para o controle não engasgar; o mural final é calculado em tamanho cheio
 
-function colorir(imagem: ImageBitmap, peca: Peca, ladoMaximo = Infinity) {
-  const [brilho, contraste, saturacao, temperatura] = CORES.map(nome => peca[nome] ?? 0);
-  const escala = Math.min(1, ladoMaximo / Math.max(imagem.width, imagem.height));
-  const tela = document.createElement('canvas');
-  tela.width = Math.max(1, Math.round(imagem.width * escala));
-  tela.height = Math.max(1, Math.round(imagem.height * escala));
-  const ctx = tela.getContext('2d', { willReadFrequently: true })!;
-  ctx.drawImage(imagem, 0, 0, tela.width, tela.height);
-  const dados = ctx.getImageData(0, 0, tela.width, tela.height);
-  const pixels = dados.data;
+function colorize(image: ImageBitmap, piece: Piece, maxSide = Infinity) {
+  const [brilho, contraste, saturacao, temperatura] = COLOR_ADJUSTMENTS.map(name => piece[name] ?? 0);
+  const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(image.width * scale));
+  canvas.height = Math.max(1, Math.round(image.height * scale));
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const pixels = data.data;
   // temperatura, brilho e contraste dependem só do próprio canal: uma tabela para cada um
-  const forca = 1 + (contraste / 100) * (contraste < 0 ? 0.8 : 1);
-  const [r, g, b] = [0.4, 0, -0.4].map(quente =>
-    Uint8ClampedArray.from({ length: 256 }, (_, v) => (v + temperatura * quente + brilho * 0.9 - 128) * forca + 128),
+  const strength = 1 + (contraste / 100) * (contraste < 0 ? 0.8 : 1);
+  const [r, g, b] = [0.4, 0, -0.4].map(warmth =>
+    Uint8ClampedArray.from({ length: 256 }, (_, v) => (v + temperatura * warmth + brilho * 0.9 - 128) * strength + 128),
   );
-  const vivo = 1 + saturacao / 100;
+  const live = 1 + saturacao / 100;
   for (let i = 0; i < pixels.length; i += 4) {
     const vr = r[pixels[i]],
       vg = g[pixels[i + 1]],
       vb = b[pixels[i + 2]];
-    const cinza = 0.299 * vr + 0.587 * vg + 0.114 * vb;
-    pixels[i] = cinza + (vr - cinza) * vivo;
-    pixels[i + 1] = cinza + (vg - cinza) * vivo;
-    pixels[i + 2] = cinza + (vb - cinza) * vivo;
+    const gray = 0.299 * vr + 0.587 * vg + 0.114 * vb;
+    pixels[i] = gray + (vr - gray) * live;
+    pixels[i + 1] = gray + (vg - gray) * live;
+    pixels[i + 2] = gray + (vb - gray) * live;
   }
-  ctx.putImageData(dados, 0, 0);
-  return tela;
+  ctx.putImageData(data, 0, 0);
+  return canvas;
 }
 
-const coloridas = new WeakMap<ImageBitmap, { chave: string; tela: HTMLCanvasElement }>(); // foto -> a versão colorida da prévia e os ajustes que a geraram
+const coloredCache = new WeakMap<ImageBitmap, { key: string; canvas: HTMLCanvasElement }>(); // foto -> a versão colorida da prévia e os ajustes que a geraram
 
-export function fonteDaPeca(peca: Peca, completa = false) {
-  if (CORES.every(nome => !peca[nome])) return peca.imagem;
-  if (completa) return colorir(peca.imagem, peca);
-  const chave = CORES.map(nome => peca[nome] ?? 0).join();
-  let feita = coloridas.get(peca.imagem);
-  if (feita?.chave !== chave)
-    coloridas.set(peca.imagem, (feita = { chave, tela: colorir(peca.imagem, peca, LADO_DA_COR) }));
-  return feita!.tela;
+export function pieceSource(piece: Piece, isComplete = false) {
+  if (COLOR_ADJUSTMENTS.every(name => !piece[name])) return piece.image;
+  if (isComplete) return colorize(piece.image, piece);
+  const key = COLOR_ADJUSTMENTS.map(name => piece[name] ?? 0).join();
+  let done = coloredCache.get(piece.image);
+  if (done?.key !== key)
+    coloredCache.set(piece.image, (done = { key, canvas: colorize(piece.image, piece, COLOR_PREVIEW_SIDE) }));
+  return done!.canvas;
 }
 
-export function criarMiniatura(imagem: ImageBitmap) {
-  const miniatura = document.createElement('canvas');
-  miniatura.width = miniatura.height = 48;
-  const lado = Math.min(imagem.width, imagem.height);
-  miniatura
+export function createThumbnail(image: ImageBitmap) {
+  const thumbnail = document.createElement('canvas');
+  thumbnail.width = thumbnail.height = 48;
+  const side = Math.min(image.width, image.height);
+  thumbnail
     .getContext('2d')!
-    .drawImage(imagem, (imagem.width - lado) / 2, (imagem.height - lado) / 2, lado, lado, 0, 0, 48, 48);
-  return miniatura;
+    .drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 48, 48);
+  return thumbnail;
 }
 
-export function pintarMiniatura(peca: Peca) {
-  const fonte = fonteDaPeca(peca);
-  const lado = Math.min(fonte.width, fonte.height);
-  peca.miniatura
+export function paintThumbnail(piece: Piece) {
+  const source = pieceSource(piece);
+  const side = Math.min(source.width, source.height);
+  piece.thumbnail
     .getContext('2d')!
-    .drawImage(fonte, (fonte.width - lado) / 2, (fonte.height - lado) / 2, lado, lado, 0, 0, 48, 48);
+    .drawImage(source, (source.width - side) / 2, (source.height - side) / 2, side, side, 0, 0, 48, 48);
 }

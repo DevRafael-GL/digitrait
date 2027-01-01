@@ -3,164 +3,164 @@
 import type { CharsetId } from './caracteres.ts';
 import type { MovementId } from './animacoes.ts';
 
-export interface Ponto {
+export interface Point {
   x: number;
   y: number;
 }
 
 // a câmera: o centro, em unidades do retrato, e o zoom
-export interface Vista {
+export interface View {
   x: number;
   y: number;
   zoom: number;
 }
 
 // onde a mensagem escondida está, em células
-export interface Bloco {
+export interface Block {
   x: number;
   y: number;
-  largura: number;
-  altura: number;
+  width: number;
+  height: number;
 }
 
-export interface Estilo {
+export interface ColorStyle {
   id: string;
-  nome: string;
-  tom: number[];
-  coresDaFoto?: boolean;
+  name: string;
+  tint: number[];
+  usesPhotoColors?: boolean;
 }
-export interface Movimento {
+export interface Movement {
   id: MovementId;
   label: string;
-  encolhe?: boolean;
+  shrinks?: boolean;
 }
-export interface Conjunto {
+export interface Charset {
   id: CharsetId;
   label: string;
-  letras?: string;
-  porBrilho?: boolean;
-  proprio?: boolean;
+  letters?: string;
+  byBrightness?: boolean;
+  isCustom?: boolean;
   pixels?: boolean;
 }
-export interface Caracteres {
-  letras: string[];
-  emOrdem: boolean;
-  porBrilho?: boolean;
+export interface Characters {
+  letters: string[];
+  inOrder: boolean;
+  byBrightness?: boolean;
 }
 
 // a foto reduzida: um pixel por número
-export interface Amostra {
-  colunas: number;
-  linhas: number;
+export interface Sample {
+  columns: number;
+  lines: number;
   pixels: Uint8ClampedArray;
 }
 
 // os dados de um atributo e quantos valores cada partícula usa
-export type Atributo = [dados: Float32Array<ArrayBuffer>, quantos: number];
+export type Attribute = [data: Float32Array<ArrayBuffer>, count: number];
 
-export interface Particulas {
+export interface Particles {
   total: number;
-  largura: number;
-  altura: number;
-  atributos: Record<'destino' | 'corFoto' | 'acaso' | 'digito' | 'destaque', Atributo>;
+  width: number;
+  height: number;
+  attributes: Record<'destino' | 'corFoto' | 'acaso' | 'digito' | 'destaque', Attribute>;
   pixels?: boolean;
 }
 
 // o que o renderizador precisa para desenhar os caracteres
-export type Tira = [letras: string[], porBrilho: boolean | undefined, contorno: number, base: number];
+export type Strip = [letters: string[], byBrightness: boolean | undefined, outline: number, base: number];
 
 // o som de um instante, como o audio.ts o escuta
-export interface Som {
-  som: number[];
-  barras: Float32Array;
-  aneis: number[];
-  presenca: number;
+export interface SoundFrame {
+  sound: number[];
+  bars: Float32Array;
+  rings: number[];
+  presence: number;
 }
 
 // o mesmo, já com as escolhas do painel, como o desenho o usa
-export interface SomNoDesenho {
-  estilo: number;
-  niveis: number[];
-  barras: Float32Array;
-  aneis: number[];
-  presenca: number;
-  intensidade: number;
-  circulo: number;
+export interface DrawnSound {
+  style: number;
+  levels: number[];
+  bars: Float32Array;
+  rings: number[];
+  presence: number;
+  intensity: number;
+  circle: number;
 }
 
-export interface Trecho {
-  inicio: number;
-  fim: number;
+export interface Clip {
+  start: number;
+  end: number;
 }
 
 // como o retrato está configurado no painel
-export interface Aparencia {
+export interface Appearance {
   brilho: number;
-  granulado: number;
-  usarCor: boolean;
-  tom: number[];
-  animacao: number;
+  grain: number;
+  usesPhotoColor: boolean;
+  tint: number[];
+  animation: number;
   pixels?: boolean;
-  fundoColorido?: boolean;
-  semNumeros?: boolean;
-  movimento: number;
+  hasColoredBackground?: boolean;
+  hideNumbers?: boolean;
+  movement: number;
 }
 
 // bloco do PNG: quantas vezes ampliar e o canto superior esquerdo
-export interface BlocoDoPng {
-  ampliar: number;
+export interface PngTile {
+  scaleFactor: number;
   x: number;
   y: number;
 }
 
 // tudo o que define um quadro da animação
-export interface Quadro extends Aparencia {
-  progresso: number;
-  camera: Vista;
-  revelar?: number;
-  mouse?: (Ponto & { forca: number }) | null;
-  alcanceMouse: number;
-  forcaMouse: number;
-  musica?: SomNoDesenho | null;
-  margem?: boolean;
-  direto?: boolean;
-  png?: BlocoDoPng;
-  tempo?: number;
+export interface Frame extends Appearance {
+  progress: number;
+  camera: View;
+  revealMessage?: number;
+  mouse?: (Point & { strength: number }) | null;
+  mouseRadius: number;
+  mouseStrength: number;
+  music?: DrawnSound | null;
+  margin?: boolean;
+  isDirect?: boolean;
+  png?: PngTile;
+  time?: number;
 }
 
 // o que o vídeo copia da página no momento do clique
-export interface Pedido {
-  formato: VideoEncoderConfig & { width: number; height: number; framerate: number };
-  particulas: Particulas;
-  tira: Tira;
-  quadros: Quadro[];
+export interface VideoRequest {
+  aspect: VideoEncoderConfig & { width: number; height: number; framerate: number };
+  particles: Particles;
+  strip: Strip;
+  frames: Frame[];
 }
 
 // o pedido como chega ao worker
-export interface PedidoAoWorker extends Pedido {
-  formatoDoSom: AudioEncoderConfig;
+export interface WorkerRequest extends VideoRequest {
+  audioFormat: AudioEncoderConfig;
   pcm: Float32Array<ArrayBuffer>[] | null;
 }
 
 // uma foto dentro do mural
-export interface Peca {
-  imagem: ImageBitmap;
+export interface Piece {
+  image: ImageBitmap;
   original: ImageBitmap;
-  miniatura: HTMLCanvasElement;
+  thumbnail: HTMLCanvasElement;
   x: number; // o centro, em fração do mural
   y: number;
-  largura: number; // fração da largura do mural
-  corte?: number; // largura / altura, quando recortada
-  formato?: number;
+  width: number; // fração da largura do mural
+  crop?: number; // largura / altura, quando recortada
+  aspect?: number;
   zoom?: number;
-  focoX?: number;
-  focoY?: number;
+  focusX?: number;
+  focusY?: number;
   endireitar?: number;
   cantos?: number;
   borda?: number;
-  corBorda?: string;
+  borderColor?: string;
   esfumado?: number;
-  espelho?: boolean;
+  isMirrored?: boolean;
   brilho?: number;
   contraste?: number;
   saturacao?: number;

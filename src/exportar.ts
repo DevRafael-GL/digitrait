@@ -1,216 +1,215 @@
 // Salvar o retrato como PNG, ou a animação como GIF ou vídeo.
 // Usa o que o app.ts define: tela, retrato, desenhar, visaoGeral etc.
-import type { Som } from './tipos.ts';
+import type { SoundFrame } from './tipos.ts';
 import {
-  retrato,
-  exportando,
-  definirExportando,
-  aviso,
-  ajustarTela,
-  repetir,
-  qualidadeEscolhida,
-  tamanhoDoPng,
-  renderizador,
-  tela,
-  desenhar,
-  visaoGeral,
-  DURACAO,
+  portrait,
+  isExporting,
+  setExporting,
+  showNotice,
+  fitCanvas,
+  replay,
+  selectedQuality,
+  pngSize,
+  renderer,
+  canvas,
+  draw,
+  overview,
+  DURATION,
   camera,
-  alvo,
-  definirRevelacao,
-  definirGravando,
-  blocoDaMensagem,
-  revelar,
+  targetView,
+  setReveal,
+  setRecording,
+  messageBlock,
+  revealMessage,
 } from './app.ts';
-import { temAudio, analisarTrecho, trilhaDaMusica } from './audio.ts';
+import { hasAudio, analyzeClip, musicTrack } from './audio.ts';
 import { $ } from './dom.ts';
-import { criarPaleta, criarGif } from './gif.ts';
-import { duracaoDoTrecho } from './corte.ts';
-import { musica, trecho } from './musica.ts';
-import { pausa } from './utilidades.ts';
+import { createPalette, createGif } from './gif.ts';
+import { clipDuration } from './corte.ts';
+import { music, clip } from './musica.ts';
+import { wait } from './utilidades.ts';
 
-export const TEMPO_FINAL = 1500; // quanto o retrato formado aparece no fim, em ms
-const TEMPO_COM_MOVIMENTO = 4000; // no GIF, quando há o que ver depois de formado
+export const HOLD_TIME = 1500; // quanto o retrato formado aparece no fim, em ms
+const TIME_WITH_MOVEMENT = 4000; // no GIF, quando há o que ver depois de formado
 // Tamanho do GIF: imagens deitadas ganham largura, para não saírem baixinhas
-const GIF_PONTOS = 200000; // total aproximado de pixels (400 × 500)
-const GIF_LARGURA_MINIMA = 400,
-  GIF_LARGURA_MAXIMA = 960;
-const GIF_ATRASO = 8; // centésimos de segundo por quadro (12,5 por segundo)
-export const TEMPO_DA_REVELACAO = 4000; // fim do vídeo, quando há mensagem escondida
-const LADO_DO_BLOCO = 2048; // o PNG é montado em pedaços deste tamanho
+const GIF_DOTS = 200000; // total aproximado de pixels (400 × 500)
+const GIF_MIN_WIDTH = 400,
+  GIF_MAX_WIDTH = 960;
+const GIF_DELAY = 8; // centésimos de segundo por quadro (12,5 por segundo)
+export const REVEAL_TIME = 4000; // fim do vídeo, quando há mensagem escondida
+const TILE_SIDE = 2048; // o PNG é montado em pedaços deste tamanho
 
-export function baixar(blob: Blob, nome: string) {
+export function download(blob: Blob, name: string) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
-  link.download = nome;
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
 // Trava os controles para nada mudar no meio da exportação
-export async function exportar(tarefa: () => Promise<void>, repetirDepois = true) {
-  if (!retrato || exportando) return;
-  definirExportando(true);
+export async function exportFile(task: () => Promise<void>, replayLater = true) {
+  if (!portrait || isExporting) return;
+  setExporting(true);
   // só os que estão ligados: os outros continuam desligados depois
-  const controles = [
+  const controls = [
     ...document.querySelectorAll<HTMLInputElement>('.painel :is(input, button, select, textarea):not(:disabled)'),
   ];
-  controles.forEach(c => {
+  controls.forEach(c => {
     c.disabled = true;
   });
   try {
-    await tarefa();
-    aviso('Arquivo gerado. Veja os downloads do navegador.');
-  } catch (erro) {
-    console.error(erro);
-    aviso('Não foi possível gerar o arquivo. Tente uma qualidade ou um Detalhe menor.');
+    await task();
+    showNotice('Arquivo gerado. Veja os downloads do navegador.');
+  } catch (error) {
+    console.error(error);
+    showNotice('Não foi possível gerar o arquivo. Tente uma qualidade ou um Detalhe menor.');
   } finally {
-    controles.forEach(c => {
+    controls.forEach(c => {
       c.disabled = false;
     });
-    definirExportando(false);
-    ajustarTela();
-    if (repetirDepois) repetir();
+    setExporting(false);
+    fitCanvas();
+    if (replayLater) replay();
   }
 }
 
 // Desenha o retrato já formado, bloco por bloco, numa imagem do tamanho escolhido.
 // (O canvas do WebGL sozinho não chega aos tamanhos maiores.)
-async function salvarPng() {
-  const ampliar = qualidadeEscolhida();
-  const imagem = document.createElement('canvas');
-  const base = tamanhoDoPng();
-  imagem.width = base.largura * ampliar;
-  imagem.height = base.altura * ampliar;
-  const ctx = imagem.getContext('2d')!;
-  aviso('Gerando PNG...');
-  await pausa(30); // deixa o aviso aparecer antes do trabalho pesado
+async function savePng() {
+  const scaleFactor = selectedQuality();
+  const image = document.createElement('canvas');
+  const base = pngSize();
+  image.width = base.width * scaleFactor;
+  image.height = base.height * scaleFactor;
+  const ctx = image.getContext('2d')!;
+  showNotice('Gerando PNG...');
+  await wait(30); // deixa o aviso aparecer antes do trabalho pesado
 
   // ampliado, o número tem proporcionalmente menos tinta e a imagem escurece:
   // um traço um pouco mais grosso mantém a mesma luz do tamanho 1×
-  if (ampliar > 1) renderizador!.engrossar(4.5);
+  if (scaleFactor > 1) renderer!.thicken(4.5);
   try {
-    for (let y = 0; y < imagem.height; y += LADO_DO_BLOCO) {
-      for (let x = 0; x < imagem.width; x += LADO_DO_BLOCO) {
-        tela.width = Math.min(LADO_DO_BLOCO, imagem.width - x);
-        tela.height = Math.min(LADO_DO_BLOCO, imagem.height - y);
-        desenhar(1, visaoGeral(), true, undefined, { ampliar, x, y });
-        ctx.drawImage(tela, x, y);
+    for (let y = 0; y < image.height; y += TILE_SIDE) {
+      for (let x = 0; x < image.width; x += TILE_SIDE) {
+        canvas.width = Math.min(TILE_SIDE, image.width - x);
+        canvas.height = Math.min(TILE_SIDE, image.height - y);
+        draw(1, overview(), true, undefined, { scaleFactor, x, y });
+        ctx.drawImage(canvas, x, y);
       }
     }
   } finally {
-    renderizador!.engrossar(3);
+    renderer!.thicken(3);
   }
-  const blob = await new Promise<Blob | null>(ok => imagem.toBlob(ok));
+  const blob = await new Promise<Blob | null>(ok => image.toBlob(ok));
   if (!blob) throw new Error('imagem grande demais para este navegador');
-  baixar(blob, 'digitrait.png');
+  download(blob, 'digitrait.png');
 }
 
 // Desenha cada instante da animação, um por um, sem depender do relógio
-async function salvarGif() {
-  const proporcao = retrato!.largura / retrato!.altura;
-  const largura = Math.min(
-    GIF_LARGURA_MAXIMA,
-    Math.max(GIF_LARGURA_MINIMA, Math.round(Math.sqrt(GIF_PONTOS * proporcao))),
-  );
-  const altura = Math.round((largura * retrato!.altura) / retrato!.largura);
-  const copia = document.createElement('canvas');
-  copia.width = largura;
-  copia.height = altura;
-  const ctx = copia.getContext('2d', { willReadFrequently: true })!;
-  tela.width = largura;
-  tela.height = altura;
+async function saveGif() {
+  const aspectRatio = portrait!.width / portrait!.height;
+  const width = Math.min(GIF_MAX_WIDTH, Math.max(GIF_MIN_WIDTH, Math.round(Math.sqrt(GIF_DOTS * aspectRatio))));
+  const height = Math.round((width * portrait!.height) / portrait!.width);
+  const copy = document.createElement('canvas');
+  copy.width = width;
+  copy.height = height;
+  const ctx = copy.getContext('2d', { willReadFrequently: true })!;
+  canvas.width = width;
+  canvas.height = height;
 
   // com a música tocando, o retrato reage a ela; pausada, o GIF sai como sem música
-  const comSom = temAudio() && !musica.paused;
+  const hasSound = hasAudio() && !music.paused;
   // parado, não adianta alongar: seriam quadros repetidos pesando no arquivo
-  const final = comSom || $<HTMLSelectElement>('movimento').selectedIndex > 0 ? TEMPO_COM_MOVIMENTO : TEMPO_FINAL;
-  let escutado: ((instante: number) => Som) | null = null;
-  if (comSom) {
-    aviso('Analisando a música...');
+  const final = hasSound || $<HTMLSelectElement>('movimento').selectedIndex > 0 ? TIME_WITH_MOVEMENT : HOLD_TIME;
+  let analyzedSound: ((instant: number) => SoundFrame) | null = null;
+  if (hasSound) {
+    showNotice('Analisando a música...');
     try {
-      escutado = await analisarTrecho((DURACAO + final) / 1000);
-    } catch (erro) {
-      console.error(erro);
-      throw new Error('não foi possível analisar a música', { cause: erro });
+      analyzedSound = await analyzeClip((DURATION + final) / 1000);
+    } catch (error) {
+      console.error(error);
+      throw new Error('não foi possível analisar a música', { cause: error });
     }
   }
 
-  const quadroEm = (ms: number) => {
-    desenhar(Math.min(ms / DURACAO, 1), visaoGeral(), false, ms / 1000, undefined, escutado?.(ms / 1000));
-    ctx.drawImage(tela, 0, 0);
-    return ctx.getImageData(0, 0, largura, altura).data;
+  const frameAt = (ms: number) => {
+    draw(Math.min(ms / DURATION, 1), overview(), false, ms / 1000, undefined, analyzedSound?.(ms / 1000));
+    ctx.drawImage(canvas, 0, 0);
+    return ctx.getImageData(0, 0, width, height).data;
   };
 
-  const paleta = criarPaleta([0.4, 0.7, 1, comSom ? 1.5 : 1].map(f => quadroEm(DURACAO * f)));
-  const gif = criarGif(largura, altura, paleta, GIF_ATRASO);
-  const total = Math.ceil((DURACAO + final) / (GIF_ATRASO * 10));
+  const palette = createPalette([0.4, 0.7, 1, hasSound ? 1.5 : 1].map(f => frameAt(DURATION * f)));
+  const gif = createGif(width, height, palette, GIF_DELAY);
+  const total = Math.ceil((DURATION + final) / (GIF_DELAY * 10));
   for (let i = 0; i < total; i++) {
-    gif.adicionar(quadroEm(i * GIF_ATRASO * 10));
-    aviso(`Gerando GIF: ${Math.round(((i + 1) / total) * 100)}%`);
-    await pausa(0); // deixa a página atualizar o aviso
+    gif.add(frameAt(i * GIF_DELAY * 10));
+    showNotice(`Gerando GIF: ${Math.round(((i + 1) / total) * 100)}%`);
+    await wait(0); // deixa a página atualizar o aviso
   }
-  baixar(gif.terminar(), 'digitrait.gif');
+  download(gif.finish(), 'digitrait.gif');
 }
 
 // Reserva do video.ts: grava o canvas em tempo real com o MediaRecorder do navegador
-export async function salvarVideo() {
+export async function recordScreen() {
   // com a música tocando, ela entra no vídeo; pausada, o vídeo sai mudo
-  const trilha = trilhaDaMusica();
-  const comSom = trilha.length > 0;
-  const formatos = comSom
+  const track = musicTrack();
+  const hasSound = track.length > 0;
+  const mimeTypes = hasSound
     ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm']
     : ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm'];
-  const tipo = formatos.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
-  if (!tipo) throw new Error('sem suporte a gravação de vídeo');
+  const type = mimeTypes.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  if (!type) throw new Error('sem suporte a gravação de vídeo');
 
   // alguns formatos de vídeo exigem largura e altura pares
-  tela.width -= tela.width % 2;
-  tela.height -= tela.height % 2;
+  canvas.width -= canvas.width % 2;
+  canvas.height -= canvas.height % 2;
 
-  repetir();
-  Object.assign(camera, alvo); // o vídeo começa da visão completa, sem a mensagem
-  definirRevelacao(0);
-  definirExportando(false); // a animação normal precisa desenhar enquanto gravamos
-  const fluxo = new MediaStream([...tela.captureStream(30).getVideoTracks(), ...trilha]);
-  const gravador = new MediaRecorder(fluxo, { mimeType: tipo, videoBitsPerSecond: 12e6 });
-  const pedacos: Blob[] = [];
-  gravador.ondataavailable = e => pedacos.push(e.data);
-  const parou = new Promise(ok => {
-    gravador.onstop = ok;
+  replay();
+  Object.assign(camera, targetView); // o vídeo começa da visão completa, sem a mensagem
+  setReveal(0);
+  setExporting(false); // a animação normal precisa desenhar enquanto gravamos
+  const stream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...track]);
+  const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12e6 });
+  const chunks: Blob[] = [];
+  recorder.ondataavailable = e => chunks.push(e.data);
+  const stopped = new Promise(ok => {
+    recorder.onstop = ok;
   });
-  definirGravando(true);
+  setRecording(true);
   try {
-    if (comSom) {
+    if (hasSound) {
       // o vídeo começa junto com o trecho escolhido
-      musica.currentTime = trecho.inicio;
-      if (musica.seeking) await new Promise(ok => musica.addEventListener('seeked', ok, { once: true }));
+      music.currentTime = clip.start;
+      if (music.seeking) await new Promise(ok => music.addEventListener('seeked', ok, { once: true }));
     }
-    const semSom = DURACAO + TEMPO_FINAL;
+    const withoutSound = DURATION + HOLD_TIME;
     // com música o vídeo tem a duração escolhida, contando a revelação da mensagem no fim
-    const escolhida = $<HTMLSelectElement>('duracao-video').value;
-    const segundos = escolhida === 'trecho' ? duracaoDoTrecho() : Number(escolhida);
-    const antesDoFim = comSom ? Math.max(segundos * 1000 - (blocoDaMensagem ? TEMPO_DA_REVELACAO : 0), semSom) : semSom;
-    gravador.start();
-    aviso(`Gravando o vídeo${comSom ? ' com a música' : ''}. Deixe esta aba visível.`);
-    await pausa(antesDoFim);
-    if (blocoDaMensagem) {
+    const selected = $<HTMLSelectElement>('duracao-video').value;
+    const seconds = selected === 'trecho' ? clipDuration() : Number(selected);
+    const beforeEnd = hasSound
+      ? Math.max(seconds * 1000 - (messageBlock ? REVEAL_TIME : 0), withoutSound)
+      : withoutSound;
+    recorder.start();
+    showNotice(`Gravando o vídeo${hasSound ? ' com a música' : ''}. Deixe esta aba visível.`);
+    await wait(beforeEnd);
+    if (messageBlock) {
       // o vídeo termina aproximando e revelando a mensagem
-      revelar();
-      await pausa(TEMPO_DA_REVELACAO);
+      revealMessage();
+      await wait(REVEAL_TIME);
     }
-    gravador.stop();
-    await parou;
+    recorder.stop();
+    await stopped;
   } finally {
-    definirGravando(false);
+    setRecording(false);
   }
-  const extensao = tipo.startsWith('video/mp4') ? 'mp4' : 'webm';
-  baixar(new Blob(pedacos, { type: tipo }), `digitrait.${extensao}`);
+  const extension = type.startsWith('video/mp4') ? 'mp4' : 'webm';
+  download(new Blob(chunks, { type: type }), `digitrait.${extension}`);
 }
 // o botão de vídeo é ligado em video.ts, que só recorre à gravação acima se precisar
 
 // Liga os controles; chamado por principal.ts
-export function iniciar() {
-  $('salvar').addEventListener('click', () => exportar(salvarPng, false));
-  $('gif').addEventListener('click', () => exportar(salvarGif));
+export function init() {
+  $('salvar').addEventListener('click', () => exportFile(savePng, false));
+  $('gif').addEventListener('click', () => exportFile(saveGif));
 }

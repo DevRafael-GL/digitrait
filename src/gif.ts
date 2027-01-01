@@ -3,154 +3,154 @@
 
 // ---------- 1. Escolher as 256 cores (corte pela mediana) ----------
 // Começa com um grupo com todos os pixels e vai partindo o grupo mais variado ao meio.
-export function criarPaleta(amostras: Uint8ClampedArray[]) {
+export function createPalette(samples: Uint8ClampedArray[]) {
   const pixels: number[][] = [];
-  for (const dados of amostras) {
-    for (let i = 0; i < dados.length; i += 4 * 7) pixels.push([dados[i], dados[i + 1], dados[i + 2]]);
+  for (const data of samples) {
+    for (let i = 0; i < data.length; i += 4 * 7) pixels.push([data[i], data[i + 1], data[i + 2]]);
   }
 
-  function medir(grupo: number[][]) {
-    let canal = 0,
-      faixa = 0;
+  function measure(group: number[][]) {
+    let channel = 0,
+      band = 0;
     for (let c = 0; c < 3; c++) {
       let min = 255,
         max = 0;
-      for (const p of grupo) {
+      for (const p of group) {
         if (p[c] < min) min = p[c];
         if (p[c] > max) max = p[c];
       }
-      if (max - min > faixa) {
-        faixa = max - min;
-        canal = c;
+      if (max - min > band) {
+        band = max - min;
+        channel = c;
       }
     }
-    return { grupo, canal, peso: faixa * grupo.length };
+    return { group, channel, weight: band * group.length };
   }
 
-  const caixas = [medir(pixels)];
-  while (caixas.length < 256) {
-    let maior = 0;
-    for (let i = 1; i < caixas.length; i++) if (caixas[i].peso > caixas[maior].peso) maior = i;
-    const { grupo, canal, peso } = caixas[maior];
-    if (!peso) break; // não há mais o que dividir
-    grupo.sort((a, b) => a[canal] - b[canal]);
-    const meio = grupo.length >> 1;
-    caixas.splice(maior, 1, medir(grupo.slice(0, meio)), medir(grupo.slice(meio)));
+  const boxes = [measure(pixels)];
+  while (boxes.length < 256) {
+    let largest = 0;
+    for (let i = 1; i < boxes.length; i++) if (boxes[i].weight > boxes[largest].weight) largest = i;
+    const { group, channel, weight } = boxes[largest];
+    if (!weight) break; // não há mais o que dividir
+    group.sort((a, b) => a[channel] - b[channel]);
+    const middle = group.length >> 1;
+    boxes.splice(largest, 1, measure(group.slice(0, middle)), measure(group.slice(middle)));
   }
 
-  const paleta = new Uint8Array(256 * 3); // o que sobrar fica preto
-  caixas.forEach(({ grupo }, i) => {
-    for (let c = 0; c < 3; c++) paleta[i * 3 + c] = Math.round(grupo.reduce((s, p) => s + p[c], 0) / grupo.length);
+  const palette = new Uint8Array(256 * 3); // o que sobrar fica preto
+  boxes.forEach(({ group }, i) => {
+    for (let c = 0; c < 3; c++) palette[i * 3 + c] = Math.round(group.reduce((s, p) => s + p[c], 0) / group.length);
   });
-  return paleta;
+  return palette;
 }
 
 // ---------- 2. Trocar cada pixel pelo número da cor mais parecida ----------
-function indexar(dados: Uint8ClampedArray, paleta: Uint8Array, memoria: Int16Array) {
-  const indices = new Uint8Array(dados.length / 4);
+function toIndices(data: Uint8ClampedArray, palette: Uint8Array, cache: Int16Array) {
+  const indices = new Uint8Array(data.length / 4);
   for (let i = 0; i < indices.length; i++) {
-    const r = dados[i * 4] >> 3,
-      g = dados[i * 4 + 1] >> 3,
-      b = dados[i * 4 + 2] >> 3;
-    const chave = (r << 10) | (g << 5) | b;
-    if (memoria[chave] < 0) {
-      let melhor = 0,
-        menor = Infinity;
+    const r = data[i * 4] >> 3,
+      g = data[i * 4 + 1] >> 3,
+      b = data[i * 4 + 2] >> 3;
+    const key = (r << 10) | (g << 5) | b;
+    if (cache[key] < 0) {
+      let best = 0,
+        smallest = Infinity;
       for (let c = 0; c < 256; c++) {
-        const dr = paleta[c * 3] - r * 8 - 4;
-        const dg = paleta[c * 3 + 1] - g * 8 - 4;
-        const db = paleta[c * 3 + 2] - b * 8 - 4;
-        const distancia = dr * dr + dg * dg + db * db;
-        if (distancia < menor) {
-          menor = distancia;
-          melhor = c;
+        const dr = palette[c * 3] - r * 8 - 4;
+        const dg = palette[c * 3 + 1] - g * 8 - 4;
+        const db = palette[c * 3 + 2] - b * 8 - 4;
+        const distance = dr * dr + dg * dg + db * db;
+        if (distance < smallest) {
+          smallest = distance;
+          best = c;
         }
       }
-      memoria[chave] = melhor;
+      cache[key] = best;
     }
-    indices[i] = memoria[chave];
+    indices[i] = cache[key];
   }
   return indices;
 }
 
 // ---------- 3. Comprimir com LZW ----------
 // Sequências que se repetem ganham um código próprio num dicionário.
-function comprimir(indices: Uint8Array) {
-  const LIMPAR = 256,
-    FIM = 257;
-  const saida: number[] = [];
-  const dicionario = new Map<number, number>();
-  let proximo = 258,
+function compress(indices: Uint8Array) {
+  const CLEAR_CODE = 256,
+    END = 257;
+  const output: number[] = [];
+  const dictionary = new Map<number, number>();
+  let next = 258,
     bits = 9,
-    acumulado = 0,
-    sobra = 0;
+    buffer = 0,
+    leftover = 0;
 
-  function emitir(codigo: number) {
-    acumulado |= codigo << sobra;
-    sobra += bits;
-    while (sobra >= 8) {
-      saida.push(acumulado & 255);
-      acumulado >>= 8;
-      sobra -= 8;
+  function emit(code: number) {
+    buffer |= code << leftover;
+    leftover += bits;
+    while (leftover >= 8) {
+      output.push(buffer & 255);
+      buffer >>= 8;
+      leftover -= 8;
     }
   }
 
-  emitir(LIMPAR);
-  let atual = indices[0];
+  emit(CLEAR_CODE);
+  let current = indices[0];
   for (let i = 1; i < indices.length; i++) {
-    const chave = (atual << 8) | indices[i];
-    const codigo = dicionario.get(chave);
-    if (codigo !== undefined) {
-      atual = codigo;
+    const key = (current << 8) | indices[i];
+    const code = dictionary.get(key);
+    if (code !== undefined) {
+      current = code;
       continue;
     }
-    emitir(atual);
-    if (proximo === 4096) {
+    emit(current);
+    if (next === 4096) {
       // dicionário cheio: recomeça
-      emitir(LIMPAR);
-      dicionario.clear();
-      proximo = 258;
+      emit(CLEAR_CODE);
+      dictionary.clear();
+      next = 258;
       bits = 9;
     } else {
-      if (proximo >= 1 << bits) bits++;
-      dicionario.set(chave, proximo++);
+      if (next >= 1 << bits) bits++;
+      dictionary.set(key, next++);
     }
-    atual = indices[i];
+    current = indices[i];
   }
-  emitir(atual);
-  if (proximo >= 1 << bits && bits < 12) bits++;
-  emitir(FIM);
-  if (sobra) saida.push(acumulado & 255);
-  return saida;
+  emit(current);
+  if (next >= 1 << bits && bits < 12) bits++;
+  emit(END);
+  if (leftover) output.push(buffer & 255);
+  return output;
 }
 
 // ---------- 4. Montar o arquivo ----------
-// `atraso` é o tempo de cada quadro em centésimos de segundo.
-export function criarGif(largura: number, altura: number, paleta: Uint8Array<ArrayBuffer>, atraso: number) {
-  const partes: Uint8Array<ArrayBuffer>[] = [];
-  const memoria = new Int16Array(32768).fill(-1);
-  const bytes = (lista: number[]) => partes.push(Uint8Array.from(lista));
-  const doisBytes = (n: number) => [n & 255, n >> 8];
-  const texto = (t: string) => [...t].map(c => c.charCodeAt(0));
+// `delay` é o tempo de cada quadro em centésimos de segundo.
+export function createGif(width: number, height: number, palette: Uint8Array<ArrayBuffer>, delay: number) {
+  const parts: Uint8Array<ArrayBuffer>[] = [];
+  const cache = new Int16Array(32768).fill(-1);
+  const bytes = (list: number[]) => parts.push(Uint8Array.from(list));
+  const twoBytes = (n: number) => [n & 255, n >> 8];
+  const text = (t: string) => [...t].map(c => c.charCodeAt(0));
 
-  bytes([...texto('GIF89a'), ...doisBytes(largura), ...doisBytes(altura), 0xf7, 0, 0]);
-  partes.push(paleta);
-  bytes([0x21, 0xff, 11, ...texto('NETSCAPE2.0'), 3, 1, 0, 0, 0]); // repetir para sempre
+  bytes([...text('GIF89a'), ...twoBytes(width), ...twoBytes(height), 0xf7, 0, 0]);
+  parts.push(palette);
+  bytes([0x21, 0xff, 11, ...text('NETSCAPE2.0'), 3, 1, 0, 0, 0]); // repetir para sempre
 
   return {
-    adicionar(dados: Uint8ClampedArray) {
-      bytes([0x21, 0xf9, 4, 0, ...doisBytes(atraso), 0, 0]);
-      bytes([0x2c, 0, 0, 0, 0, ...doisBytes(largura), ...doisBytes(altura), 0, 8]);
-      const comprimido = comprimir(indexar(dados, paleta, memoria));
-      for (let i = 0; i < comprimido.length; i += 255) {
-        const bloco = comprimido.slice(i, i + 255);
-        bytes([bloco.length, ...bloco]);
+    add(data: Uint8ClampedArray) {
+      bytes([0x21, 0xf9, 4, 0, ...twoBytes(delay), 0, 0]);
+      bytes([0x2c, 0, 0, 0, 0, ...twoBytes(width), ...twoBytes(height), 0, 8]);
+      const compressed = compress(toIndices(data, palette, cache));
+      for (let i = 0; i < compressed.length; i += 255) {
+        const block = compressed.slice(i, i + 255);
+        bytes([block.length, ...block]);
       }
       bytes([0]);
     },
-    terminar() {
+    finish() {
       bytes([0x3b]);
-      return new Blob(partes, { type: 'image/gif' });
+      return new Blob(parts, { type: 'image/gif' });
     },
   };
 }

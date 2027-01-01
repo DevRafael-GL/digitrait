@@ -2,4 +2,4 @@
 
 // Os controles são quase todos <input>; quem precisar de outro elemento diz qual: $<HTMLSelectElement>('x')
 export const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
-export const telaDeToque = matchMedia('(pointer: coarse)').matches;
+export const isTouchScreen = matchMedia('(pointer: coarse)').matches;

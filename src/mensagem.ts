@@ -1,94 +1,94 @@
 // Mensagem escondida: escrita no meio dos caracteres do retrato, só aparece
 // para quem aproxima, ou quando é revelada.
-import type { Particulas, Ponto } from './tipos.ts';
-import { separarCaracteres } from './caracteres.ts';
-import { CELULA } from './particulas.ts';
+import type { Particles, Point } from './tipos.ts';
+import { splitCharacters } from './caracteres.ts';
+import { CELL } from './particulas.ts';
 
-const LUZ_DA_CELULA = [0.299, 0.587, 0.114];
+const LUMA_WEIGHTS = [0.299, 0.587, 0.114];
 
-// Quebra a mensagem em linhas de no máximo `largura` caracteres, sem cortar palavras
-function quebrarLinhas(texto: string, largura: number) {
-  const linhas: string[][] = [];
-  let linha: string[] = []; // lista de caracteres, para um emoji não ser cortado ao meio
-  for (let palavra of texto.split(/\s+/).filter(Boolean).map(separarCaracteres)) {
-    while (palavra.length > largura) {
+// Quebra a mensagem em linhas de no máximo `width` caracteres, sem cortar palavras
+function wrapLines(text: string, width: number) {
+  const lines: string[][] = [];
+  let line: string[] = []; // lista de caracteres, para um emoji não ser cortado ao meio
+  for (let word of text.split(/\s+/).filter(Boolean).map(splitCharacters)) {
+    while (word.length > width) {
       // palavra maior que a linha: aí não há jeito
-      if (linha.length) {
-        linhas.push(linha);
-        linha = [];
+      if (line.length) {
+        lines.push(line);
+        line = [];
       }
-      linhas.push(palavra.slice(0, largura));
-      palavra = palavra.slice(largura);
+      lines.push(word.slice(0, width));
+      word = word.slice(width);
     }
-    const junta = linha.length ? [...linha, ' ', ...palavra] : palavra;
-    if (junta.length <= largura) linha = junta;
+    const joined = line.length ? [...line, ' ', ...word] : word;
+    if (joined.length <= width) line = joined;
     else {
-      linhas.push(linha);
-      linha = palavra;
+      lines.push(line);
+      line = word;
     }
   }
-  if (linha.length) linhas.push(linha);
-  return linhas;
+  if (line.length) lines.push(line);
+  return lines;
 }
 
 // Procura a área mais clara do retrato (de preferência perto do meio) para o bloco
-function acharLugar(cores: Float32Array, colunas: number, linhas: number, largura: number, altura: number) {
-  let melhor = { x: 0, y: 0, nota: -Infinity };
-  for (let y = 0; y <= linhas - altura; y += 2) {
-    for (let x = 0; x <= colunas - largura; x += 2) {
-      let luz = 0;
-      for (let j = 0; j < altura; j++) {
-        for (let i = 0; i < largura; i++) {
-          const p = ((y + j) * colunas + x + i) * 3;
-          for (let c = 0; c < 3; c++) luz += cores[p + c] * LUZ_DA_CELULA[c];
+function findSpot(colors: Float32Array, columns: number, lines: number, width: number, height: number) {
+  let best = { x: 0, y: 0, score: -Infinity };
+  for (let y = 0; y <= lines - height; y += 2) {
+    for (let x = 0; x <= columns - width; x += 2) {
+      let light = 0;
+      for (let j = 0; j < height; j++) {
+        for (let i = 0; i < width; i++) {
+          const p = ((y + j) * columns + x + i) * 3;
+          for (let c = 0; c < 3; c++) light += colors[p + c] * LUMA_WEIGHTS[c];
         }
       }
-      const longe = Math.hypot((x + largura / 2) / colunas - 0.5, (y + altura / 2) / linhas - 0.5);
-      const nota = luz / (largura * altura) - 0.4 * longe;
-      if (nota > melhor.nota) melhor = { x, y, nota };
+      const distanceFromCenter = Math.hypot((x + width / 2) / columns - 0.5, (y + height / 2) / lines - 0.5);
+      const score = light / (width * height) - 0.4 * distanceFromCenter;
+      if (score > best.score) best = { x, y, score };
     }
   }
-  return melhor;
+  return best;
 }
 
 // Escreve a mensagem no retrato. Os caracteres dela entram no fim da tira.
 // Devolve a tira completa e o bloco ocupado (em células), ou null se não há mensagem.
-// `lugar` é o ponto escolhido (de 0 a 1 na largura e na altura); sem ele, é automático
-export function esconderMensagem(retrato: Particulas, letras: string[], texto: string, lugar: Ponto | null) {
-  const [destaque] = retrato.atributos.destaque;
-  destaque.fill(0);
-  const colunas = retrato.largura / CELULA;
-  const linhas = retrato.altura / CELULA;
-  const frase = texto.trim();
-  if (!frase) return { tira: letras, bloco: null };
+// `spot` é o ponto escolhido (de 0 a 1 na largura e na altura); sem ele, é automático
+export function embedMessage(portrait: Particles, letters: string[], text: string, spot: Point | null) {
+  const [highlight] = portrait.attributes.destaque;
+  highlight.fill(0);
+  const columns = portrait.width / CELL;
+  const lines = portrait.height / CELL;
+  const sentence = text.trim();
+  if (!sentence) return { strip: letters, block: null };
 
-  const largura = Math.min(Math.max(Math.ceil(Math.sqrt(frase.length * 3)), 12), 28, colunas);
+  const width = Math.min(Math.max(Math.ceil(Math.sqrt(sentence.length * 3)), 12), 28, columns);
   // uma linha sim, outra não, para dar para ler
-  const escritas = quebrarLinhas(frase, largura).slice(0, Math.ceil(linhas / 2));
-  const altura = escritas.length * 2 - 1;
+  const writtenLines = wrapLines(sentence, width).slice(0, Math.ceil(lines / 2));
+  const height = writtenLines.length * 2 - 1;
   // centraliza o bloco no ponto escolhido, sem deixá-lo sair do retrato
-  const prender = (valor: number, maximo: number) => Math.min(Math.max(Math.round(valor), 0), maximo);
-  const posicaoDoBloco = lugar
+  const clamp = (value: number, maximum: number) => Math.min(Math.max(Math.round(value), 0), maximum);
+  const blockPosition = spot
     ? {
-        x: prender(lugar.x * colunas - largura / 2, colunas - largura),
-        y: prender(lugar.y * linhas - altura / 2, linhas - altura),
+        x: clamp(spot.x * columns - width / 2, columns - width),
+        y: clamp(spot.y * lines - height / 2, lines - height),
       }
-    : acharLugar(retrato.atributos.corFoto[0], colunas, linhas, largura, altura);
-  const bloco = { ...posicaoDoBloco, largura, altura };
+    : findSpot(portrait.attributes.corFoto[0], columns, lines, width, height);
+  const block = { ...blockPosition, width, height };
 
-  const tira = [...letras];
-  const posicao = new Map<string, number>();
-  const [digito] = retrato.atributos.digito;
-  escritas.forEach((linha, n) => {
-    const sobra = Math.floor((largura - linha.length) / 2); // centraliza
-    for (let i = 0; i < linha.length; i++) {
-      const letra = linha[i];
-      if (letra === ' ') continue; // o espaço continua com um caractere do retrato
-      if (!posicao.has(letra)) posicao.set(letra, tira.push(letra) - 1);
-      const p = (bloco.y + n * 2) * colunas + bloco.x + sobra + i;
-      digito[p] = posicao.get(letra)!;
-      destaque[p] = 1;
+  const strip = [...letters];
+  const position = new Map<string, number>();
+  const [digit] = portrait.attributes.digito;
+  writtenLines.forEach((line, n) => {
+    const leftover = Math.floor((width - line.length) / 2); // centraliza
+    for (let i = 0; i < line.length; i++) {
+      const letter = line[i];
+      if (letter === ' ') continue; // o espaço continua com um caractere do retrato
+      if (!position.has(letter)) position.set(letter, strip.push(letter) - 1);
+      const p = (block.y + n * 2) * columns + block.x + leftover + i;
+      digit[p] = position.get(letter)!;
+      highlight[p] = 1;
     }
   });
-  return { tira, bloco };
+  return { strip, block };
 }

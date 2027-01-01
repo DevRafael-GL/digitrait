@@ -1,20 +1,20 @@
 // Entrada, saída e ordem das fotos.
-import type { Peca } from '../tipos.ts';
-import { telaDeToque } from '../dom.ts';
-import { esquecerGrade, montarGrade } from './grade.ts';
-import { pecas, estado, proporcaoDoMural } from './estado.ts';
-import { criarMiniatura } from './imagens.ts';
-import { atualizarMural } from './vista.ts';
-import { avisoDoMural } from './painel.ts';
-import { zoomDaFotoInteira } from './geometria.ts';
-import type { Arrumacao } from './tipos.ts';
+import type { Piece } from '../tipos.ts';
+import { isTouchScreen } from '../dom.ts';
+import { forgetGrid, buildGrid } from './grade.ts';
+import { pieces, state, muralAspectRatio } from './estado.ts';
+import { createThumbnail } from './imagens.ts';
+import { updateMural } from './vista.ts';
+import { showMuralNotice } from './painel.ts';
+import { fullPhotoZoom } from './geometria.ts';
+import type { Arrangement } from './tipos.ts';
 
-const MAXIMO_DE_PECAS = 20;
+const MAX_PIECES = 20;
 
-const LADO_DA_PECA = telaDeToque ? 1200 : 2000; // fotos grandes são reduzidas ao entrar
+const PIECE_SIDE = isTouchScreen ? 1200 : 2000; // fotos grandes são reduzidas ao entrar
 
 // onde cada foto nova aparece, para não caírem todas uma em cima da outra
-const LUGARES = [
+const SPOTS = [
   [0.3, 0.3],
   [0.7, 0.7],
   [0.7, 0.3],
@@ -22,50 +22,50 @@ const LUGARES = [
   [0.5, 0.5],
 ];
 
-export function criarPeca(imagem: ImageBitmap) {
-  esquecerGrade();
-  const primeira = !pecas.length;
-  if (primeira) estado.proporcaoOriginal = imagem.width / imagem.height;
-  const [x, y] = primeira ? [0.5, 0.5] : LUGARES[(pecas.length - 1) % LUGARES.length];
-  estado.escolhida = { imagem, original: imagem, miniatura: criarMiniatura(imagem), x, y, largura: primeira ? 1 : 0.5 };
+export function createPiece(image: ImageBitmap) {
+  forgetGrid();
+  const first = !pieces.length;
+  if (first) state.originalAspectRatio = image.width / image.height;
+  const [x, y] = first ? [0.5, 0.5] : SPOTS[(pieces.length - 1) % SPOTS.length];
+  state.selected = { image, original: image, thumbnail: createThumbnail(image), x, y, width: first ? 1 : 0.5 };
   // a primeira enche o mural sem passar da altura
-  if (primeira) estado.escolhida!.largura = Math.min(1, imagem.width / imagem.height / proporcaoDoMural());
-  pecas.push(estado.escolhida!);
+  if (first) state.selected!.width = Math.min(1, image.width / image.height / muralAspectRatio());
+  pieces.push(state.selected!);
 }
 
-export async function reduzida(origem: ImageBitmapSource) {
-  const imagem = await createImageBitmap(origem);
-  const escala = LADO_DA_PECA / Math.max(imagem.width, imagem.height);
-  if (escala >= 1) return imagem;
-  const menor = await createImageBitmap(imagem, {
-    resizeWidth: Math.round(imagem.width * escala),
-    resizeHeight: Math.round(imagem.height * escala),
+export async function downscaled(origin: ImageBitmapSource) {
+  const image = await createImageBitmap(origin);
+  const scale = PIECE_SIDE / Math.max(image.width, image.height);
+  if (scale >= 1) return image;
+  const smallest = await createImageBitmap(image, {
+    resizeWidth: Math.round(image.width * scale),
+    resizeHeight: Math.round(image.height * scale),
     resizeQuality: 'high',
   });
-  imagem.close();
-  return menor;
+  image.close();
+  return smallest;
 }
 
-export async function adicionarFotos(arquivos: Iterable<File>) {
-  let falhas = 0;
-  let sobraram = 0;
-  for (const arquivo of arquivos) {
+export async function addPhotos(files: Iterable<File>) {
+  let failures = 0;
+  let leftovers = 0;
+  for (const file of files) {
     // uma de cada vez, para manter a ordem escolhida
-    if (pecas.length >= MAXIMO_DE_PECAS) {
-      sobraram++;
+    if (pieces.length >= MAX_PIECES) {
+      leftovers++;
       continue;
     }
     try {
-      criarPeca(await reduzida(arquivo));
-      atualizarMural();
+      createPiece(await downscaled(file));
+      updateMural();
     } catch {
-      falhas++;
+      failures++;
     }
   }
-  avisoDoMural(
+  showMuralNotice(
     [
-      falhas && `${falhas} arquivo(s) não puderam ser abertos.`,
-      sobraram && `O mural aceita até ${MAXIMO_DE_PECAS} fotos.`,
+      failures && `${failures} arquivo(s) não puderam ser abertos.`,
+      leftovers && `O mural aceita até ${MAX_PIECES} fotos.`,
     ]
       .filter(Boolean)
       .join(' '),
@@ -73,60 +73,60 @@ export async function adicionarFotos(arquivos: Iterable<File>) {
 }
 
 // a última removida fica guardada para o Desfazer
-let removida: { peca: Peca; posicao: number; grade: Arrumacao | null } | null = null;
+let removed: { piece: Piece; position: number; grid: Arrangement | null } | null = null;
 
-export function remover() {
-  const posicao = pecas.indexOf(estado.escolhida!);
-  if (posicao < 0) return;
-  removida?.peca.imagem.close();
-  removida?.peca.original.close(); // fechar duas vezes a mesma não faz mal
-  const grade = estado.antesDaGrade;
-  esquecerGrade();
-  const [peca] = pecas.splice(posicao, 1);
-  removida = { peca, posicao, grade };
-  estado.antesDeEditar = null;
-  estado.editando = false;
-  estado.escolhida = pecas[Math.min(posicao, pecas.length - 1)] ?? null;
-  avisoDoMural('Foto removida', 'Desfazer', desfazerRemocao);
-  atualizarMural();
+export function remove() {
+  const position = pieces.indexOf(state.selected!);
+  if (position < 0) return;
+  removed?.piece.image.close();
+  removed?.piece.original.close(); // fechar duas vezes a mesma não faz mal
+  const grid = state.beforeGrid;
+  forgetGrid();
+  const [piece] = pieces.splice(position, 1);
+  removed = { piece, position, grid };
+  state.beforeEdit = null;
+  state.isEditing = false;
+  state.selected = pieces[Math.min(position, pieces.length - 1)] ?? null;
+  showMuralNotice('Foto removida', 'Desfazer', undoRemoval);
+  updateMural();
 }
 
-function desfazerRemocao() {
-  if (!removida || pecas.length >= MAXIMO_DE_PECAS) return;
-  const { peca, posicao, grade } = removida;
-  removida = null;
-  pecas.splice(posicao, 0, peca);
-  estado.antesDaGrade ??= grade;
-  estado.escolhida = peca;
-  avisoDoMural('');
-  atualizarMural();
+function undoRemoval() {
+  if (!removed || pieces.length >= MAX_PIECES) return;
+  const { piece, position, grid } = removed;
+  removed = null;
+  pieces.splice(position, 0, piece);
+  state.beforeGrid ??= grid;
+  state.selected = piece;
+  showMuralNotice('');
+  updateMural();
 }
 
 // Põe a peça em outra posição da ordem. Com a grade ativa, as fotos trocam de quadro junto
 // (a última é a do centro); fora dela, muda só quem fica por cima.
-export function reordenar(peca: Peca, para: number) {
-  const de = pecas.indexOf(peca);
-  if (de < 0 || para < 0 || para >= pecas.length || de === para) return;
-  pecas.splice(de, 1);
-  pecas.splice(para, 0, peca);
-  if (estado.antesDaGrade) montarGrade();
-  atualizarMural();
+export function reorder(piece: Piece, to: number) {
+  const from = pieces.indexOf(piece);
+  if (from < 0 || to < 0 || to >= pieces.length || from === to) return;
+  pieces.splice(from, 1);
+  pieces.splice(to, 0, piece);
+  if (state.beforeGrid) buildGrid();
+  updateMural();
 }
 
-export function alternarGrade() {
-  if (estado.antesDaGrade) {
+export function toggleGrid() {
+  if (state.beforeGrid) {
     // volta só o que a grade mudou: o que foi aproximado ou enquadrado depois continua
-    for (const [peca, antes] of estado.antesDaGrade) {
-      Object.assign(peca, antes);
-      if (peca.zoom! < zoomDaFotoInteira(peca)) peca.zoom = zoomDaFotoInteira(peca);
+    for (const [piece, before] of state.beforeGrid) {
+      Object.assign(piece, before);
+      if (piece.zoom! < fullPhotoZoom(piece)) piece.zoom = fullPhotoZoom(piece);
     }
-    estado.antesDaGrade = null;
+    state.beforeGrid = null;
   } else {
-    estado.antesDaGrade = pecas.map((peca): Arrumacao[number] => [
-      peca,
-      { x: peca.x, y: peca.y, largura: peca.largura, corte: peca.corte },
+    state.beforeGrid = pieces.map((piece): Arrangement[number] => [
+      piece,
+      { x: piece.x, y: piece.y, width: piece.width, crop: piece.crop },
     ]);
-    montarGrade();
+    buildGrid();
   }
-  atualizarMural();
+  updateMural();
 }

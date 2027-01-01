@@ -1,26 +1,26 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CONJUNTOS, lerCaracteres, separarCaracteres } from '../src/caracteres.ts';
+import { CHARSETS, readCharacters, splitCharacters } from '../src/caracteres.ts';
 
-const meuTexto = CONJUNTOS.find(conjunto => conjunto.proprio)!;
+const customText = CHARSETS.find(charset => charset.isCustom)!;
 
 test('um emoji composto conta como um caractere só', () => {
-  assert.deepEqual(separarCaracteres('a👨‍👩‍👧b'), ['a', '👨‍👩‍👧', 'b']);
+  assert.deepEqual(splitCharacters('a👨‍👩‍👧b'), ['a', '👨‍👩‍👧', 'b']);
 });
 
 test('um conjunto pronto devolve as próprias letras, sem ordem fixa', () => {
-  const { letras, emOrdem, porBrilho } = lerCaracteres(CONJUNTOS[0]);
-  assert.equal(letras.join(''), '0123456789');
-  assert.equal(emOrdem, false);
-  assert.equal(porBrilho, false);
+  const { letters, inOrder, byBrightness } = readCharacters(CHARSETS[0]);
+  assert.equal(letters.join(''), '0123456789');
+  assert.equal(inOrder, false);
+  assert.equal(byBrightness, false);
 });
 
 test('no texto próprio os espaços viram um ponto, também entre o fim e o começo', () => {
-  const { letras, emOrdem } = lerCaracteres(meuTexto, '  oi   mundo ');
-  assert.equal(letras.join(''), 'oi·mundo·');
-  assert.equal(emOrdem, true);
+  const { letters, inOrder } = readCharacters(customText, '  oi   mundo ');
+  assert.equal(letters.join(''), 'oi·mundo·');
+  assert.equal(inOrder, true);
 });
 
 test('texto vazio volta para os números', () => {
-  assert.equal(lerCaracteres(meuTexto, '   ').letras.join(''), '0123456789');
+  assert.equal(readCharacters(customText, '   ').letters.join(''), '0123456789');
 });

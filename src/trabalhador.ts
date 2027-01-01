@@ -1,138 +1,138 @@
 // O que roda dentro do worker do vídeo: desenha os quadros num canvas próprio, comprime e monta o MP4.
 // O desenho é o mesmo da página (renderizador.js), importado aqui.
-import type { PedidoAoWorker } from './tipos.ts';
-import { criarRenderizador } from './renderizador.ts';
-import { criarMp4, type Amostra, type SomDoMp4 } from './mp4.ts';
+import type { WorkerRequest } from './tipos.ts';
+import { createRenderer } from './renderizador.ts';
+import { createMp4, type EncodedSample, type Mp4Audio } from './mp4.ts';
 
-onmessage = async ({ data }: MessageEvent<PedidoAoWorker>) => {
+onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
   try {
-    postMessage({ blob: await gerar(data) });
-  } catch (erro) {
-    postMessage({ erro: String((erro as Error)?.message ?? erro) });
+    postMessage({ blob: await generate(data) });
+  } catch (error) {
+    postMessage({ error: String((error as Error)?.message ?? error) });
   }
 };
 
 // o que o VideoEncoder e o AudioEncoder têm em comum
-interface Codificador<F> extends EventTarget {
-  configure(formato: F): void;
+interface Encoder<F> extends EventTarget {
+  configure(aspect: F): void;
   readonly encodeQueueSize: number;
   flush(): Promise<void>;
   close(): void;
 }
-interface Avisos {
+interface Notices {
   output(
-    pedaco: EncodedVideoChunk | EncodedAudioChunk,
+    chunk: EncodedVideoChunk | EncodedAudioChunk,
     info?: { decoderConfig?: { description?: AllowSharedBufferSource } },
   ): void;
-  error(erro: Error): void;
+  error(error: Error): void;
 }
-interface Saida<C> {
-  amostras: Amostra[];
-  descricao: Uint8Array | null;
-  falha: Error | null;
-  codificador: C;
-  folga(limite: number): Promise<void>;
-  terminar(): Promise<void>;
+interface EncoderOutput<C> {
+  samples: EncodedSample[];
+  description: Uint8Array | null;
+  failure: Error | null;
+  encoder: C;
+  slack(limit: number): Promise<void>;
+  finish(): Promise<void>;
 }
 
 // Cria um compressor que guarda o que sai; devolve também a lista e a ficha do formato
-function compressor<F, C extends Codificador<F>>(Tipo: new (avisos: Avisos) => C, formato: F) {
-  const saida = { amostras: [], descricao: null, falha: null } as unknown as Saida<C>;
-  let ultimo = -Infinity;
-  let acordar: (valor?: unknown) => void = () => {};
-  saida.codificador = new Tipo({
-    output(pedaco, info) {
-      const ficha = info?.decoderConfig?.description;
-      if (ficha)
-        saida.descricao = new Uint8Array(
-          ArrayBuffer.isView(ficha)
-            ? (ficha.buffer.slice(ficha.byteOffset, ficha.byteOffset + ficha.byteLength) as ArrayBuffer)
-            : (ficha.slice(0) as ArrayBuffer),
+function encoder<F, C extends Encoder<F>>(Kind: new (notices: Notices) => C, aspect: F) {
+  const output = { samples: [], description: null, failure: null } as unknown as EncoderOutput<C>;
+  let last = -Infinity;
+  let wakeUp: (value?: unknown) => void = () => {};
+  output.encoder = new Kind({
+    output(chunk, info) {
+      const token = info?.decoderConfig?.description;
+      if (token)
+        output.description = new Uint8Array(
+          ArrayBuffer.isView(token)
+            ? (token.buffer.slice(token.byteOffset, token.byteOffset + token.byteLength) as ArrayBuffer)
+            : (token.slice(0) as ArrayBuffer),
         );
-      const dados = new Uint8Array(pedaco.byteLength);
-      pedaco.copyTo(dados);
+      const data = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(data);
       // o MP4 daqui supõe os quadros na ordem em que são mostrados
-      if (pedaco.timestamp < ultimo) saida.falha = new Error('quadros fora de ordem');
-      ultimo = pedaco.timestamp;
-      saida.amostras.push({ dados, chave: pedaco.type === 'key' });
+      if (chunk.timestamp < last) output.failure = new Error('quadros fora de ordem');
+      last = chunk.timestamp;
+      output.samples.push({ data, key: chunk.type === 'key' });
     },
-    error(erro) {
-      saida.falha = erro;
-      acordar();
+    error(error) {
+      output.failure = error;
+      wakeUp();
     }, // depois de um erro a fila não anda mais
   });
-  saida.codificador.configure(formato);
+  output.encoder.configure(aspect);
   // espera a fila esvaziar um pouco, para a memória não encher
-  saida.folga = async (limite: number) => {
-    while (saida.codificador.encodeQueueSize > limite && !saida.falha) {
+  output.slack = async (limit: number) => {
+    while (output.encoder.encodeQueueSize > limit && !output.failure) {
       await new Promise<unknown>(ok => {
-        acordar = ok;
-        saida.codificador.addEventListener('dequeue', ok, { once: true });
+        wakeUp = ok;
+        output.encoder.addEventListener('dequeue', ok, { once: true });
       });
     }
-    if (saida.falha) throw saida.falha;
+    if (output.failure) throw output.failure;
   };
-  saida.terminar = async () => {
-    await saida.codificador.flush();
-    if (saida.falha) throw saida.falha;
-    saida.codificador.close();
+  output.finish = async () => {
+    await output.encoder.flush();
+    if (output.failure) throw output.failure;
+    output.encoder.close();
   };
-  return saida;
+  return output;
 }
 
-async function gerar({ formato, formatoDoSom, particulas, tira, quadros, pcm }: PedidoAoWorker) {
-  const { width, height, framerate } = formato;
-  const tela = new OffscreenCanvas(width, height);
-  const renderizador = criarRenderizador(tela);
-  if (!renderizador) throw new Error('sem WebGL 2 no worker');
-  renderizador.definirCaracteres(...tira);
-  renderizador.carregar(particulas);
+async function generate({ aspect, audioFormat, particles, strip, frames, pcm }: WorkerRequest) {
+  const { width, height, framerate } = aspect;
+  const canvas = new OffscreenCanvas(width, height);
+  const renderer = createRenderer(canvas);
+  if (!renderer) throw new Error('sem WebGL 2 no worker');
+  renderer.setCharacters(...strip);
+  renderer.load(particles);
 
-  const imagem = compressor(VideoEncoder, formato);
-  for (let i = 0; i < quadros.length; i++) {
-    renderizador.desenhar(quadros[i]);
-    const quadro = new VideoFrame(tela, {
+  const image = encoder(VideoEncoder, aspect);
+  for (let i = 0; i < frames.length; i++) {
+    renderer.draw(frames[i]);
+    const frame = new VideoFrame(canvas, {
       timestamp: Math.round((i * 1e6) / framerate),
       duration: Math.round(1e6 / framerate),
     });
-    imagem.codificador.encode(quadro, { keyFrame: i % (framerate * 2) === 0 });
-    quadro.close();
-    await imagem.folga(4);
-    if (i % 5 === 0) postMessage({ feito: (i + 1) / quadros.length });
+    image.encoder.encode(frame, { keyFrame: i % (framerate * 2) === 0 });
+    frame.close();
+    await image.slack(4);
+    if (i % 5 === 0) postMessage({ done: (i + 1) / frames.length });
   }
-  await imagem.terminar();
+  await image.finish();
 
-  let som: SomDoMp4 | null = null;
+  let sound: Mp4Audio | null = null;
   if (pcm) {
-    const audio = compressor(AudioEncoder, formatoDoSom);
-    const { sampleRate: taxa, numberOfChannels: canais } = formatoDoSom;
+    const audio = encoder(AudioEncoder, audioFormat);
+    const { sampleRate: sampleRateHz, numberOfChannels: channels } = audioFormat;
     for (let i = 0; i < pcm[0].length; i += 4096) {
-      const quantos = Math.min(4096, pcm[0].length - i);
-      const dados = new Float32Array(quantos * canais); // um canal depois do outro
-      pcm.forEach((canal, c) => dados.set(canal.subarray(i, i + quantos), c * quantos));
-      const amostra = new AudioData({
+      const count = Math.min(4096, pcm[0].length - i);
+      const data = new Float32Array(count * channels); // um canal depois do outro
+      pcm.forEach((channel, c) => data.set(channel.subarray(i, i + count), c * count));
+      const sample = new AudioData({
         format: 'f32-planar',
-        sampleRate: taxa,
-        numberOfFrames: quantos,
-        numberOfChannels: canais,
-        timestamp: Math.round((i * 1e6) / taxa),
-        data: dados,
+        sampleRate: sampleRateHz,
+        numberOfFrames: count,
+        numberOfChannels: channels,
+        timestamp: Math.round((i * 1e6) / sampleRateHz),
+        data: data,
       });
-      audio.codificador.encode(amostra);
-      amostra.close();
-      await audio.folga(16);
+      audio.encoder.encode(sample);
+      sample.close();
+      await audio.slack(16);
     }
-    await audio.terminar();
-    som = {
-      taxa,
-      canais,
-      bitrate: formatoDoSom.bitrate!,
-      amostras: audio.amostras,
-      descricao: audio.descricao ?? new Uint8Array([0x11, 0x90]), // AAC-LC, 48 kHz, estéreo
+    await audio.finish();
+    sound = {
+      sampleRateHz,
+      channels,
+      bitrate: audioFormat.bitrate!,
+      samples: audio.samples,
+      description: audio.description ?? new Uint8Array([0x11, 0x90]), // AAC-LC, 48 kHz, estéreo
     };
   }
-  return criarMp4(
-    { largura: width, altura: height, fps: framerate, descricao: imagem.descricao!, amostras: imagem.amostras },
-    som,
+  return createMp4(
+    { width: width, height: height, fps: framerate, description: image.description!, samples: image.samples },
+    sound,
   );
 }

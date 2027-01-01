@@ -1,16 +1,16 @@
 // As abas do painel: mostra só os controles do assunto escolhido.
 
-const ABAS = [...document.querySelectorAll<HTMLElement>('[role="tab"]')];
+const TABS = [...document.querySelectorAll<HTMLElement>('[role="tab"]')];
 
-export function abrirAba(escolhida: HTMLElement) {
-  for (const aba of ABAS) {
-    const aberta = aba === escolhida;
-    aba.setAttribute('aria-selected', String(aberta));
-    document.getElementById(aba.getAttribute('aria-controls')!)!.hidden = !aberta;
+export function openTab(selected: HTMLElement) {
+  for (const tab of TABS) {
+    const isOpen = tab === selected;
+    tab.setAttribute('aria-selected', String(isOpen));
+    document.getElementById(tab.getAttribute('aria-controls')!)!.hidden = !isOpen;
   }
 }
 
 // Liga os controles; chamado por principal.ts
-export function iniciar() {
-  for (const aba of ABAS) aba.addEventListener('click', () => abrirAba(aba));
+export function init() {
+  for (const tab of TABS) tab.addEventListener('click', () => openTab(tab));
 }

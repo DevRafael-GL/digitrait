@@ -3,7 +3,7 @@
 import { iniciar as abas } from './abas.ts';
 import { iniciar as audio } from './audio.ts';
 import { iniciar as app } from './app.ts';
-import { iniciar as mural } from './mural.ts';
+import { iniciar as mural } from './mural/mural.ts';
 import { iniciar as corte } from './corte.ts';
 import { iniciar as enquadrar } from './enquadrar.ts';
 import { iniciar as combinacoes } from './combinacoes.ts';

@@ -69,7 +69,7 @@ async function carregarFoto(arquivo?: File) {
   await usarFoto(nova);
 }
 
-// Recebe a imagem já aberta: de um arquivo ou montada no mural (mural.ts)
+// Recebe a imagem já aberta: de um arquivo ou montada no mural (mural/)
 export async function usarFoto(nova: ImageBitmap) {
   // uma exportação pode ter começado enquanto a foto abria: espera ela terminar
   while (exportando || gravando) await pausa(200);

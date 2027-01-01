@@ -90,7 +90,18 @@ foto → amostragem → partículas → placa de vídeo
     ├── abas.ts         as abas do painel
     ├── telacheia.ts    retrato em tela cheia
     ├── baixar.ts       a janela Baixar, com as opções de cada formato
-    ├── mural.ts        montagem e edição de várias fotos numa imagem só
+    ├── mural/          montagem de várias fotos numa imagem só
+    │   ├── mural.ts    entrada: ponteiro, teclado e imagem final
+    │   ├── estado.ts   as fotos e o que está sendo feito com elas
+    │   ├── pecas.ts    adicionar, remover e reordenar
+    │   ├── desenho.ts  pinta a prévia e a imagem final
+    │   ├── vista.ts    atualiza a lista e os botões
+    │   ├── editor.ts   girar, recortar e restaurar uma foto
+    │   ├── painel.ts   os controles de edição
+    │   ├── grade.ts    grade e alinhamento
+    │   ├── geometria.ts contas de posição e tamanho
+    │   ├── imagens.ts  cor e miniaturas
+    │   └── tipos.ts    tipos usados só no mural
     ├── menu.ts         o que aparece no menu em cada situação
     ├── video.ts        pede o vídeo ao Web Worker
     ├── trabalhador.ts  o worker: desenha e comprime o vídeo

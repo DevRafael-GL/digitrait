@@ -16,8 +16,6 @@ async function prepareReference(reference) {
   execFileSync('git', ['archive', '--format=tar', `--output=${tarFile}`, reference], { cwd: PROJECT_ROOT });
   execFileSync('tar', ['-xf', '../codigo.tar'], { cwd: code });
 
-  // a versão antiga, em JavaScript puro, é publicada como está; a com Vite precisa ser compilada
-  if (!fs.existsSync(path.join(code, 'vite.config.js'))) return fs.cpSync(code, PUBLISHED_DIR, { recursive: true });
   const vite = await import(pathToFileURL(path.join(PROJECT_ROOT, 'node_modules/vite/dist/node/index.js')).href);
   await vite.build({ root: code, configFile: false, base: './', build: { outDir: PUBLISHED_DIR }, logLevel: 'error' });
 }

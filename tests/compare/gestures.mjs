@@ -236,7 +236,7 @@ async function generatedFiles(p) {
 // compara dois vídeos quadro a quadro, na própria página
 const compareVideos = (a, b) => `
   const openVideo = async d => { const v = document.createElement('video'); v.muted = true; v.src = URL.createObjectURL(await (await fetch('data:video/mp4;base64,' + d)).blob()); await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; }); return v; };
-  const [va, vb] = [await openVideo('${a}'), await abrirV('${b}')];
+  const [va, vb] = [await openVideo('${a}'), await openVideo('${b}')];
   const frameAt = async (v, t) => { await new Promise(ok => { v.onseeked = ok; v.currentTime = t; }); const c = new OffscreenCanvas(270, 340), x = c.getContext('2d'); x.drawImage(v, 0, 0, 270, 340); return x.getImageData(0, 0, 270, 340).data; };
   const measures = [];
   for (const t of [0.5, 2, 3.5, 5, 6.2]) { const p = await frameAt(va, t), q = await frameAt(vb, t); let s = 0, light = 0; for (let i = 0; i < p.length; i += 4) for (let c = 0; c < 3; c++) { s += Math.abs(p[i+c] - q[i+c]); light += p[i+c]; } measures.push([t, +(s / (270*340*3)).toFixed(3), Math.round(light / (270*340*3))]); }
